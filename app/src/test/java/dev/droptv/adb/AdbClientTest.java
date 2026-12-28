@@ -259,6 +259,121 @@ public class AdbClientTest {
         });
     }
 
+    @Test public void shellV2StreamsSplitFramesAndReportsExitCode() throws Exception {
+        exchange(tv -> {
+            tv.send("CNXN", 0x01000001, 262144, bytes("device::ro.product.model=TV;features=shell_v2,cmd;\0"));
+            tv.checksums = false;
+            tv.open(1, "shell,v2,raw:example");
+            assertArrayEquals(new byte[]{4,0,0,0,0}, tv.readWrite(1));
+            byte[] utf = bytes("✓");
+            byte[] frame = shellFrame(1, Arrays.copyOf(utf, 1));
+            tv.write(1, Arrays.copyOf(frame, 3));
+            tv.write(1, Arrays.copyOfRange(frame, 3, frame.length));
+            tv.write(1, shellFrame(2, bytes("error ")));
+            tv.write(1, shellFrame(1, Arrays.copyOfRange(utf, 1, utf.length)));
+            tv.write(1, shellFrame(3, new byte[]{23}));
+            tv.send("CLSE", 9, 1, new byte[0]);
+            tv.expect("CLSE", 1, 9);
+        }, (adb, port) -> {
+            adb.connect("127.0.0.1", port, () -> fail("unexpected prompt"));
+            StringBuilder all = new StringBuilder();
+            assertEquals(Integer.valueOf(23), adb.shellCommand("example", all::append));
+            assertEquals("error ✓", all.toString());
+        });
+    }
+
+    @Test public void shellV2MissingExitIsFailureAndNotReplayed() throws Exception {
+        exchange(tv -> {
+            tv.send("CNXN", 0x01000001, 262144, bytes("device::features=shell_v2;\0"));
+            tv.checksums = false;
+            tv.open(1, "shell,v2,raw:example");
+            tv.readWrite(1);
+            tv.write(1, shellFrame(1, bytes("partial")));
+            tv.send("CLSE", 9, 1, new byte[0]);
+            tv.expect("CLSE", 1, 9);
+        }, (adb, port) -> {
+            adb.connect("127.0.0.1", port, () -> {});
+            StringBuilder all = new StringBuilder();
+            assertThrows(IOException.class, () -> adb.shellCommand("example", all::append));
+            assertEquals("partial", all.toString());
+            assertTrue(adb.isClosed());
+        });
+    }
+
+    @Test public void shellCommandFallsBackOnOldDaemon() throws Exception {
+        exchange(tv -> {
+            tv.connected(0x01000000, 4096);
+            tv.open(1, "shell:pwd");
+            tv.write(1, bytes("/sdcard\n"));
+            tv.send("CLSE", 9, 1, new byte[0]);
+            tv.expect("CLSE", 1, 9);
+        }, (adb, port) -> {
+            adb.connect("127.0.0.1", port, () -> {});
+            StringBuilder all = new StringBuilder();
+            assertNull(adb.shellCommand("pwd", all::append));
+            assertEquals("/sdcard\n", all.toString());
+        });
+    }
+
+    @Test public void interactiveShellSendsMultipleLinesAndInterruptsOnOneStream() throws Exception {
+        exchange(tv -> {
+            tv.connected(0x01000001, 262144);
+            tv.open(1, "shell:");
+            tv.write(1, bytes("tv:/ $ "));
+            assertEquals("cd /sdcard\n", string(tv.readWrite(1)));
+            tv.write(1, bytes("tv:/sdcard $ "));
+            assertEquals("pwd\n", string(tv.readWrite(1)));
+            tv.write(1, bytes("/sdcard\r\ntv:/sdcard $ "));
+            assertArrayEquals(new byte[]{3}, tv.readWrite(1));
+            tv.write(1, bytes("^C\r\n"));
+            assertEquals("exit\n", string(tv.readWrite(1)));
+            tv.send("CLSE", 9, 1, new byte[0]);
+            tv.expect("CLSE", 1, 9);
+            tv.open(2, "shell:echo TV_RELAY_OK");
+            tv.write(2, bytes("TV_RELAY_OK\n"));
+            tv.send("CLSE", 9, 2, new byte[0]);
+            tv.expect("CLSE", 2, 9);
+        }, (adb, port) -> {
+            adb.connect("127.0.0.1", port, () -> {});
+            AdbClient.ShellInput input = new AdbClient.ShellInput();
+            assertFalse(input.offer("not open"));
+            StringBuilder all = new StringBuilder();
+            adb.interactiveShell(input, value -> {
+                all.append(value);
+                if (value.equals("tv:/ $ ")) assertTrue(input.offer("cd /sdcard\n"));
+                else if (value.equals("tv:/sdcard $ ")) assertTrue(input.offer("pwd\n"));
+                else if (value.startsWith("/sdcard\r\n")) assertTrue(input.offer("\u0003"));
+                else if (value.equals("^C\r\n")) assertTrue(input.offer("exit\n"));
+            }, () -> assertTrue(input.ready()));
+            assertFalse(input.ready());
+            assertTrue(all.toString().contains("/sdcard\r\n"));
+            assertTrue(adb.ping());
+        });
+    }
+
+    @Test public void interactiveShellCancelsEvenAtIdlePrompt() throws Exception {
+        CountDownLatch ready = new CountDownLatch(1);
+        exchange(tv -> {
+            tv.connected(0x01000001, 262144);
+            tv.open(1, "shell:");
+            assertEquals(-1, tv.in.read());
+        }, (adb, port) -> {
+            adb.connect("127.0.0.1", port, () -> {});
+            AdbClient.ShellInput input = new AdbClient.ShellInput();
+            FutureTask<IOException> job = new FutureTask<>(() -> assertThrows(IOException.class,
+                    () -> adb.interactiveShell(input, value -> {}, ready::countDown)));
+            new Thread(job).start();
+            assertTrue(ready.await(2, TimeUnit.SECONDS));
+            adb.close();
+            assertNotNull(job.get(3, TimeUnit.SECONDS));
+            assertFalse(input.ready());
+        });
+    }
+
+    private static byte[] shellFrame(int channel, byte[] payload) {
+        return little(5 + payload.length).put((byte)channel).putInt(payload.length).put(payload).array();
+    }
+
     @Test public void reportsPairingOnlyEndpoint() throws Exception {
         exchange(tv -> tv.send("STLS", 0x01000000, 0, new byte[0]), (adb, port) -> {
             IOException error = assertThrows(IOException.class, () ->
@@ -303,7 +418,7 @@ public class AdbClientTest {
                     socket.setSoTimeout(5000);
                     socket.setTcpNoDelay(true);
                     Peer tv = new Peer(socket);
-                    assertEquals("host::\0", string(tv.expect("CNXN", 0x01000001, 262144)));
+                    assertEquals("host::features=shell_v2\0", string(tv.expect("CNXN", 0x01000001, 262144)));
                     script.run(tv);
                 }
                 return null;

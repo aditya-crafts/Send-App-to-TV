@@ -1,4 +1,4 @@
-# TV Relay 1.4.0 — ADB terminal
+# TV Relay 1.5.0 — Advanced ADB terminal
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,7 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied TV-Relay.apk.
 This app has package ID `dev.aditya.tvrelay` and can be installed beside DropTV.
-Version 1.4.0 uses the same signing key and package ID as 1.3.0. Install over 1.3.0 without uninstalling.
+Version 1.5.0 uses the same signing key and package ID as 1.4.0. Install over 1.4.0 without uninstalling.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
@@ -22,24 +22,38 @@ Friendly names are matched to verified ADB endpoints by exact IPv4 address, neve
 Raw adb- serial identifiers are hidden; devices without usable name metadata show "ADB device"
 with the IP until the named device has been connected and approved.
 
-## TV shell terminal (1.4.0)
-- Open Terminal in the bottom navigation after connecting to an authorized TV.
-- Run commands such as `getprop ro.product.model`, `pm list packages -3`, or
-  `adb shell dumpsys battery`. The optional adb shell prefix is removed.
-- Live merged stdout/stderr, a bounded 64 Ki-character transcript, 40 recent commands,
-  explicit copy/clear, and Stop for a running command.
-- Commands and output are kept in memory, not automatically written to Logs or disk.
-  A transcript identifies the selected TV and address for each command.
-- The foreground service and shared serialized ADB worker are used by both the
-  terminal and transfers; only one operation runs at a time. Reconnect preflight
-  uses the previously authorized TV. An interrupted command is never replayed.
-- Stop closes the ADB transport and the service attempts to restore the connection.
-  It does not undo changes a command already made or guarantee that a detached
-  remote process has stopped. An idle read timeout of two minutes detects stalled streams.
-- This is a command-at-a-time shell with streamed output, not a full interactive TTY
-  or desktop adb host CLI. Shell v1 merges stdout/stderr and cannot provide an exit
-  status. Commands use the TV's ADB shell permissions (not automatic root).
-  For streaming commands, prefer non-interactive options such as `logcat` or `top -b`.
+## Advanced TV shell terminal (1.5.0)
+Connect to an authorized TV and open Terminal.
+- **Single command:** enter a command directly or with the optional `adb shell` prefix.
+  The transcript shows elapsed time and, on devices advertising shell_v2, the
+  actual exit code. Older TVs use the legacy streamed shell with no exit status.
+- **Interactive:** tap Open shell (or enter `adb shell` alone). This opens a
+  persistent remote PTY shell. Send lines; working directory and shell environment
+  persist between commands. For example, send `cd /sdcard`, then `pwd`.
+  Ctrl+C and Ctrl+D send the respective control characters to the shell.
+  Enter `exit` to close normally or use End shell to close the transport.
+- Commands opens 15 read-only TV diagnostic shortcuts. Each shortcut fills the input;
+  it is not executed until Run or Send. History retains the 100 most recent distinct
+  commands, with previous/next recall arrows and a history list.
+- Search highlights up to 1,000 case-insensitive matches in the retained output.
+  Next jumps to the next match. Output is a bounded 128 Ki-character transcript;
+  the menu includes Export transcript (.txt), Clear output, Clear output and history,
+  and adjustable monospace text size. Copy remains available.
+- The transcript filters ANSI escape sequences for readability; it does not emulate
+  full-screen cursor movement, terminal colors, or raw keystrokes. Interactive mode
+  is line-oriented and is not a substitute for a graphical TUI / full terminal emulator.
+  Use non-interactive options like `top -b -n 1`. Shell permissions are those of adbd;
+  root is not granted by TV Relay.
+- Output and history are process-local, not automatically written to Logs or disk.
+  Export is explicit. Avoid entering secrets because typed lines may be in history.
+  The font-size preference alone is saved.
+- The foreground service shares a serialized ADB worker with file transfers.
+  End the interactive shell before installing or sending files. The active session
+  is never automatically reopened or replayed after a transport drop; reconnect
+  restores the TV connection, not shell state. Stop does not undo remote changes
+  or guarantee termination of a detached process.
+- One-shot commands retain a two-minute inactivity timeout; an interactive shell
+  may remain idle at the prompt until the user ends it or the connection is lost.
 
 ## Material Glass theme (1.1.0)
 - Native Android Material-inspired typography and pill-shaped touch controls.
@@ -113,7 +127,7 @@ The release APK here used Android SDK tools and ECJ 3.39.0 because the normal Gr
 could not resolve in the build environment.
 
 ## Verification
-The APK was compiled, aligned and signature-verified. 60 JVM tests passed, including recovery, silent ADB authentication, heartbeat, XAPK/OBB and terminal streaming, cancellation, UTF-8, bounded history and disconnect tests.
+The APK was compiled, aligned and signature-verified. 67 JVM tests passed, including recovery, silent ADB authentication, heartbeat, XAPK/OBB, streamed shell-v2 frames and exit codes, legacy fallback, interactive input/interrupts, cancellation, UTF-8, and bounded history.
 The binary manifest parser also read the actual signed app APK successfully.
 Robolectric UI tests and a physical Android TV test were not run. Actual compatibility
 with your model and network must be verified on your own devices.

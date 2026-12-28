@@ -14,6 +14,13 @@ import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.CharBuffer;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.CharsetDecoder;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyPair;
@@ -36,7 +43,9 @@ public final class AdbClient implements Closeable {
 
     private final KeyPair keys;
     private final Socket socket = new Socket();
-    private final ByteBuffer header = buffer(24);
+    private final ByteBuffer sendHeader = buffer(24), receiveHeader = buffer(24);
+    private final Object writeLock = new Object();
+    private boolean shellV2;
     private DataInputStream in;
     private OutputStream out;
     private boolean checksums = true;
@@ -63,7 +72,7 @@ public final class AdbClient implements Closeable {
             socket.setSoTimeout(12_000);
             in = new DataInputStream(socket.getInputStream());
             out = socket.getOutputStream();
-            send(CNXN, VERSION, MAX_PACKET, terminated("host::"));
+            send(CNXN, VERSION, MAX_PACKET, terminated("host::features=shell_v2"));
 
             boolean signed = false;
             while (true) {
@@ -77,6 +86,13 @@ public final class AdbClient implements Closeable {
                     }
                     checksums = packet.first < VERSION;
                     payloadLimit = Math.min(packet.second, MAX_PACKET);
+                    String banner = new String(packet.data, StandardCharsets.UTF_8).replace("\0", "");
+                    for (String property : banner.split(";")) {
+                        int start = property.indexOf("features=");
+                        if (start < 0 || (start != 0 && !property.substring(0, start).endsWith("::"))) continue;
+                        for (String feature : property.substring(start + 9).split(","))
+                            if (feature.equals("shell_v2")) shellV2 = true;
+                    }
                     approved = true;
                     return;
                 }
@@ -133,53 +149,175 @@ public final class AdbClient implements Closeable {
         }
     }
 
-    /**
-     * Legacy shell streaming: emit merged stdout/stderr as UTF-8 arrives.
-     * Unlike shell(), the total output is not limited; the UI keeps a bounded transcript.
-     * This protocol does not report the process exit status.
-     */
+    /** Legacy shell streaming, for devices without shell_v2. */
     public synchronized void shellStreaming(String command, Consumer<String> onOutput) throws IOException {
-        // Long-running silent commands are allowed; the service can cancel by closing
-        // the socket from another thread. A finite inactivity timeout detects a lost TV.
         socket.setSoTimeout(120_000);
-        try (Stream stream = new Stream("shell:" + command);
-             Reader reader = new InputStreamReader(new InputStream() {
-                 private byte[] data = EMPTY;
-                 private int offset;
-                 private boolean ended;
-
-                 @Override public int read() throws IOException {
-                     byte[] one = new byte[1];
-                     return read(one, 0, 1) == -1 ? -1 : one[0] & 0xff;
-                 }
-
-                 @Override public int read(byte[] bytes, int start, int length) throws IOException {
-                     if (length == 0) return 0;
-                     while (!ended && offset == data.length) {
-                         Packet packet = stream.next();
-                         if (packet.type == CLSE) ended = true;
-                         else if (packet.type == WRTE) {
-                             data = packet.data;
-                             offset = 0;
-                         } else throw new IOException("Unexpected ADB shell response.");
-                     }
-                     if (ended) return -1;
-                     int count = Math.min(length, data.length - offset);
-                     System.arraycopy(data, offset, bytes, start, count);
-                     offset += count;
-                     return count;
-                 }
-
-                 @Override public int available() { return data.length - offset; }
-             }, StandardCharsets.UTF_8)) {
-            char[] chars = new char[4096];
-            int count;
-            while ((count = reader.read(chars)) != -1)
-                onOutput.accept(new String(chars, 0, count));
+        try (Stream stream = new Stream("shell:" + command)) {
+            readText(streamInput(stream, null), onOutput);
         } catch (IOException | RuntimeException failure) {
-            // A partially-read stream isn't safe to reuse. Never replay the command.
+            close(); // never replay a partially executed command
+            throw failure;
+        }
+    }
+
+    /** Modern devices return the actual process exit byte. Legacy devices return null. */
+    public synchronized Integer shellCommand(String command, Consumer<String> onOutput) throws IOException {
+        if (!shellV2) {
+            shellStreaming(command, onOutput);
+            return null;
+        }
+        socket.setSoTimeout(120_000);
+        try (Stream stream = new Stream("shell,v2,raw:" + command)) {
+            // A one-shot command has no stdin. ADB shell protocol packet 4 closes stdin.
+            send(WRTE, stream.local, stream.remote, new byte[]{4, 0, 0, 0, 0});
+            DataInputStream data = new DataInputStream(streamInput(stream, () -> {}));
+            Utf8Chunks stdout = new Utf8Chunks(onOutput), stderr = new Utf8Chunks(onOutput);
+            Integer exit = null;
+            int id;
+            while ((id = data.read()) != -1) {
+                int size = Integer.reverseBytes(data.readInt());
+                if (size < 0 || size > MAX_PACKET) throw new IOException("Invalid shell protocol frame.");
+                byte[] payload = new byte[size];
+                data.readFully(payload);
+                if (exit != null) throw new IOException("Unexpected data after shell exit.");
+                if (id == 1) stdout.accept(payload, false);
+                else if (id == 2) stderr.accept(payload, false);
+                else if (id == 3 && size == 1) exit = payload[0] & 255;
+                else throw new IOException("Invalid shell protocol channel.");
+            }
+            stdout.accept(EMPTY, true);
+            stderr.accept(EMPTY, true);
+            if (exit == null) throw new IOException("TV closed command before reporting its exit status.");
+            return exit;
+        } catch (IOException | RuntimeException failure) {
             close();
             throw failure;
+        }
+    }
+
+    /** Bounded queue owned by exactly one interactive session. The UI never writes sockets. */
+    public static final class ShellInput {
+        private final ArrayBlockingQueue<byte[]> queue = new ArrayBlockingQueue<>(12);
+        private final AtomicBoolean open = new AtomicBoolean();
+        public boolean ready() { return open.get(); }
+        public boolean offer(String value) {
+            byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
+            return bytes.length > 0 && bytes.length <= 3501 && open.get() && queue.offer(bytes);
+        }
+    }
+
+    /**
+     * Legacy shell: with no command, adbd starts a persistent PTY shell. One
+     * reader owns packet receipt, while the writer waits for each ADB OKAY.
+     */
+    public synchronized void interactiveShell(ShellInput input, Consumer<String> output,
+                                               Runnable ready) throws IOException {
+        socket.setSoTimeout(0); // idle at a prompt is normal, socket close cancels
+        try (Stream stream = new Stream("shell:")) {
+            Semaphore ack = new Semaphore(1);
+            AtomicBoolean waiting = new AtomicBoolean(false);
+            input.open.set(true);
+            Thread writer = new Thread(() -> {
+                try {
+                    while (!Thread.currentThread().isInterrupted()) {
+                        byte[] bytes = input.queue.take();
+                        if (!ack.tryAcquire(15, TimeUnit.SECONDS))
+                            throw new IOException("TV did not acknowledge shell input.");
+                        if (!input.open.get()) return;
+                        waiting.set(true);
+                        send(WRTE, stream.local, stream.remote, bytes);
+                    }
+                } catch (InterruptedException stopped) {
+                    Thread.currentThread().interrupt();
+                } catch (IOException failure) {
+                    close(); // unblock the reader; the session is not replayed
+                }
+            }, "TV shell input");
+            writer.start();
+            try {
+                ready.run();
+                readText(streamInput(stream, () -> {
+                    if (waiting.compareAndSet(true, false)) ack.release();
+                }), output);
+            } finally {
+                input.open.set(false);
+                input.queue.clear();
+                writer.interrupt();
+                try {
+                    writer.join(1000);
+                    if (writer.isAlive()) {
+                        close(); // don't reuse a transport with a blocked writer
+                        writer.join(1000);
+                    }
+                } catch (InterruptedException failure) {
+                    close();
+                    Thread.currentThread().interrupt();
+                    throw new IOException("Shell interrupted.", failure);
+                }
+            }
+        } catch (IOException | RuntimeException failure) {
+            close();
+            throw failure;
+        }
+    }
+
+    private void readText(InputStream source, Consumer<String> output) throws IOException {
+        try (Reader reader = new InputStreamReader(source, StandardCharsets.UTF_8)) {
+            char[] chars = new char[4096];
+            int count;
+            while ((count = reader.read(chars)) != -1) output.accept(new String(chars, 0, count));
+        }
+    }
+
+    private InputStream streamInput(Stream stream, Runnable onAck) {
+        return new InputStream() {
+            private byte[] data = EMPTY;
+            private int offset;
+            private boolean ended;
+
+            @Override public int read() throws IOException {
+                byte[] one = new byte[1];
+                return read(one, 0, 1) == -1 ? -1 : one[0] & 255;
+            }
+
+            @Override public int read(byte[] bytes, int start, int length) throws IOException {
+                if (length == 0) return 0;
+                while (!ended && offset == data.length) {
+                    Packet packet = stream.next();
+                    if (packet.type == CLSE) ended = true;
+                    else if (packet.type == WRTE) {
+                        data = packet.data;
+                        offset = 0;
+                    } else if (packet.type == OKAY && onAck != null) onAck.run();
+                    else throw new IOException("Unexpected ADB shell response.");
+                }
+                if (ended) return -1;
+                int count = Math.min(length, data.length - offset);
+                System.arraycopy(data, offset, bytes, start, count);
+                offset += count;
+                return count;
+            }
+            @Override public int available() { return data.length - offset; }
+        };
+    }
+
+    /** Preserve incomplete UTF-8 sequences across shell-v2 frames on each channel. */
+    private static final class Utf8Chunks {
+        final CharsetDecoder decoder = StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPLACE).onUnmappableCharacter(CodingErrorAction.REPLACE);
+        final Consumer<String> output;
+        byte[] tail = EMPTY;
+        Utf8Chunks(Consumer<String> output) { this.output = output; }
+        void accept(byte[] bytes, boolean end) {
+            ByteBuffer input = ByteBuffer.allocate(tail.length + bytes.length);
+            input.put(tail).put(bytes).flip();
+            CharBuffer chars = CharBuffer.allocate(input.remaining() + 4);
+            decoder.decode(input, chars, end);
+            if (end) decoder.flush(chars);
+            tail = new byte[input.remaining()];
+            input.get(tail);
+            chars.flip();
+            if (chars.hasRemaining()) output.accept(chars.toString());
         }
     }
 
@@ -293,28 +431,30 @@ public final class AdbClient implements Closeable {
     }
 
     private void send(int type, int first, int second, byte[] data, int count) throws IOException {
-        header.clear();
-        header.putInt(type).putInt(first).putInt(second).putInt(count);
-        header.putInt(checksums ? checksum(data, count) : 0).putInt(~type);
-        try {
-            out.write(header.array());
-            if (count > 0) out.write(data, 0, count);
-        } catch (IOException e) {
-            close();
-            throw e;
+        synchronized (writeLock) {
+            sendHeader.clear();
+            sendHeader.putInt(type).putInt(first).putInt(second).putInt(count);
+            sendHeader.putInt(checksums ? checksum(data, count) : 0).putInt(~type);
+            try {
+                out.write(sendHeader.array());
+                if (count > 0) out.write(data, 0, count);
+            } catch (IOException e) {
+                close();
+                throw e;
+            }
         }
     }
 
     private Packet receive() throws IOException {
         try {
-            in.readFully(header.array());
-            header.rewind();
-            int type = header.getInt();
-            int first = header.getInt();
-            int second = header.getInt();
-            int size = header.getInt();
-            int sum = header.getInt();
-            if (header.getInt() != ~type || size < 0 || size > MAX_PACKET) {
+            in.readFully(receiveHeader.array());
+            receiveHeader.rewind();
+            int type = receiveHeader.getInt();
+            int first = receiveHeader.getInt();
+            int second = receiveHeader.getInt();
+            int size = receiveHeader.getInt();
+            int sum = receiveHeader.getInt();
+            if (receiveHeader.getInt() != ~type || size < 0 || size > MAX_PACKET) {
                 throw new IOException("Invalid ADB packet. Check the TV's debugging port.");
             }
             byte[] data = size == 0 ? EMPTY : new byte[size];

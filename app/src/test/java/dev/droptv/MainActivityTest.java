@@ -150,6 +150,32 @@ public class MainActivityTest {
         capture("terminal");
     }
 
+    @Test public void terminalOffersInteractiveModeAndHistoryRecall() throws Exception {
+        service.get().model = "TV";
+        service.get().address = "192.168.1.56:5555";
+        service.get().online = true;
+        service.get().listener.run();
+        screen.findViewById(R.id.terminal_tab).performClick();
+        idle();
+        TransferService.TERMINAL_OUTPUT.remember("pwd");
+        TransferService.TERMINAL_OUTPUT.remember("cd /sdcard");
+        service.get().listener.run();
+        idle();
+        EditText input = screen.findViewById(R.id.terminal_command);
+        screen.findViewById(R.id.terminal_prev).performClick();
+        assertEquals("cd /sdcard", input.getText().toString());
+        screen.findViewById(R.id.terminal_prev).performClick();
+        assertEquals("pwd", input.getText().toString());
+        screen.findViewById(R.id.terminal_next).performClick();
+        assertEquals("cd /sdcard", input.getText().toString());
+        shadowOf(screen).clearStartedServices();
+        screen.findViewById(R.id.terminal_shell).performClick();
+        Intent request = shadowOf(screen).getNextStartedService();
+        assertNotNull(request);
+        assertEquals(TransferService.TERMINAL, request.getAction());
+        assertTrue(request.getBooleanExtra("interactive", false));
+    }
+
     @Test public void foregroundWorkerReportsFailureAndRestoresControls() throws Exception {
         TransferService relay = service.get();
         Intent request = new Intent(screen, TransferService.class).setAction(TransferService.CONNECT)

@@ -6,8 +6,8 @@ import java.util.List;
 
 /** Bounded, process-local transcript and command history, shared across Activity recreation. */
 final class TerminalBuffer {
-    static final int LIMIT = 64 * 1024;
-    static final int HISTORY_LIMIT = 40;
+    static final int LIMIT = 128 * 1024;
+    static final int HISTORY_LIMIT = 100;
     private final StringBuilder text = new StringBuilder();
     private final List<String> history = new ArrayList<>();
     private int version;
@@ -28,15 +28,21 @@ final class TerminalBuffer {
     }
 
     synchronized void start(String target, String command) {
-        if (!history.isEmpty() && history.get(0).equals(command)) {
-            // Avoid duplicate consecutive entries.
-        } else {
-            history.remove(command);
-            history.add(0, command);
-            if (history.size() > HISTORY_LIMIT) history.remove(history.size() - 1);
-        }
+        remember(command);
         if (text.length() != 0 && text.charAt(text.length() - 1) != '\n') append("\n");
         append((text.length() == 0 ? "" : "\n") + target + " $ " + command + "\n");
+    }
+
+    synchronized void remember(String command) {
+        if (command.trim().isEmpty()) return;
+        history.remove(command);
+        history.add(0, command);
+        if (history.size() > HISTORY_LIMIT) history.remove(history.size() - 1);
+    }
+
+    synchronized void startSession(String target) {
+        if (text.length() != 0 && text.charAt(text.length() - 1) != '\n') append("\n");
+        append((text.length() == 0 ? "" : "\n") + target + " • Interactive shell\n");
     }
 
     synchronized void append(String output) {
@@ -64,6 +70,12 @@ final class TerminalBuffer {
     synchronized boolean hasOutput() { return text.length() != 0; }
     synchronized boolean hasHistory() { return !history.isEmpty(); }
     synchronized List<String> history() { return new ArrayList<>(history); }
+
+    synchronized void clearOutput() {
+        text.setLength(0);
+        truncated = false;
+        version++;
+    }
 
     synchronized void clear() {
         text.setLength(0);

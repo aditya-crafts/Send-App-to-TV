@@ -7,18 +7,35 @@
         android:gravity="center_vertical" android:minHeight="56dp">
         <TextView style="@style/Title" android:text="Terminal"
             android:layout_width="0dp" android:layout_weight="1"/>
+        <ImageButton android:id="@+id/terminal_find" android:layout_width="44dp"
+            android:layout_height="44dp" android:layout_marginEnd="8dp"
+            android:background="@drawable/secondary" android:src="@drawable/ic_search"
+            android:tint="@color/accent" android:contentDescription="Find in terminal output"/>
         <ImageButton android:id="@+id/terminal_copy" android:layout_width="44dp"
             android:layout_height="44dp" android:background="@drawable/secondary"
             android:src="@drawable/ic_copy" android:tint="@color/accent"
             android:contentDescription="Copy terminal output"/>
         <ImageButton android:id="@+id/terminal_clear" android:layout_width="44dp"
             android:layout_height="44dp" android:layout_marginStart="8dp"
-            android:background="@drawable/secondary" android:src="@drawable/ic_trash"
-            android:tint="@color/muted" android:contentDescription="Clear output and command history"/>
+            android:background="@drawable/secondary" android:src="@drawable/ic_more"
+            android:tint="@color/muted" android:contentDescription="Terminal options"/>
     </LinearLayout>
     <TextView android:id="@+id/terminal_target" style="@style/Body"
         android:layout_width="match_parent" android:layout_marginBottom="10dp"
         android:maxLines="2" android:ellipsize="end" android:text="Connect to a TV from Home."/>
+    <LinearLayout android:id="@+id/terminal_search_bar" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="horizontal"
+        android:gravity="center_vertical" android:visibility="gone" android:layout_marginBottom="8dp">
+        <EditText android:id="@+id/terminal_search" style="@style/Field"
+            android:layout_width="0dp" android:layout_weight="1" android:minHeight="40dp"
+            android:textSize="13sp" android:hint="Find in output" android:imeOptions="actionSearch"
+            android:inputType="textNoSuggestions" android:saveEnabled="false"/>
+        <Button android:id="@+id/terminal_search_next" style="@style/TextAction"
+            android:layout_width="wrap_content" android:minHeight="40dp" android:text="Next"/>
+        <Button android:id="@+id/terminal_search_close" style="@style/TextAction"
+            android:layout_width="wrap_content" android:minHeight="40dp" android:text="×"
+            android:contentDescription="Close search"/>
+    </LinearLayout>
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:background="@drawable/card" android:elevation="2dp">
         <ScrollView android:id="@+id/terminal_scroll" android:layout_width="match_parent"
@@ -35,7 +52,7 @@
             android:orientation="vertical" android:paddingHorizontal="14dp">
             <TextView style="@style/Title" android:textSize="18sp" android:text="ADB shell"/>
             <TextView style="@style/Body" android:gravity="center" android:layout_marginTop="6dp"
-                android:text="Run a command on your TV, for example:"/>
+                android:text="Run a command or open an interactive shell."/>
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:fontFamily="monospace" android:textSize="12sp"
                 android:layout_marginTop="8dp" android:textColor="@color/accent"
@@ -43,12 +60,19 @@
         </LinearLayout>
     </FrameLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="8dp" android:gravity="center_vertical">
-        <TextView style="@style/Body" android:textSize="12sp" android:text="TV shell command"
-            android:layout_width="0dp" android:layout_weight="1"/>
+        android:layout_marginTop="7dp" android:gravity="center_vertical">
+        <Button android:id="@+id/terminal_shell" style="@style/Action"
+            android:layout_width="0dp" android:layout_weight="1.12" android:minHeight="42dp"
+            android:textSize="12sp" android:paddingHorizontal="6dp" android:paddingVertical="5dp"
+            android:text="Open shell"/>
+        <Button android:id="@+id/terminal_shortcuts" style="@style/TextAction"
+            android:layout_width="0dp" android:layout_weight="1" android:minHeight="42dp"
+            android:textSize="13sp" android:paddingHorizontal="3dp" android:paddingVertical="5dp"
+            android:text="Commands"/>
         <Button android:id="@+id/terminal_history" style="@style/TextAction"
-            android:layout_width="wrap_content" android:minHeight="36dp"
-            android:paddingVertical="3dp" android:text="History"/>
+            android:layout_width="0dp" android:layout_weight=".8" android:minHeight="42dp"
+            android:textSize="13sp" android:paddingHorizontal="3dp" android:paddingVertical="5dp"
+            android:text="History"/>
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical">
@@ -63,7 +87,25 @@
             android:minWidth="70dp" android:background="@drawable/primary"
             android:textColor="#FFFFFF" android:text="Run"/>
     </LinearLayout>
-    <TextView android:id="@+id/terminal_status" style="@style/Body"
-        android:textSize="11sp" android:layout_marginTop="5dp" android:layout_width="match_parent"
-        android:text="Commands run with the TV’s ADB shell permissions."/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:layout_marginTop="3dp">
+        <Button android:id="@+id/terminal_prev" style="@style/TextAction"
+            android:layout_width="38dp" android:minHeight="38dp" android:paddingHorizontal="2dp"
+            android:paddingVertical="4dp" android:text="↑" android:contentDescription="Previous command"/>
+        <Button android:id="@+id/terminal_next" style="@style/TextAction"
+            android:layout_width="38dp" android:minHeight="38dp" android:paddingHorizontal="2dp"
+            android:paddingVertical="4dp" android:text="↓" android:contentDescription="Next command"/>
+        <Button android:id="@+id/terminal_interrupt" style="@style/TextAction"
+            android:layout_width="wrap_content" android:minHeight="38dp" android:paddingHorizontal="5dp"
+            android:paddingVertical="4dp" android:textSize="12sp" android:text="Ctrl+C"
+            android:visibility="gone" android:contentDescription="Send Ctrl+C to shell"/>
+        <Button android:id="@+id/terminal_eof" style="@style/TextAction"
+            android:layout_width="wrap_content" android:minHeight="38dp" android:paddingHorizontal="5dp"
+            android:paddingVertical="4dp" android:textSize="12sp" android:text="Ctrl+D"
+            android:visibility="gone" android:contentDescription="Send Ctrl+D to shell"/>
+        <TextView android:id="@+id/terminal_status" style="@style/Body"
+            android:textSize="11sp" android:layout_width="0dp" android:layout_weight="1"
+            android:gravity="end" android:maxLines="2" android:ellipsize="end"
+            android:text="Connect a TV"/>
+    </LinearLayout>
 </LinearLayout>

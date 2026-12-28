@@ -19,15 +19,15 @@ public class TerminalBufferTest {
 
     @Test public void transcriptAndHistoryAreBoundedAndClearable() {
         TerminalBuffer buffer = new TerminalBuffer();
-        for (int i = 0; i < 100; i++) {
+        for (int i = 0; i < 150; i++) {
             buffer.start("TV", "echo " + i);
             buffer.append("test output\n");
             buffer.finish("finished");
         }
-        assertEquals(40, buffer.history().size());
-        assertEquals("echo 99", buffer.history().get(0));
-        buffer.start("TV", "echo 99");
-        assertEquals(40, buffer.history().size());
+        assertEquals(100, buffer.history().size());
+        assertEquals("echo 149", buffer.history().get(0));
+        buffer.start("TV", "echo 149");
+        assertEquals(100, buffer.history().size());
         buffer.append(new String(new char[TerminalBuffer.LIMIT * 2]).replace('\0', 'x'));
         buffer.append("latest ✓");
         assertTrue(buffer.snapshot().startsWith("[Earlier output trimmed]"));
@@ -37,6 +37,29 @@ public class TerminalBufferTest {
         assertFalse(buffer.hasOutput());
         assertFalse(buffer.hasHistory());
         assertEquals("", buffer.snapshot());
+    }
+
+    @Test public void interactiveHistoryAndClearOutputAreIndependent() {
+        TerminalBuffer b = new TerminalBuffer();
+        b.startSession("TV");
+        b.remember("cd /sdcard");
+        b.append("shell@tv:/sdcard $ ");
+        b.remember("pwd");
+        b.clearOutput();
+        assertFalse(b.hasOutput());
+        assertEquals("pwd", b.history().get(0));
+        assertEquals("cd /sdcard", b.history().get(1));
+        b.remember("cd /sdcard");
+        assertEquals(2, b.history().size());
+        assertEquals("cd /sdcard", b.history().get(0));
+    }
+
+    @Test public void transcriptFiltersAnsiSequencesAcrossChunks() {
+        TerminalText t = new TerminalText();
+        assertEquals("hello", t.clean("hello\u001b["));
+        assertEquals("world\n", t.clean("31mworld\u001b[0m\r\n"));
+        assertEquals("", t.clean("\u001b]0;window"));
+        assertEquals("ok\t", t.clean("\u001b\\ok\t\u0000"));
     }
 
     @Test public void transcriptIdentifiesTargetAndDoesNotMergeCommands() {

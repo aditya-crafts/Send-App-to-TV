@@ -84,6 +84,23 @@ public final class TransferService extends Service {
 
     boolean busy() { return active != null; }
     boolean terminalBusy() { return active != null && TERMINAL.equals(active.action); }
+    boolean shellSession() { return terminalBusy() && active.shellInput != null; }
+    boolean shellReady() { return shellSession() && !active.cancelled && active.shellInput.ready(); }
+
+    void shellLine(String text) {
+        if (!shellReady()) throw new IllegalArgumentException("Wait for the interactive shell to open.");
+        if (text.indexOf('\0') >= 0 || text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 3500)
+            throw new IllegalArgumentException("Input is invalid or too long.");
+        if (!active.shellInput.offer(text + "\n"))
+            throw new IllegalArgumentException("Shell input queue is full. Try again.");
+        TERMINAL_OUTPUT.remember(text);
+        changed();
+    }
+
+    void shellControl(char control) {
+        if (!shellReady() || !active.shellInput.offer(String.valueOf(control)))
+            throw new IllegalArgumentException("Shell input is not ready. Try again.");
+    }
     boolean connected() { return !model.isEmpty(); }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -106,7 +123,7 @@ public final class TransferService extends Service {
         result = detail = "";
         percent = -1;
         stage = CONNECT.equals(intent.getAction()) ? "Connecting…"
-                : TERMINAL.equals(intent.getAction()) ? "Running TV command…" : "Preparing files…";
+                : TERMINAL.equals(intent.getAction()) ? (active.shellInput != null ? "Opening TV shell…" : "Running TV command…") : "Preparing files…";
         enterForeground();
         wakeLock.acquire(60 * 60 * 1000L);
         changed();
@@ -319,6 +336,7 @@ public final class TransferService extends Service {
     private final class Job implements Runnable, Installer.Device {
         final String action;
         final Intent intent;
+        final AdbClient.ShellInput shellInput;
         volatile boolean cancelled;
         String tvName = model, endpoint = address;
         final Session selectedSession = session;
@@ -331,6 +349,8 @@ public final class TransferService extends Service {
         Job(Intent intent) {
             this.intent = intent;
             action = intent.getAction();
+            shellInput = TERMINAL.equals(action) && intent.getBooleanExtra("interactive", false)
+                    ? new AdbClient.ShellInput() : null;
         }
 
         @Override public void run() {
@@ -408,26 +428,49 @@ public final class TransferService extends Service {
         }
 
         private String terminal() throws IOException {
-            String command = TerminalBuffer.normalize(intent.getStringExtra("command"));
             if (selectedSession == null) throw new IOException("Connect to the TV first.");
-            TERMINAL_OUTPUT.start(selectedSession.name + " (" + selectedSession.target + ")", command);
+            String target = selectedSession.name + " (" + selectedSession.target + ")";
+            String command = shellInput == null ? TerminalBuffer.normalize(intent.getStringExtra("command")) : "";
+            if (shellInput == null) TERMINAL_OUTPUT.start(target, command);
+            else TERMINAL_OUTPUT.startSession(target);
             main.post(() -> changed());
             ensureConnection(selectedSession, false, this);
             checkCancelled();
-            progress("Running TV command", 0, -1);
-            // Only the preflight can reconnect. Arbitrary commands must never be
-            // automatically replayed after a dropped connection.
-            client.shellStreaming(command, output -> {
+            TerminalText filter = new TerminalText();
+            java.util.concurrent.atomic.AtomicBoolean refreshPending = new java.util.concurrent.atomic.AtomicBoolean();
+            java.util.function.Consumer<String> receive = output -> {
                 checkCancelled();
-                TERMINAL_OUTPUT.append(output);
-                long now = SystemClock.elapsedRealtime();
-                if (now - lastUpdate >= 100) {
-                    lastUpdate = now;
-                    main.post(() -> { if (active == this) changed(); });
-                }
-            });
+                TERMINAL_OUTPUT.append(filter.clean(output));
+                // Always flush the final chunk, even if the interactive prompt
+                // stays idle after a burst of output.
+                if (refreshPending.compareAndSet(false, true))
+                    main.postDelayed(() -> {
+                        refreshPending.set(false);
+                        if (active == this) changed();
+                    }, 70);
+            };
+            if (shellInput != null) {
+                client.interactiveShell(shellInput, receive, () -> {
+                    checkCancelled();
+                    progress("Interactive TV shell", 0, -1);
+                    main.post(() -> {
+                        if (active == this && !cancelled) {
+                            online = true;
+                            updateNotification();
+                            changed();
+                        }
+                    });
+                });
+                checkCancelled();
+                return "Interactive shell closed";
+            }
+            progress("Running TV command", 0, -1);
+            long start = SystemClock.elapsedRealtime();
+            Integer exit = client.shellCommand(command, receive);
             checkCancelled();
-            return "Command finished • exit status unavailable";
+            String elapsed = String.format(java.util.Locale.ROOT, "%.2fs", (SystemClock.elapsedRealtime() - start) / 1000.0);
+            return exit == null ? "Command finished • " + elapsed + " • exit status unavailable"
+                    : "Exit code " + exit + " • " + elapsed;
         }
 
         private String terminalError(Exception failure) {

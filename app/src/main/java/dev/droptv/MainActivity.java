@@ -100,7 +100,7 @@ public final class MainActivity extends Activity {
         send = findViewById(R.id.send);
         install = findViewById(R.id.install);
         panel = new LogPanel(this);
-        terminalPanel = new TerminalPanel(this, this::runTerminal, () -> {
+        terminalPanel = new TerminalPanel(this, this::runTerminal, () -> startTerminal(null, true), () -> {
             if (link.service != null && link.service.terminalBusy()) link.service.cancel();
         });
         scan = findViewById(R.id.scan);
@@ -255,12 +255,21 @@ public final class MainActivity extends Activity {
     }
 
     private void runTerminal(String command) {
+        if (link.service != null && link.service.shellSession()) {
+            link.service.shellLine(command);
+            return;
+        }
+        startTerminal(command, false);
+    }
+
+    private void startTerminal(String command, boolean interactive) {
         if (link.service == null || !link.service.connected() || link.service.busy())
             throw new IllegalArgumentException("Connect to a TV and wait for the current operation.");
-        hideKeyboard();
+        if (!interactive) hideKeyboard();
         try {
             startForegroundService(new Intent(this, TransferService.class)
-                    .setAction(TransferService.TERMINAL).putExtra("command", command));
+                    .setAction(TransferService.TERMINAL).putExtra("command", command)
+                    .putExtra("interactive", interactive));
         } catch (RuntimeException error) {
             throw new IllegalArgumentException("Could not start the TV command.", error);
         }
@@ -444,6 +453,10 @@ public final class MainActivity extends Activity {
         Uri uri = data.getData();
         if (request == LogPanel.EXPORT) {
             if (uri != null) panel.export(uri);
+            return;
+        }
+        if (request == TerminalPanel.EXPORT) {
+            if (uri != null) terminalPanel.export(uri);
             return;
         }
         if (request != SEND && request != INSTALL) return;
