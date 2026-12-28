@@ -8,6 +8,9 @@ import android.database.MatrixCursor;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
+import android.provider.DocumentsContract;
+import java.nio.file.Files;
+import java.nio.file.attribute.BasicFileAttributes;
 import android.webkit.MimeTypeMap;
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -16,6 +19,8 @@ import java.util.Locale;
 
 /** Private same-app adapter so the existing transfer service can stream local files as content URIs. */
 public final class LocalFilesProvider extends ContentProvider {
+    static final String CREATED = "created", LAST_READ = "last_read";
+
     static Uri uri(Context context, File file) {
         return new Uri.Builder().scheme("content").authority(context.getPackageName() + ".localfiles")
                 .appendPath("file").appendPath(file.getAbsolutePath()).build();
@@ -44,9 +49,23 @@ public final class LocalFilesProvider extends ContentProvider {
         MatrixCursor cursor = new MatrixCursor(columns);
         try {
             File file = checked(uri);
+            BasicFileAttributes times = null;
+            for (String col : columns) {
+                if (CREATED.equals(col) || LAST_READ.equals(col)) {
+                    try { times = Files.readAttributes(file.toPath(), BasicFileAttributes.class); }
+                    catch (IOException | RuntimeException ignored) {}
+                    break;
+                }
+            }
             MatrixCursor.RowBuilder row = cursor.newRow();
-            for (String col : columns) row.add(OpenableColumns.DISPLAY_NAME.equals(col) ? file.getName() :
-                    OpenableColumns.SIZE.equals(col) ? Long.valueOf(file.length()) : null);
+            for (String col : columns) {
+                if (OpenableColumns.DISPLAY_NAME.equals(col)) row.add(file.getName());
+                else if (OpenableColumns.SIZE.equals(col)) row.add(file.length());
+                else if (DocumentsContract.Document.COLUMN_LAST_MODIFIED.equals(col)) row.add(file.lastModified());
+                else if (CREATED.equals(col)) row.add(times == null ? null : times.creationTime().toMillis());
+                else if (LAST_READ.equals(col)) row.add(times == null ? null : times.lastAccessTime().toMillis());
+                else row.add(null);
+            }
         } catch (FileNotFoundException ignored) {}
         return cursor;
     }

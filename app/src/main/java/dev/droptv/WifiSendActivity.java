@@ -57,9 +57,11 @@ public final class WifiSendActivity extends ThemedActivity {
     }
     private static final class Source implements WifiSendProtocol.Source {
         final Documents doc;
-        Source(Documents doc) { this.doc=doc; }
+        final WifiSendProtocol.FileTimes times;
+        Source(Documents doc) { this.doc=doc; this.times=doc.fileTimes(); }
         public String name() { return doc.name; }
         public long size() { return doc.size; }
+        public WifiSendProtocol.FileTimes times() { return times; }
         public InputStream open() throws IOException { return doc.open(); }
     }
 

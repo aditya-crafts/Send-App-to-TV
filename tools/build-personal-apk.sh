@@ -25,7 +25,7 @@ PY
 "$tools/aapt2" compile --dir app/src/main/res -o "$out/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest "$out/AndroidManifest.xml" \
     --java "$out/gen" --custom-package dev.droptv --min-sdk-version 26 --target-sdk-version 35 \
-    --version-code 24 --version-name 2.1.0 -o "$out/unsigned.apk" "$out/resources.zip"
+    --version-code 25 --version-name 2.1.1 -o "$out/unsigned.apk" "$out/resources.zip"
 find app/src/main/java "$out/gen" -name '*.java' > "$out/sources.txt"
 if [[ -n "${ECJ_JAR:-}" ]]; then
     java -jar "$ECJ_JAR" -8 -encoding UTF-8 -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -d "$out/classes" @"$out/sources.txt"

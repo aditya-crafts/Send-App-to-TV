@@ -9,7 +9,21 @@ final class WifiSendProtocol {
     interface Source {
         String name();
         long size();
+        FileTimes times();
         InputStream open() throws IOException;
+    }
+    /** Milliseconds since Unix epoch, serialized as decimal JSON strings.
+     * Use the known modification time for unavailable creation/access dates;
+     * when no modification timestamp is available, use the selection time. */
+    static final class FileTimes {
+        final long modified, created, read;
+        private FileTimes(long modified, long created, long read) {
+            this.modified = modified; this.created = created; this.read = read;
+        }
+        static FileTimes resolve(long modified, long created, long read, long now) {
+            long fallback = modified > 0 ? modified : Math.max(1, now);
+            return new FileTimes(fallback, created > 0 ? created : fallback, read > 0 ? read : fallback);
+        }
     }
     interface Observer {
         void checkCancelled() throws IOException;
@@ -58,9 +72,10 @@ final class WifiSendProtocol {
                 "\",\"size\":\"" + size + "\"}";
     }
 
-    static String fileHeader(String name,long size) {
+    static String fileHeader(String name,long size,FileTimes times) {
         return "{\"type\":\"file\",\"name\":" + quote(name) + ",\"size\":\"" + size +
-                "\",\"directory\":false}";
+                "\",\"directory\":false,\"last_modified\":\"" + times.modified +
+                "\",\"created\":\"" + times.created + "\",\"last_read\":\"" + times.read + "\"}";
     }
 
     static void send(OutputStream destination, InputStream response, String sender,
@@ -77,7 +92,7 @@ final class WifiSendProtocol {
             // Open before announcing the item; a missing source fails without sending an empty file.
             try (InputStream input=file.open()) {
                 long remaining=file.size();
-                header(out,fileHeader(file.name(),remaining));
+                header(out,fileHeader(file.name(),remaining,file.times()));
                 observer.progress(file.name(),i+1,files.size(),sent,total);
                 while (remaining>0) {
                     observer.checkCancelled();

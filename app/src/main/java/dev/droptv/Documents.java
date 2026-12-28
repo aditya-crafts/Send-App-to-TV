@@ -4,6 +4,8 @@ import android.content.ContentResolver;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.OpenableColumns;
+import android.provider.DocumentsContract;
+import android.provider.MediaStore;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -38,6 +40,37 @@ final class Documents {
         }
         name = display == null || display.trim().isEmpty() ? "file" : display;
         size = length;
+    }
+
+    /** File timestamp metadata is queried only for Wi-Fi sends, not ADB operations. */
+    WifiSendProtocol.FileTimes fileTimes() {
+        long modified = 0, created = 0, read = 0;
+        boolean local = "com.aditya.sendapptotv.localfiles".equals(uri.getAuthority());
+        boolean media = "media".equals(uri.getAuthority());
+        String column = media ? MediaStore.MediaColumns.DATE_MODIFIED : DocumentsContract.Document.COLUMN_LAST_MODIFIED;
+        String[] columns = local ? new String[]{column, LocalFilesProvider.CREATED, LocalFilesProvider.LAST_READ}
+                : new String[]{column};
+        try (Cursor cursor = resolver.query(uri, columns, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                modified = timestamp(cursor, column);
+                if (media) {
+                    // MediaStore's DATE_MODIFIED is seconds, unlike document file metadata.
+                    modified = modified > 0 && modified <= Long.MAX_VALUE / 1000 ? modified * 1000 : 0;
+                }
+                if (local) {
+                    created = timestamp(cursor, LocalFilesProvider.CREATED);
+                    read = timestamp(cursor, LocalFilesProvider.LAST_READ);
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // Some document providers omit or do not support timestamp columns.
+        }
+        return WifiSendProtocol.FileTimes.resolve(modified, created, read, System.currentTimeMillis());
+    }
+
+    private static long timestamp(Cursor cursor, String column) {
+        int index = cursor.getColumnIndex(column);
+        return index < 0 || cursor.isNull(index) ? 0 : cursor.getLong(index);
     }
 
     InputStream open() throws IOException {

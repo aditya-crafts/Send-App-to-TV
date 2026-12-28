@@ -12,6 +12,7 @@ public class WifiSendProtocolTest {
         return new WifiSendProtocol.Source() {
             public String name(){return name;}
             public long size(){return size;}
+            public WifiSendProtocol.FileTimes times(){return WifiSendProtocol.FileTimes.resolve(1700000000000L,1690000000000L,1710000000000L,1720000000000L);}
             public InputStream open(){return new ByteArrayInputStream(bytes);}
         };
     }
@@ -40,14 +41,26 @@ public class WifiSendProtocolTest {
         Progress p=new Progress();
         DataInputStream in=new DataInputStream(new ByteArrayInputStream(make(files,OK,p)));
         assertEquals("{\"name\":\"Phone\",\"count\":\"2\",\"size\":\"131075\"}",string(in));
-        assertEquals("{\"type\":\"file\",\"name\":\"Sample.apk\",\"size\":\"131075\",\"directory\":false}",string(in));
+        assertEquals("{\"type\":\"file\",\"name\":\"Sample.apk\",\"size\":\"131075\",\"directory\":false,\"last_modified\":\"1700000000000\",\"created\":\"1690000000000\",\"last_read\":\"1710000000000\"}",string(in));
         ByteArrayOutputStream joined=new ByteArrayOutputStream();
         byte[] frame=read(in,3);assertEquals(65536,frame.length);joined.write(frame);
         frame=read(in,3);assertEquals(65536,frame.length);joined.write(frame);
         frame=read(in,3);assertEquals(3,frame.length);joined.write(frame);
         assertArrayEquals(content,joined.toByteArray());
-        assertEquals("{\"type\":\"file\",\"name\":\"空.json\",\"size\":\"0\",\"directory\":false}",string(in));
+        assertEquals("{\"type\":\"file\",\"name\":\"空.json\",\"size\":\"0\",\"directory\":false,\"last_modified\":\"1700000000000\",\"created\":\"1690000000000\",\"last_read\":\"1710000000000\"}",string(in));
         assertEquals(-1,in.read());assertEquals(content.length,p.sent);assertTrue(p.acknowledged);
+    }
+    @Test public void missingOptionalDatesFallBackToModificationTime() {
+        WifiSendProtocol.FileTimes times=WifiSendProtocol.FileTimes.resolve(1700000000000L,0,-1,1800000000000L);
+        assertEquals(1700000000000L,times.modified);
+        assertEquals(times.modified,times.created);
+        assertEquals(times.modified,times.read);
+    }
+    @Test public void missingModificationDateUsesSelectionTime() {
+        WifiSendProtocol.FileTimes times=WifiSendProtocol.FileTimes.resolve(0,1690000000000L,0,1700000000000L);
+        assertEquals(1700000000000L,times.modified);
+        assertEquals(1690000000000L,times.created);
+        assertEquals(1700000000000L,times.read);
     }
     @Test public void escapesJsonStrings() throws Exception {
         assertEquals("\"a\\\"b\\\\c\\u000a\"",WifiSendProtocol.quote("a\"b\\c\n"));
@@ -94,7 +107,7 @@ public class WifiSendProtocolTest {
                         Map<String,String> data=new HashMap<>();
                         if (json.equals("{\"name\":\"Phone\",\"count\":\"1\",\"size\":\"5\"}")) {
                             data.put("name","Phone");data.put("count","1");data.put("size","5");
-                        } else if(json.equals("{\"type\":\"file\",\"name\":\"a.apk\",\"size\":\"5\",\"directory\":false}")) {
+                        } else if(json.equals("{\"type\":\"file\",\"name\":\"a.apk\",\"size\":\"5\",\"directory\":false,\"last_modified\":\"1700000000000\",\"created\":\"1690000000000\",\"last_read\":\"1710000000000\"}")) {
                             data.put("type","file");data.put("name","a.apk");data.put("size","5");
                         } else throw new IOException("Unexpected metadata: "+json);
                         return data;
