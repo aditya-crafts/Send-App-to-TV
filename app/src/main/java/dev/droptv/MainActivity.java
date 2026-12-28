@@ -57,6 +57,8 @@ public final class MainActivity extends Activity {
     private TvDiscovery discovery;
     private boolean manual, autoScanned;
     private final Map<String, Button> found = new LinkedHashMap<>();
+    private final Map<String, String> discoveredNames = new LinkedHashMap<>();
+    private final Map<String, String> discoveredIds = new LinkedHashMap<>();
 
     // Keep the same bound service across a rotation, without retaining the old Activity.
     private static final class Link implements ServiceConnection {
@@ -238,6 +240,17 @@ public final class MainActivity extends Activity {
         SharedPreferences prefs = getSharedPreferences("tv", MODE_PRIVATE);
         try {
             Endpoint endpoint = new Endpoint(prefs.getString("ip", ""), prefs.getString("port", "5555"));
+            Button existing = found.get(endpoint.toString());
+            if (existing != null) {
+                String name = DeviceNames.first(discoveredNames.get(endpoint.toString()),
+                        prefs.getString("name", ""));
+                if (!name.isEmpty()) {
+                    discoveredNames.put(endpoint.toString(), name);
+                    labelDevice(existing, name, endpoint.toString());
+                }
+                lastDevice.setVisibility(View.GONE);
+                return;
+            }
             labelDevice(lastDevice, "Reconnect to " + prefs.getString("name", "last device"), endpoint.toString());
             lastDevice.setVisibility(View.VISIBLE);
             lastDevice.setOnClickListener(v -> connectTo(endpoint));
@@ -251,14 +264,16 @@ public final class MainActivity extends Activity {
         if (link.service != null && (link.service.connected() || link.service.busy())) return;
         autoScanned = true;
         found.clear();
+        discoveredNames.clear();
+        discoveredIds.clear();
         deviceList.removeAllViews();
         discoveryStatus.setText("Searching your local network…");
         scanProgress.setVisibility(View.VISIBLE);
         scan.setText("Stop scan");
         showLastDevice();
         discovery = new TvDiscovery(this, new TvDiscovery.Listener() {
-            @Override public void found(Endpoint endpoint, String name) {
-                addDevice(endpoint, name);
+            @Override public void found(Endpoint endpoint, String name, String identity) {
+                addDevice(endpoint, name, identity);
             }
             @Override public void finished(String status) {
                 discovery = null;
@@ -281,17 +296,23 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void addDevice(Endpoint endpoint, String name) {
+    private void addDevice(Endpoint endpoint, String name, String identity) {
         String key = endpoint.toString();
         SharedPreferences prefs = getSharedPreferences("tv", MODE_PRIVATE);
-        if (endpoint.ip.equals(prefs.getString("ip", "")) &&
-                String.valueOf(endpoint.port).equals(prefs.getString("port", "5555"))) {
-            name = prefs.getString("name", name);
+        String id = DeviceNames.adbId(identity);
+        if (!id.isEmpty()) discoveredIds.put(key, id);
+        String cached = id.isEmpty() ? "" : prefs.getString("device_name:" + id, "");
+        boolean last = endpoint.ip.equals(prefs.getString("ip", ""))
+                && String.valueOf(endpoint.port).equals(prefs.getString("port", "5555"));
+        String previousId = prefs.getString("device_id", "");
+        if (last) {
+            if (id.isEmpty() || previousId.isEmpty() || id.equals(previousId))
+                cached = DeviceNames.first(cached, prefs.getString("name", ""));
             lastDevice.setVisibility(View.GONE);
         }
-        boolean named = name != null && !name.trim().isEmpty();
-        String safeName = named ? name.replaceAll("[\\p{Cntrl}]", "").trim() : "ADB device";
-        if (safeName.length() > 70) safeName = safeName.substring(0, 67) + "…";
+        String safeName = DeviceNames.first(name, cached);
+        if (safeName.isEmpty()) safeName = "ADB device";
+        discoveredNames.put(key, safeName);
         Button row = found.get(key);
         if (row == null) {
             row = new Button(this, null, 0, R.style.DeviceAction);
@@ -304,7 +325,7 @@ public final class MainActivity extends Activity {
             row.setOnClickListener(v -> connectTo(endpoint));
             deviceList.addView(row);
             found.put(key, row);
-        } else if (!named) return;
+        }
         labelDevice(row, safeName, endpoint.toString());
         discoveryStatus.setText(found.size() + (found.size() == 1 ? " device found" : " devices found")
                 + ". Tap to connect.");
@@ -327,8 +348,15 @@ public final class MainActivity extends Activity {
         port.setText(String.valueOf(endpoint.port));
         stopDiscovery();
         hideKeyboard();
+        SharedPreferences prefs = getSharedPreferences("tv", MODE_PRIVATE);
+        String id = discoveredIds.get(endpoint.toString());
+        if (id == null && endpoint.ip.equals(prefs.getString("ip", "")) &&
+                String.valueOf(endpoint.port).equals(prefs.getString("port", "5555")))
+            id = prefs.getString("device_id", "");
         begin(new Intent(this, TransferService.class).setAction(TransferService.CONNECT)
-                .putExtra("ip", endpoint.ip).putExtra("port", String.valueOf(endpoint.port)));
+                .putExtra("ip", endpoint.ip).putExtra("port", String.valueOf(endpoint.port))
+                .putExtra("device_id", id)
+                .putExtra("discovered_name", discoveredNames.get(endpoint.toString())));
     }
 
     private void connectionAction() {

@@ -210,12 +210,29 @@ public final class TransferService extends Service {
                 progress("Allow debugging on your TV", 0, -1);
             });
             try {
-                String name = shell("getprop ro.product.model").trim();
+                String modelName = shell("getprop ro.product.model").trim();
                 checkCancelled();
-                tvName = name.isEmpty() || name.length() > 80 ? "Android TV" : name;
-                getSharedPreferences("tv", MODE_PRIVATE).edit()
+                // Read the user-visible TV name only after the user has approved ADB.
+                String configured = "";
+                try {
+                    String value = shell("settings get global device_name").trim();
+                    String lower = value.toLowerCase(java.util.Locale.ROOT);
+                    if (!value.contains("\n") && !lower.startsWith("error")
+                            && !lower.startsWith("exception") && !lower.startsWith("permission")
+                            && !lower.startsWith("unknown"))
+                        configured = DeviceNames.clean(value);
+                } catch (IOException optional) {
+                    if (client == null || client.isClosed()) throw optional;
+                }
+                checkCancelled();
+                tvName = DeviceNames.first(configured, intent.getStringExtra("discovered_name"), modelName);
+                if (tvName.isEmpty()) tvName = "Android TV";
+                String deviceId = DeviceNames.adbId(intent.getStringExtra("device_id"));
+                android.content.SharedPreferences.Editor prefs = getSharedPreferences("tv", MODE_PRIVATE).edit()
                         .putString("ip", target.ip).putString("port", String.valueOf(target.port))
-                        .putString("name", tvName).apply();
+                        .putString("name", tvName).putString("device_id", deviceId);
+                if (!deviceId.isEmpty()) prefs.putString("device_name:" + deviceId, tvName);
+                prefs.apply();
                 return "Connected to " + tvName + " at " + endpoint;
             } finally {
                 if (tvName.isEmpty()) client.close();

@@ -50,8 +50,17 @@ final class LanProbe {
 
     @FunctionalInterface interface SocketFactory { Socket open() throws IOException; }
 
-    /** Sends only CNXN; never sends an RSA signature/key, opens a shell or triggers approval. */
+    static final class Reply {
+        final String model;
+        Reply(String model) { this.model = model; }
+    }
+
     static boolean isClassicAdb(SocketFactory factory, Endpoint endpoint, int timeout) {
+        return inspect(factory, endpoint, timeout) != null;
+    }
+
+    /** Sends only CNXN; never sends an RSA signature/key, opens a shell or triggers approval. */
+    static Reply inspect(SocketFactory factory, Endpoint endpoint, int timeout) {
         try (Socket socket = factory.open()) {
             socket.connect(new InetSocketAddress(endpoint.ip, endpoint.port), timeout);
             socket.setSoTimeout(timeout);
@@ -69,15 +78,15 @@ final class LanProbe {
             int command = h.getInt(), arg = h.getInt(), second = h.getInt(), length = h.getInt();
             h.getInt();
             int magic = h.getInt();
-            if (magic != ~command || length < 0 || length > 4096) return false;
-            if (command == AUTH && (arg != 1 || length != 20)) return false;
-            if (command == CNXN && (arg < 0x01000000 || second <= 0 || length == 0)) return false;
-            if (command != AUTH && command != CNXN) return false;
+            if (magic != ~command || length < 0 || length > 4096) return null;
+            if (command == AUTH && (arg != 1 || length != 20)) return null;
+            if (command == CNXN && (arg < 0x01000000 || second <= 0 || length == 0)) return null;
+            if (command != AUTH && command != CNXN) return null;
             byte[] data = new byte[length];
             in.readFully(data);
-            return true;
+            return new Reply(command == CNXN ? DeviceNames.bannerName(data) : "");
         } catch (IOException | RuntimeException ignored) {
-            return false;
+            return null;
         }
     }
 }

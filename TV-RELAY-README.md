@@ -1,4 +1,4 @@
-# TV Relay 1.1.0 — Material Glass personal test build
+# TV Relay 1.2.0 — Material Glass + friendly TV names
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,9 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied TV-Relay.apk.
 This app has package ID `dev.aditya.tvrelay` and can be installed beside DropTV.
-The APK is signed with a test certificate; a future build must use the same certificate for an in-place update.
+The original 1.0/1.1 test signing key was unavailable after the workspace restarted.
+Uninstall the old TV Relay app once before installing 1.2.0 and approve ADB again if prompted.
+The new test key is retained separately in the private workspace for future builds; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
 2. Put the phone and TV on the same trusted local network (TV Ethernet is fine).
@@ -17,8 +19,9 @@ The APK is signed with a test certificate; a future build must use the same cert
 6. Disable network debugging when you finish.
 
 Manual connection and reconnect to the last successful device are available.
-Some TVs advertise their ADB service name; devices that don't advertise it appear as "ADB device"
-with an IP address until the actual model has been read after connecting.
+Friendly names are matched to verified ADB endpoints by exact IPv4 address, never discovery order.
+Raw adb- serial identifiers are hidden; devices without usable name metadata show "ADB device"
+with the IP until the named device has been connected and approved.
 
 ## Material Glass theme (1.1.0)
 - Native Android Material-inspired typography and pill-shaped touch controls.
@@ -28,8 +31,19 @@ with an IP address until the actual model has been read after connecting.
   on Android 12+ (fallback palettes on Android 8–11).
 - Android 12+ hardware RenderEffect is applied to the decorative backdrop only.
   This is a glass-inspired interface, not a full optical refraction or live content-blur engine.
-- Package ID and test signing certificate match version 1.0.0. Android should accept it as
-  an in-place upgrade.
+- Glass styling and the package ID are unchanged from 1.1.0. The new signing certificate requires a one-time reinstall.
+
+## Friendly device names
+- Android TV Remote v1/v2 mDNS, Google Cast TXT friendly names, and DIAL/UPnP SSDP
+  descriptions are matched to verified classic ADB endpoints by their exact IPv4 address.
+- The classic ADB CNXN banner model is a fallback; raw ADB service instance IDs remain
+  internal stable identifiers. Names may update during the scan.
+- After an explicitly selected and approved connection, use Android's global device_name
+  and product model and remember the friendly name for each discovered stable ADB identity.
+- No ADB authentication or shell command is sent during scanning. DIAL descriptions are
+  fetched only from confirmed local ADB hosts and redirects/external XML entities are rejected.
+- Name availability depends on the device advertising readable metadata. No exact model
+  string is guessed, and the name remains generic when no metadata exists.
 
 ## Discovery implementation
 - Classic ADB mDNS (`_adb._tcp.`) plus safe protocol probes on port 5555 in the phone's
@@ -59,8 +73,8 @@ The release APK here used Android SDK tools and ECJ 3.39.0 because the normal Gr
 could not resolve in the build environment.
 
 ## Verification
-The APK was compiled, aligned and signature-verified. 32 JVM tests passed, including four
-new discovery tests and the upstream ADB, batch, installer and file-transfer tests.
+The APK was compiled, aligned and signature-verified. 39 JVM tests passed, including seven friendly-name tests, four original discovery tests
+and the upstream ADB, batch, installer and file-transfer tests.
 Robolectric UI tests and a physical Android TV test were not run. Actual compatibility
 with your model and network must be verified on your own devices.
 

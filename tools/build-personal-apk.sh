@@ -21,7 +21,7 @@ PY
 "$tools/aapt2" compile --dir app/src/main/res -o "$out/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest "$out/AndroidManifest.xml" \
     --java "$out/gen" --custom-package dev.droptv --min-sdk-version 26 --target-sdk-version 35 \
-    --version-code 2 --version-name 1.1.0 -o "$out/unsigned.apk" "$out/resources.zip"
+    --version-code 3 --version-name 1.2.0 -o "$out/unsigned.apk" "$out/resources.zip"
 find app/src/main/java "$out/gen" -name '*.java' > "$out/sources.txt"
 if [[ -n "${ECJ_JAR:-}" ]]; then
     java -jar "$ECJ_JAR" -8 -encoding UTF-8 -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -d "$out/classes" @"$out/sources.txt"
@@ -34,12 +34,13 @@ rm -f "$out/classes.jar"
 (cd "$out/dex" && zip -q -j "$out/unsigned.apk" classes*.dex)
 "$tools/zipalign" -f 4 "$out/unsigned.apk" "$out/aligned.apk"
 # This personal test build uses an ordinary debug certificate, not the upstream key.
-key="${TV_RELAY_KEYSTORE:-$HOME/.android/debug.keystore}"
+key="${TV_RELAY_KEYSTORE:-$PWD/../.relay-signing/tv-relay-debug.keystore}"
 mkdir -p "$(dirname "$key")"
+chmod 700 "$(dirname "$key")"
 if [[ ! -f "$key" ]]; then
-    keytool -genkeypair -keystore "$key" -storepass android -keypass android \
+    (umask 077; keytool -genkeypair -keystore "$key" -storepass android -keypass android \
         -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-        -dname "CN=Android Debug,O=Android,C=US"
+        -dname "CN=Android Debug,O=Android,C=US")
 fi
 "$tools/apksigner" sign --ks "$key" --ks-key-alias androiddebugkey \
     --ks-pass pass:android --key-pass pass:android --out "$out/TV-Relay.apk" "$out/aligned.apk"
