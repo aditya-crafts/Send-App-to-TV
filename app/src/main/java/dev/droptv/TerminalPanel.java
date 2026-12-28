@@ -272,7 +272,7 @@ final class TerminalPanel {
                 case 1:
                     screen.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
                             .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
-                            .putExtra(Intent.EXTRA_TITLE, "TV-Relay-terminal.txt"), EXPORT);
+                            .putExtra(Intent.EXTRA_TITLE, "Send-App-to-TV-terminal.txt"), EXPORT);
                     return true;
                 case 2:
                     buffer.clearOutput();

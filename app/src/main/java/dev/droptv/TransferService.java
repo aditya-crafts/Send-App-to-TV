@@ -381,7 +381,7 @@ public final class TransferService extends Service {
             if (reason.contains("debugging approval") || reason.contains("different TV")
                     || reason.startsWith("App installed, but")) return reason;
             if (!CONNECT.equals(action) && (client == null || client.isClosed()))
-                return "Connection interrupted. TV Relay will reconnect. Check the TV for the result before retrying.";
+                return "Connection interrupted. Send App to TV will reconnect. Check the TV for the result before retrying.";
             return reason.length() > 180 ? reason.substring(0, 177) + "…" : reason;
         }
 

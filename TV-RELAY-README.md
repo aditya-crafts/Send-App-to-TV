@@ -1,17 +1,17 @@
-# TV Relay 1.6.1 — Cleaner Home and connection help
+# Send App to TV 1.6.2 — App name update
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
 
 ## Install on your phone
-Requires Android 8 or newer. Install the separately supplied TV-Relay.apk.
+Requires Android 8 or newer. Install the separately supplied Send-App-to-TV.apk.
 This app has package ID `dev.aditya.tvrelay` and can be installed beside DropTV.
-Version 1.6.1 uses the same signing key and package ID as 1.6.0. Install over 1.6.0 without uninstalling.
+Version 1.6.2 uses the same signing key and package ID as 1.6.1. Install over 1.6.1 without uninstalling.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
 2. Put the phone and TV on the same trusted local network (TV Ethernet is fine).
-3. Open TV Relay. Discovery starts automatically on the Home screen.
+3. Open Send App to TV. Discovery starts automatically on the Home screen.
 4. Tap a discovered ADB device; approve the connection on the TV if prompted.
 5. Open Install apps, select APK/APKM/XAPK files or installed phone apps, review, and send.
    Use Send files for ordinary documents/media. You can select multiple items.
@@ -22,6 +22,10 @@ Friendly names are matched to verified ADB endpoints by exact IPv4 address, neve
 Raw adb- serial identifiers are hidden; devices without usable name metadata show "ADB device"
 with the IP until the named device has been connected and approved.
 
+## App name update (1.6.2)
+- Launcher label, Home title, help, and exported log filenames use Send App to TV.
+- Package ID and signing certificate are unchanged to preserve upgrade compatibility.
+
 ## Airtel Xstream setup guide (1.6.0)
 - Tap the question-mark icon on Home to open Connection help. The Airtel ADB setup card is now at the top of that dialog, followed by standard Android TV connection instructions. The card no longer takes up space on Home. It is accessible before or after connection; Back returns from the guide to help.
 - Offline instructions distinguish the Android 14 Vantiva UIW4078ATL firmware
@@ -29,11 +33,11 @@ with the IP until the named device has been connected and approved.
   (ordered service/activity sequence). Includes copyable command blocks and
   verification of adbd state and TCP port.
 - Run the displayed commands locally in Termux on the TV box, not in the phone
-  terminal; TV Relay never executes this setup automatically. Use only authorized
+  terminal; Send App to TV never executes this setup automatically. Use only authorized
   hardware on a trusted network and do not expose port 5555 externally.
 - Community source: https://github.com/naviyanka/EnableGreyedADB/blob/master/uiw4078atl/README.md
   (contributors ArchaicScorer and rickjoeantony). The guide also links to it.
-  This is not a universal Airtel firmware method or independently verified by TV Relay.
+  This is not a universal Airtel firmware method or independently verified by Send App to TV.
 
 ## Command readability (1.5.1)
 - Common TV commands now have bold descriptive headings and independent tinted
@@ -66,7 +70,7 @@ Connect to an authorized TV and open Terminal.
   full-screen cursor movement, terminal colors, or raw keystrokes. Interactive mode
   is line-oriented and is not a substitute for a graphical TUI / full terminal emulator.
   Use non-interactive options like `top -b -n 1`. Shell permissions are those of adbd;
-  root is not granted by TV Relay.
+  root is not granted by Send App to TV.
 - Output and history are process-local, not automatically written to Logs or disk.
   Export is explicit. Avoid entering secrets because typed lines may be in history.
   The font-size preference alone is saved.
@@ -137,7 +141,7 @@ The supplied zip contains a Git patch, not the entire upstream repository. To re
 git clone https://github.com/tanishdt/DropTV.git TVRelay
 cd TVRelay
 git checkout bb3908fdbb077fee6989e6a05cd0c320ef807d94
-git apply /path/to/TV-Relay.patch
+git apply /path/to/Send-App-to-TV.patch
 ```
 Open in Android Studio with JDK 17+, Android SDK 35 and Android Gradle Plugin 8.9.2.
 Build with `./gradlew assembleDebug` (Windows: `gradlew.bat assembleDebug`).

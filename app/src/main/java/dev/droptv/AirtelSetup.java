@@ -1,6 +1,6 @@
 package dev.droptv;
 
-/** Local, manually executed setup instructions; never sent over ADB by TV Relay. */
+/** Local, manually executed setup instructions; never sent over ADB by Send App to TV. */
 final class AirtelSetup {
     static final String SOURCE = "https://github.com/naviyanka/EnableGreyedADB/blob/master/uiw4078atl/README.md";
     static final String MODEL = "UIW4078ATL";

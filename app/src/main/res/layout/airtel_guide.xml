@@ -59,11 +59,11 @@
         <TextView style="@style/Body" android:layout_width="match_parent" android:layout_marginTop="8dp"
             android:text="Expected results: running and 5555. On the reported devices, ADB may work even when the settings toggle looks disabled. If the checks do not agree, stop and consult the source."/>
         <TextView style="@style/Title" android:textSize="18sp" android:layout_marginTop="22dp"
-            android:text="Connect with TV Relay"/>
+            android:text="Connect with Send App to TV"/>
         <TextView style="@style/Body" android:layout_width="match_parent" android:layout_marginTop="8dp"
             android:text="Put your phone and TV on the same trusted Wi-Fi, return to Home, scan, select your Airtel box and approve the debugging prompt on the TV. Do not expose TCP port 5555 to the internet. Disable debugging when finished if your device permits it; the reported setting may persist across reboots."/>
         <TextView style="@style/Body" android:layout_width="match_parent" android:layout_marginTop="14dp"
-            android:text="Source: naviyanka/EnableGreyedADB · UIW4078ATL community guide. Compatibility is not independently tested by TV Relay."/>
+            android:text="Source: naviyanka/EnableGreyedADB · UIW4078ATL community guide. Compatibility is not independently tested by Send App to TV."/>
         <Button android:id="@+id/airtel_source" style="@style/Action"
             android:layout_marginTop="8dp" android:text="Open original guide"/>
     </LinearLayout>
