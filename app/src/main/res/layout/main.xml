@@ -21,6 +21,7 @@
             android:layout_weight="1">
             <include layout="@layout/home" />
             <include layout="@layout/logs" />
+            <include layout="@layout/terminal" />
         </FrameLayout>
         <LinearLayout
             android:id="@+id/navigation"
@@ -37,6 +38,10 @@
             <LinearLayout android:id="@+id/home_tab" style="@style/Tab" tools:ignore="UseCompoundDrawables">
                 <ImageView android:contentDescription="@null" style="@style/TabIcon" android:src="@drawable/ic_home" />
                 <TextView style="@style/TabLabel" android:text="@string/home" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/terminal_tab" style="@style/Tab" tools:ignore="UseCompoundDrawables">
+                <ImageView android:contentDescription="@null" style="@style/TabIcon" android:src="@drawable/ic_terminal" />
+                <TextView style="@style/TabLabel" android:text="Terminal" />
             </LinearLayout>
             <LinearLayout android:id="@+id/logs_tab" style="@style/Tab" tools:ignore="UseCompoundDrawables">
                 <ImageView android:contentDescription="@null" style="@style/TabIcon" android:src="@drawable/ic_logs" />

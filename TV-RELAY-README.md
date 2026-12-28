@@ -1,4 +1,4 @@
-# TV Relay 1.3.0 — Reliable connection + XAPK
+# TV Relay 1.4.0 — ADB terminal
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,7 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied TV-Relay.apk.
 This app has package ID `dev.aditya.tvrelay` and can be installed beside DropTV.
-Version 1.3.0 uses the same signing key and package ID as 1.2.0. Install over 1.2.0 without uninstalling.
+Version 1.4.0 uses the same signing key and package ID as 1.3.0. Install over 1.3.0 without uninstalling.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
@@ -22,6 +22,25 @@ Friendly names are matched to verified ADB endpoints by exact IPv4 address, neve
 Raw adb- serial identifiers are hidden; devices without usable name metadata show "ADB device"
 with the IP until the named device has been connected and approved.
 
+## TV shell terminal (1.4.0)
+- Open Terminal in the bottom navigation after connecting to an authorized TV.
+- Run commands such as `getprop ro.product.model`, `pm list packages -3`, or
+  `adb shell dumpsys battery`. The optional adb shell prefix is removed.
+- Live merged stdout/stderr, a bounded 64 Ki-character transcript, 40 recent commands,
+  explicit copy/clear, and Stop for a running command.
+- Commands and output are kept in memory, not automatically written to Logs or disk.
+  A transcript identifies the selected TV and address for each command.
+- The foreground service and shared serialized ADB worker are used by both the
+  terminal and transfers; only one operation runs at a time. Reconnect preflight
+  uses the previously authorized TV. An interrupted command is never replayed.
+- Stop closes the ADB transport and the service attempts to restore the connection.
+  It does not undo changes a command already made or guarantee that a detached
+  remote process has stopped. An idle read timeout of two minutes detects stalled streams.
+- This is a command-at-a-time shell with streamed output, not a full interactive TTY
+  or desktop adb host CLI. Shell v1 merges stdout/stderr and cannot provide an exit
+  status. Commands use the TV's ADB shell permissions (not automatic root).
+  For streaming commands, prefer non-interactive options such as `logcat` or `top -b`.
+
 ## Material Glass theme (1.1.0)
 - Native Android Material-inspired typography and pill-shaped touch controls.
 - Rounded translucent glass cards, specular edge highlights, a blurred tonal backdrop
@@ -30,7 +49,7 @@ with the IP until the named device has been connected and approved.
   on Android 12+ (fallback palettes on Android 8–11).
 - Android 12+ hardware RenderEffect is applied to the decorative backdrop only.
   This is a glass-inspired interface, not a full optical refraction or live content-blur engine.
-- Glass styling and the package ID are unchanged from 1.1.0. The new signing certificate requires a one-time reinstall.
+- Glass styling and the package ID are unchanged from 1.1.0. Upgrading from 1.3.0 does not require a reinstall.
 
 ## Reliable connection (1.3.0)
 - A connected-device foreground service remains running while the user has a selected TV,
@@ -94,7 +113,7 @@ The release APK here used Android SDK tools and ECJ 3.39.0 because the normal Gr
 could not resolve in the build environment.
 
 ## Verification
-The APK was compiled, aligned and signature-verified. 53 JVM tests passed, including new recovery, silent ADB authentication, heartbeat, XAPK and OBB tests.
+The APK was compiled, aligned and signature-verified. 60 JVM tests passed, including recovery, silent ADB authentication, heartbeat, XAPK/OBB and terminal streaming, cancellation, UTF-8, bounded history and disconnect tests.
 The binary manifest parser also read the actual signed app APK successfully.
 Robolectric UI tests and a physical Android TV test were not run. Actual compatibility
 with your model and network must be verified on your own devices.

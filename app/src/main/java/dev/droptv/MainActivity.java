@@ -44,11 +44,13 @@ public final class MainActivity extends Activity {
     private Button connect;
     private ImageView heroIcon;
     private ScrollView home;
-    private View logs, send, install;
+    private View logs, terminal, send, install;
     private LogPanel panel;
+    private TerminalPanel terminalPanel;
+    private static final int HOME_TAB = 0, TERMINAL_TAB = 1, LOGS_TAB = 2;
     private Link link;
     private AlertDialog picker;
-    private boolean showLogs;
+    private int activeTab = HOME_TAB;
     private int lastMode = -1;
     private Button scan, manualToggle, lastDevice;
     private TextView discoveryStatus;
@@ -64,6 +66,7 @@ public final class MainActivity extends Activity {
     private static final class Link implements ServiceConnection {
         TransferService service;
         Selection selection;
+        String terminalDraft;
         Runnable render;
 
         @Override public void onServiceConnected(ComponentName name, IBinder binder) {
@@ -84,6 +87,7 @@ public final class MainActivity extends Activity {
         fitWindow();
         home = findViewById(R.id.home);
         logs = findViewById(R.id.logs);
+        terminal = findViewById(R.id.terminal);
         ip = findViewById(R.id.ip);
         port = findViewById(R.id.port);
         title = findViewById(R.id.heading);
@@ -96,6 +100,9 @@ public final class MainActivity extends Activity {
         send = findViewById(R.id.send);
         install = findViewById(R.id.install);
         panel = new LogPanel(this);
+        terminalPanel = new TerminalPanel(this, this::runTerminal, () -> {
+            if (link.service != null && link.service.terminalBusy()) link.service.cancel();
+        });
         scan = findViewById(R.id.scan);
         manualToggle = findViewById(R.id.manual_toggle);
         lastDevice = findViewById(R.id.last_device);
@@ -129,8 +136,9 @@ public final class MainActivity extends Activity {
                 new AlertDialog.Builder(this).setTitle(R.string.help)
                         .setMessage(R.string.instructions).setPositiveButton("Got it", null)
                         .show());
-        findViewById(R.id.home_tab).setOnClickListener(v -> tab(false, true));
-        findViewById(R.id.logs_tab).setOnClickListener(v -> tab(true, true));
+        findViewById(R.id.home_tab).setOnClickListener(v -> tab(HOME_TAB, true));
+        findViewById(R.id.terminal_tab).setOnClickListener(v -> tab(TERMINAL_TAB, true));
+        findViewById(R.id.logs_tab).setOnClickListener(v -> tab(LOGS_TAB, true));
         connect.setOnClickListener(v -> connectionAction());
         send.setOnClickListener(v -> choose(SEND));
         install.setOnClickListener(v -> choose(INSTALL));
@@ -143,7 +151,9 @@ public final class MainActivity extends Activity {
         }
         link.render = this::render;
         if (link.service != null) link.service.listener = link.render;
-        tab(state != null && state.getBoolean("logs"), false);
+        terminalPanel.restoreDraft(link.terminalDraft);
+        link.terminalDraft = null;
+        tab(state == null ? HOME_TAB : state.getInt("tab", state.getBoolean("logs") ? LOGS_TAB : HOME_TAB), false);
         render();
         if (link.selection != null) review(link.selection);
     }
@@ -155,6 +165,10 @@ public final class MainActivity extends Activity {
                 android.graphics.Insets padding = insets.getInsets(WindowInsets.Type.systemBars()
                         | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 view.setPadding(padding.left, padding.top, padding.right, 0);
+                // Give the terminal transcript more space when typing on Android 15+.
+                findViewById(R.id.navigation).setVisibility(
+                        activeTab == TERMINAL_TAB && insets.isVisible(WindowInsets.Type.ime())
+                                ? View.GONE : View.VISIBLE);
                 View bottom = findViewById(R.id.bottom_inset);
                 ViewGroup.LayoutParams params = bottom.getLayoutParams();
                 if (params.height != padding.bottom) {
@@ -173,15 +187,18 @@ public final class MainActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
-        state.putBoolean("logs", showLogs);
+        state.putInt("tab", activeTab);
         state.putBoolean("manual", manual);
     }
 
-    @Override public Object onRetainNonConfigurationInstance() { return link; }
+    @Override public Object onRetainNonConfigurationInstance() {
+        link.terminalDraft = terminalPanel.draft();
+        return link;
+    }
 
     @Override protected void onStart() {
         super.onStart();
-        if (!autoScanned && !showLogs &&
+        if (!autoScanned && activeTab == HOME_TAB &&
                 (link.service == null || (!link.service.connected() && !link.service.busy()))) {
             startDiscovery();
         }
@@ -205,28 +222,48 @@ public final class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    private void tab(boolean selectLogs, boolean animate) {
-        if (animate && showLogs == selectLogs) return;
+    private void tab(int page, boolean animate) {
+        if (page < HOME_TAB || page > LOGS_TAB) page = HOME_TAB;
+        if (animate && activeTab == page) return;
         if (animate) hideKeyboard();
-        showLogs = selectLogs;
-        View selected = showLogs ? logs : home;
-        View hidden = showLogs ? home : logs;
-        hidden.animate().cancel();
-        hidden.setVisibility(View.GONE);
-        selected.setVisibility(View.VISIBLE);
+        activeTab = page;
+        View selected = page == LOGS_TAB ? logs : page == TERMINAL_TAB ? terminal : home;
+        for (View view : new View[]{home, terminal, logs}) {
+            view.animate().cancel();
+            view.setVisibility(view == selected ? View.VISIBLE : View.GONE);
+            view.setAlpha(1f);
+            view.setTranslationY(0);
+        }
         if (animate) {
             selected.setAlpha(0.5f);
             selected.setTranslationY(8 * getResources().getDisplayMetrics().density);
             selected.animate().translationY(0).alpha(1).setDuration(190).start();
         }
-        findViewById(R.id.home_tab).setSelected(!showLogs);
-        findViewById(R.id.logs_tab).setSelected(showLogs);
-        if (showLogs) {
-            panel.render();
+        findViewById(R.id.home_tab).setSelected(page == HOME_TAB);
+        findViewById(R.id.terminal_tab).setSelected(page == TERMINAL_TAB);
+        findViewById(R.id.logs_tab).setSelected(page == LOGS_TAB);
+        if (page != HOME_TAB) {
+            if (page == LOGS_TAB) panel.render();
+            else {
+                terminalPanel.render(link.service);
+                terminalPanel.renderOutput();
+            }
             if (discovery != null) autoScanned = false;
             stopDiscovery();
         } else if (animate && !autoScanned && (link.service == null ||
                 (!link.service.connected() && !link.service.busy()))) startDiscovery();
+    }
+
+    private void runTerminal(String command) {
+        if (link.service == null || !link.service.connected() || link.service.busy())
+            throw new IllegalArgumentException("Connect to a TV and wait for the current operation.");
+        hideKeyboard();
+        try {
+            startForegroundService(new Intent(this, TransferService.class)
+                    .setAction(TransferService.TERMINAL).putExtra("command", command));
+        } catch (RuntimeException error) {
+            throw new IllegalArgumentException("Could not start the TV command.", error);
+        }
     }
 
     private void applyManualVisibility() {
@@ -473,7 +510,8 @@ public final class MainActivity extends Activity {
     }
 
     private void render() {
-        if (showLogs) panel.scheduleRefresh();
+        if (activeTab == LOGS_TAB) panel.scheduleRefresh();
+        if (activeTab == TERMINAL_TAB) terminalPanel.render(link.service);
         TransferService service = link.service;
         connect.setEnabled(service != null);
         boolean busy = service != null && service.busy();

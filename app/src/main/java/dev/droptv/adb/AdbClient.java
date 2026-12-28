@@ -6,6 +6,8 @@ import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -16,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.util.function.LongConsumer;
+import java.util.function.Consumer;
 
 /**
  * Single-connection classic TCP ADB client. Operations are blocking and serialized.
@@ -127,6 +130,56 @@ public final class AdbClient implements Closeable {
                 }
                 output.write(packet.data);
             }
+        }
+    }
+
+    /**
+     * Legacy shell streaming: emit merged stdout/stderr as UTF-8 arrives.
+     * Unlike shell(), the total output is not limited; the UI keeps a bounded transcript.
+     * This protocol does not report the process exit status.
+     */
+    public synchronized void shellStreaming(String command, Consumer<String> onOutput) throws IOException {
+        // Long-running silent commands are allowed; the service can cancel by closing
+        // the socket from another thread. A finite inactivity timeout detects a lost TV.
+        socket.setSoTimeout(120_000);
+        try (Stream stream = new Stream("shell:" + command);
+             Reader reader = new InputStreamReader(new InputStream() {
+                 private byte[] data = EMPTY;
+                 private int offset;
+                 private boolean ended;
+
+                 @Override public int read() throws IOException {
+                     byte[] one = new byte[1];
+                     return read(one, 0, 1) == -1 ? -1 : one[0] & 0xff;
+                 }
+
+                 @Override public int read(byte[] bytes, int start, int length) throws IOException {
+                     if (length == 0) return 0;
+                     while (!ended && offset == data.length) {
+                         Packet packet = stream.next();
+                         if (packet.type == CLSE) ended = true;
+                         else if (packet.type == WRTE) {
+                             data = packet.data;
+                             offset = 0;
+                         } else throw new IOException("Unexpected ADB shell response.");
+                     }
+                     if (ended) return -1;
+                     int count = Math.min(length, data.length - offset);
+                     System.arraycopy(data, offset, bytes, start, count);
+                     offset += count;
+                     return count;
+                 }
+
+                 @Override public int available() { return data.length - offset; }
+             }, StandardCharsets.UTF_8)) {
+            char[] chars = new char[4096];
+            int count;
+            while ((count = reader.read(chars)) != -1)
+                onOutput.accept(new String(chars, 0, count));
+        } catch (IOException | RuntimeException failure) {
+            // A partially-read stream isn't safe to reuse. Never replay the command.
+            close();
+            throw failure;
         }
     }
 

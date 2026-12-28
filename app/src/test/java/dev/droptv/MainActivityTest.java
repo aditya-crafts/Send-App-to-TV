@@ -62,6 +62,7 @@ public class MainActivityTest {
         if (activity != null) activity.pause().stop().destroy();
         if (service != null) service.destroy();
         TransferService.LOG.clear();
+        TransferService.TERMINAL_OUTPUT.clear();
     }
 
     @Test public void homeValidatesIpAndPassesAddressToService() throws Exception {
@@ -115,6 +116,38 @@ public class MainActivityTest {
         assertEquals(TransferService.LOG.snapshot(), sink.toString("UTF-8"));
         screen.findViewById(R.id.home_tab).performClick();
         assertTrue(screen.findViewById(R.id.home).isShown());
+    }
+
+    @Test public void terminalRequiresConnectionAndSubmitsShellCommand() throws Exception {
+        screen.findViewById(R.id.terminal_tab).performClick();
+        idle();
+        assertTrue(screen.findViewById(R.id.terminal).isShown());
+        assertFalse(screen.findViewById(R.id.terminal_run).isEnabled());
+        service.get().model = "Airtel IPTV";
+        service.get().address = "192.168.1.56:5555";
+        service.get().online = true;
+        service.get().listener.run();
+        idle();
+        assertTrue(text(R.id.terminal_target).contains("Airtel IPTV"));
+        assertTrue(screen.findViewById(R.id.terminal_run).isEnabled());
+        shadowOf(screen).clearStartedServices();
+        EditText input = screen.findViewById(R.id.terminal_command);
+        input.setText("adb shell getprop ro.product.model");
+        screen.findViewById(R.id.terminal_run).performClick();
+        Intent request = shadowOf(screen).getNextStartedService();
+        assertNotNull(request);
+        assertEquals(TransferService.TERMINAL, request.getAction());
+        assertEquals("getprop ro.product.model", request.getStringExtra("command"));
+        TransferService.TERMINAL_OUTPUT.start("Airtel IPTV", "getprop ro.product.model");
+        TransferService.TERMINAL_OUTPUT.append("Xstream IPTV\n");
+        service.get().listener.run();
+        idle();
+        assertTrue(text(R.id.terminal_output).contains("Xstream IPTV"));
+        assertFalse(TransferService.LOG.snapshot().contains("Xstream IPTV"));
+        screen.findViewById(R.id.terminal_copy).performClick();
+        assertEquals(TransferService.TERMINAL_OUTPUT.snapshot(), screen.getSystemService(ClipboardManager.class)
+                .getPrimaryClip().getItemAt(0).getText().toString());
+        capture("terminal");
     }
 
     @Test public void foregroundWorkerReportsFailureAndRestoresControls() throws Exception {

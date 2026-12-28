@@ -193,6 +193,72 @@ public class AdbClientTest {
         });
     }
 
+    @Test public void streamingShellDeliversOutputBeforeCommandEndsAndRetainsUtf8() throws Exception {
+        CountDownLatch receivedFirst = new CountDownLatch(1);
+        byte[] split = bytes("✓\n");
+        exchange(tv -> {
+            tv.connected(0x01000001, 262144);
+            tv.open(1, "shell:logcat -d");
+            tv.write(1, bytes("first\n"));
+            assertTrue(receivedFirst.await(3, TimeUnit.SECONDS));
+            tv.write(1, Arrays.copyOf(split, 1));
+            tv.write(1, Arrays.copyOfRange(split, 1, split.length));
+            byte[] large = new byte[4096];
+            Arrays.fill(large, (byte) 'x');
+            for (int i = 0; i < 70; i++) tv.write(1, large);
+            tv.send("CLSE", 9, 1, new byte[0]);
+            tv.expect("CLSE", 1, 9);
+            tv.open(2, "shell:echo TV_RELAY_OK");
+            tv.write(2, bytes("TV_RELAY_OK\n"));
+            tv.send("CLSE", 9, 2, new byte[0]);
+            tv.expect("CLSE", 2, 9);
+        }, (adb, port) -> {
+            adb.connect("127.0.0.1", port, () -> fail("unexpected prompt"));
+            StringBuilder all = new StringBuilder();
+            adb.shellStreaming("logcat -d", chunk -> {
+                all.append(chunk);
+                receivedFirst.countDown();
+            });
+            assertTrue(all.toString().startsWith("first\n✓\n"));
+            assertEquals(8 + 4096 * 70, all.length());
+            assertTrue(adb.ping());
+        });
+    }
+
+    @Test public void streamingShellCancellationUnblocksRead() throws Exception {
+        CountDownLatch waiting = new CountDownLatch(1);
+        exchange(tv -> {
+            tv.connected(0x01000001, 262144);
+            tv.open(1, "shell:logcat");
+            waiting.countDown();
+            assertEquals(-1, tv.in.read());
+        }, (adb, port) -> {
+            adb.connect("127.0.0.1", port, () -> fail("unexpected prompt"));
+            FutureTask<IOException> pending = new FutureTask<>(() ->
+                    assertThrows(IOException.class, () -> adb.shellStreaming("logcat", value -> {})));
+            new Thread(pending, "test-terminal").start();
+            assertTrue(waiting.await(3, TimeUnit.SECONDS));
+            adb.close();
+            assertNotNull(pending.get(2, TimeUnit.SECONDS));
+            assertTrue(adb.isClosed());
+        });
+    }
+
+    @Test public void streamingShellPreservesPartialOutputAndFailsWithoutReplay() throws Exception {
+        exchange(tv -> {
+            tv.connected(0x01000001, 262144);
+            tv.open(1, "shell:echo test");
+            tv.write(1, bytes("partial\n"));
+            // Disconnect without a normal CLSE.
+        }, (adb, port) -> {
+            adb.connect("127.0.0.1", port, () -> fail("unexpected prompt"));
+            StringBuilder output = new StringBuilder();
+            assertThrows(IOException.class, () -> adb.shellStreaming("echo test", output::append));
+            assertEquals("partial\n", output.toString());
+            assertTrue(adb.isClosed());
+        });
+    }
+
     @Test public void reportsPairingOnlyEndpoint() throws Exception {
         exchange(tv -> tv.send("STLS", 0x01000000, 0, new byte[0]), (adb, port) -> {
             IOException error = assertThrows(IOException.class, () ->

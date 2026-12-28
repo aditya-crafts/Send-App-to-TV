@@ -33,8 +33,9 @@ import dev.droptv.install.Installer;
  * across activity stops, with explicit disconnect and serialized ADB traffic.
  */
 public final class TransferService extends Service {
-    static final String CONNECT = "connect", SEND = "send", INSTALL = "install", APPS = "apps", DISCONNECT = "disconnect";
+    static final String CONNECT = "connect", SEND = "send", INSTALL = "install", APPS = "apps", TERMINAL = "terminal", DISCONNECT = "disconnect";
     static final EventLog LOG = new EventLog();
+    static final TerminalBuffer TERMINAL_OUTPUT = new TerminalBuffer();
     private static final String CHANNEL = "transfers";
     private static final int NOTIFICATION = 42;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -82,6 +83,7 @@ public final class TransferService extends Service {
     }
 
     boolean busy() { return active != null; }
+    boolean terminalBusy() { return active != null && TERMINAL.equals(active.action); }
     boolean connected() { return !model.isEmpty(); }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -103,7 +105,8 @@ public final class TransferService extends Service {
         error = false;
         result = detail = "";
         percent = -1;
-        stage = CONNECT.equals(intent.getAction()) ? "Connecting…" : "Preparing files…";
+        stage = CONNECT.equals(intent.getAction()) ? "Connecting…"
+                : TERMINAL.equals(intent.getAction()) ? "Running TV command…" : "Preparing files…";
         enterForeground();
         wakeLock.acquire(60 * 60 * 1000L);
         changed();
@@ -241,6 +244,10 @@ public final class TransferService extends Service {
         job.cancelled = true;
         stage = "Cancelling…";
         changed();
+        if (TERMINAL.equals(job.action)) {
+            if (client != null) client.close();
+            return;
+        }
         // Allow cooperative cancellation first so the worker can remove a staged
         // file or abandon an install session. A stalled socket needs a hard close.
         main.postDelayed(() -> {
@@ -266,8 +273,15 @@ public final class TransferService extends Service {
             address = current.target.toString();
         }
         error = failed;
-        LOG.add((failed ? "Error • " : "") + message);
-        result = !failed && CONNECT.equals(job.action) && connected() ? "" : message;
+        if (TERMINAL.equals(job.action)) {
+            TERMINAL_OUTPUT.finish(message);
+            // Commands and their output may contain private data; keep them out of Logs.
+            result = "";
+            error = false;
+        } else {
+            LOG.add((failed ? "Error • " : "") + message);
+            result = !failed && CONNECT.equals(job.action) && connected() ? "" : message;
+        }
         active = null;
         if (wakeLock.isHeld()) wakeLock.release();
         if (disconnectAfterJob) {
@@ -321,11 +335,14 @@ public final class TransferService extends Service {
 
         @Override public void run() {
             try {
-                String message = CONNECT.equals(action) ? connect() : transfer();
+                String message = CONNECT.equals(action) ? connect()
+                        : TERMINAL.equals(action) ? terminal() : transfer();
                 main.post(() -> finish(this, message, batch.failed != 0));
             } catch (Exception failure) {
                 boolean stopped = cancelled || failure instanceof CancellationException;
-                String message = stopped ? "Cancelled." : explain(failure);
+                String message = TERMINAL.equals(action)
+                        ? (stopped ? "Stopped. Check the TV for any changes." : terminalError(failure))
+                        : stopped ? "Cancelled." : explain(failure);
                 if (batch.completed > 0 || batch.failed > 1) {
                     message += " " + batch.summary(!SEND.equals(action));
                 }
@@ -388,6 +405,36 @@ public final class TransferService extends Service {
             } finally {
                 if (tvName.isEmpty()) client.close();
             }
+        }
+
+        private String terminal() throws IOException {
+            String command = TerminalBuffer.normalize(intent.getStringExtra("command"));
+            if (selectedSession == null) throw new IOException("Connect to the TV first.");
+            TERMINAL_OUTPUT.start(selectedSession.name + " (" + selectedSession.target + ")", command);
+            main.post(() -> changed());
+            ensureConnection(selectedSession, false, this);
+            checkCancelled();
+            progress("Running TV command", 0, -1);
+            // Only the preflight can reconnect. Arbitrary commands must never be
+            // automatically replayed after a dropped connection.
+            client.shellStreaming(command, output -> {
+                checkCancelled();
+                TERMINAL_OUTPUT.append(output);
+                long now = SystemClock.elapsedRealtime();
+                if (now - lastUpdate >= 100) {
+                    lastUpdate = now;
+                    main.post(() -> { if (active == this) changed(); });
+                }
+            });
+            checkCancelled();
+            return "Command finished • exit status unavailable";
+        }
+
+        private String terminalError(Exception failure) {
+            if (client == null || client.isClosed())
+                return "Connection interrupted or idle timeout. Command not retried; check TV before retrying.";
+            String reason = failure.getMessage();
+            return reason == null ? "Command failed." : "Error: " + reason;
         }
 
         private String transfer() throws IOException {
