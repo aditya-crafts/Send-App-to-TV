@@ -453,18 +453,19 @@ public final class MainActivity extends Activity {
             return;
         }
         begin(task);
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED &&
-                !getSharedPreferences("tv", MODE_PRIVATE).getBoolean("asked", false)) {
-            getSharedPreferences("tv", MODE_PRIVATE).edit().putBoolean("asked", true).apply();
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 104);
-        }
     }
 
     private void begin(Intent request) {
         try {
             startForegroundService(request);
             home.smoothScrollTo(0, 0);
+            if (TransferService.CONNECT.equals(request.getAction()) &&
+                    Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED &&
+                    !getSharedPreferences("tv", MODE_PRIVATE).getBoolean("asked", false)) {
+                getSharedPreferences("tv", MODE_PRIVATE).edit().putBoolean("asked", true).apply();
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 104);
+            }
         } catch (RuntimeException e) {
             TransferService.LOG.add("Error • " + e);
             message("Couldn’t start the task. See Logs for details.", true);
@@ -515,8 +516,9 @@ public final class MainActivity extends Activity {
             percent.setText(service.percent < 0 ? "" : service.percent + "%");
         } else {
             title.setText(ready ? service.model : getString(R.string.connect_heading));
-            subtitle.setText(ready ? "Connected  •  " + service.address : getString(R.string.network_hint));
-            subtitle.setTextColor(getColor(ready ? R.color.teal : R.color.muted));
+            subtitle.setText(ready ? (service.online ? "Connected • " : "Connection paused • ") + service.address
+                    : getString(R.string.network_hint));
+            subtitle.setTextColor(getColor(ready && service.online ? R.color.teal : R.color.muted));
             subtitle.setVisibility(View.VISIBLE);
         }
         if (service != null) message(service.result, service.error);

@@ -80,6 +80,33 @@ public class AdbClientTest {
         });
     }
 
+    @Test public void silentReconnectDoesNotRequestNewAuthorization() throws Exception {
+        exchange(tv -> {
+            tv.send("AUTH", 1, 0, new byte[20]);
+            tv.expect("AUTH", 2, 0);
+            tv.send("AUTH", 1, 0, new byte[20]);
+            assertEquals(-1, tv.in.read()); // no PUBLIC_KEY packet, no unsolicited prompt
+        }, (adb, port) -> {
+            IOException failure = assertThrows(IOException.class, () ->
+                    adb.connect("127.0.0.1", port, () -> fail("unsolicited approval"), false));
+            assertTrue(failure.getMessage().contains("approval"));
+            assertTrue(adb.isClosed());
+        });
+    }
+
+    @Test public void heartbeatUsesReadOnlyShortShellCommand() throws Exception {
+        exchange(tv -> {
+            tv.connected(0x01000001, 262144);
+            tv.open(1, "shell:echo TV_RELAY_OK");
+            tv.write(1, bytes("TV_RELAY_OK\n"));
+            tv.send("CLSE", 9, 1, new byte[0]);
+            tv.expect("CLSE", 1, 9);
+        }, (adb, port) -> {
+            adb.connect("127.0.0.1", port, () -> fail("unexpected prompt"));
+            assertTrue(adb.ping());
+        });
+    }
+
     @Test public void pushesSeveralLegacyPacketsAndReusesConnection() throws Exception {
         byte[] content = new byte[83465];
         new Random(6).nextBytes(content);

@@ -45,11 +45,18 @@ public final class AdbClient implements Closeable {
     }
 
     public synchronized void connect(String ipv4, int port, Runnable awaitingApproval) throws IOException {
+        connect(ipv4, port, awaitingApproval, true);
+    }
+
+    /** A reconnect may use an existing trusted key but must never raise an unsolicited TV prompt. */
+    public synchronized void connect(String ipv4, int port, Runnable awaitingApproval,
+                                     boolean allowNewApproval) throws IOException {
         boolean approved = false;
         boolean prompted = false;
         try {
             socket.connect(new InetSocketAddress(ipv4, port), 8_000);
             socket.setTcpNoDelay(true);
+            socket.setKeepAlive(true);
             socket.setSoTimeout(12_000);
             in = new DataInputStream(socket.getInputStream());
             out = socket.getOutputStream();
@@ -77,6 +84,8 @@ public final class AdbClient implements Closeable {
                     send(AUTH, SIGNATURE, 0, AdbAuth.sign(keys, packet.data));
                     signed = true;
                 } else if (!prompted) {
+                    if (!allowNewApproval)
+                        throw new IOException("TV needs debugging approval. Disconnect and connect again.");
                     send(AUTH, PUBLIC_KEY, 0, AdbAuth.publicKey(keys));
                     socket.setSoTimeout(90_000);
                     prompted = true;
@@ -97,7 +106,17 @@ public final class AdbClient implements Closeable {
 
     /** Returns the merged output of the TV's shell. Callers check Package Manager's result. */
     public synchronized String shell(String command) throws IOException {
-        socket.setSoTimeout(120_000);
+        return shell(command, 120_000);
+    }
+
+    /** A short read-only shell request detects half-open TCP sockets. */
+    public synchronized boolean ping() throws IOException {
+        if (socket.isClosed()) return false;
+        return "TV_RELAY_OK".equals(shell("echo TV_RELAY_OK", 4_000).trim());
+    }
+
+    public synchronized String shell(String command, int timeoutMs) throws IOException {
+        socket.setSoTimeout(timeoutMs);
         try (Stream stream = new Stream("shell:" + command)) {
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             while (true) {

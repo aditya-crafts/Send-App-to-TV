@@ -34,10 +34,17 @@ public final class Installer {
 
     private Installer() {}
 
+    public enum Format { APK, APKM, XAPK }
+
     public static void install(File local, boolean bundle, Device device, Progress progress)
             throws IOException {
-        progress.update(bundle ? "Reading APKM" : "Checking APK", 0, -1);
-        if (!bundle) {
+        install(local, bundle ? Format.APKM : Format.APK, device, progress);
+    }
+
+    public static void install(File local, Format format, Device device, Progress progress)
+            throws IOException {
+        progress.update(format == Format.APK ? "Checking APK" : "Reading " + format.name(), 0, -1);
+        if (format == Format.APK) {
             try (ZipFile apk = new ZipFile(local)) {
                 if (apk.getEntry("AndroidManifest.xml") == null) {
                     throw new IOException("Invalid APK. AndroidManifest.xml is missing.");
@@ -52,12 +59,46 @@ public final class Installer {
 
         try (ZipFile archive = new ZipFile(local)) {
             List<Part> parts = new ArrayList<>();
-            for (ZipEntry entry : Apkm.select(archive, device)) {
+            List<ZipEntry> selected = Apkm.select(archive, device, format == Format.XAPK);
+            List<Xapk.Expansion> expansions = format == Format.XAPK
+                    ? Xapk.expansions(archive, selected.get(0)) : Collections.emptyList();
+            for (ZipEntry entry : selected) {
                 parts.add(new Part(entry.getSize(), entry.getCrc(), () -> archive.getInputStream(entry)));
             }
             installParts(parts, device, progress);
+            if (!expansions.isEmpty()) copyExpansions(archive, expansions, device, progress);
         } catch (ZipException e) {
-            throw new IOException("Can't open this APKM. Use an unencrypted ZIP-format APKM.", e);
+            throw new IOException("Can't open this " + format.name() + ". Use an unencrypted ZIP-format bundle.", e);
+        }
+    }
+
+    private static void copyExpansions(ZipFile archive, List<Xapk.Expansion> expansions,
+                                       Device device, Progress progress) throws IOException {
+        long total = 0;
+        for (Xapk.Expansion expansion : expansions) total += expansion.entry.getSize();
+        final long bytes = total;
+        long sent = 0;
+        try {
+            for (Xapk.Expansion expansion : expansions) {
+                String directory = expansion.directory;
+                String target = directory + "/" + expansion.filename;
+                String temp = directory + "/.tvrelay-" + UUID.randomUUID() + ".part";
+                if (!"OK".equals(device.shell("mkdir -p " + directory + " && echo OK").trim()))
+                    throw new IOException("TV denied access to its Android/obb folder.");
+                Part data = new Part(expansion.entry.getSize(), expansion.entry.getCrc(),
+                        () -> archive.getInputStream(expansion.entry));
+                long offset = sent;
+                progress.update("Copying XAPK data", offset, bytes);
+                try {
+                    data.push(device, temp, n -> progress.update("Copying XAPK data", offset + n, bytes));
+                    String response = device.shell("[ \"$(stat -c %s " + temp + ")\" = " + data.size
+                            + " ] && mv -f " + temp + " " + target + " && [ -f " + target + " ] && echo OK");
+                    if (!"OK".equals(response.trim())) throw new IOException("TV could not save the OBB file.");
+                } finally { cleanUp(device, "rm -f " + temp); }
+                sent += data.size;
+            }
+        } catch (IOException e) {
+            throw new IOException("App installed, but XAPK expansion data could not be copied: " + e.getMessage(), e);
         }
     }
 
@@ -68,7 +109,7 @@ public final class Installer {
         List<Part> parts = new ArrayList<>();
         for (File apk : apks) {
             if (!apk.isFile() || !apk.canRead() || apk.length() == 0) {
-                throw new IOException("Cannot read this app. Try selecting its APK or APKM instead.");
+                throw new IOException("Cannot read this app. Try selecting its APK, APKM or XAPK instead.");
             }
             parts.add(new Part(apk.length(), -1, () -> new FileInputStream(apk)));
         }
@@ -162,7 +203,7 @@ public final class Installer {
                     @Override public int read(byte[] b, int off, int len) throws IOException {
                         int n = super.read(b, off, (int) Math.min(remaining + 1, len));
                         if (n > remaining || (n == -1 && remaining > 0)) {
-                            throw new IOException("Invalid APKM part size.");
+                            throw new IOException("Invalid archive entry size.");
                         }
                         if (n > 0) remaining -= n;
                         return n;
@@ -175,7 +216,7 @@ public final class Installer {
                 };
                 device.push(checked, path, progress);
                 if (checked.getChecksum().getValue() != crc) {
-                    throw new IOException("Damaged APKM part. Download the bundle again.");
+                    throw new IOException("Damaged bundle entry. Download the bundle again.");
                 }
             }
         }

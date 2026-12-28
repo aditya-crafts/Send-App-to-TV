@@ -7,6 +7,8 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.os.Build;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
@@ -27,11 +29,11 @@ import dev.droptv.files.FileSender;
 import dev.droptv.install.Installer;
 
 /**
- * The activity binds for UI state. Only an explicit operation keeps the service
- * started and in the foreground. All ADB traffic is serialized on one worker.
+ * The activity binds for UI state. A user-selected TV session stays foreground
+ * across activity stops, with explicit disconnect and serialized ADB traffic.
  */
 public final class TransferService extends Service {
-    static final String CONNECT = "connect", SEND = "send", INSTALL = "install", APPS = "apps";
+    static final String CONNECT = "connect", SEND = "send", INSTALL = "install", APPS = "apps", DISCONNECT = "disconnect";
     static final EventLog LOG = new EventLog();
     private static final String CHANNEL = "transfers";
     private static final int NOTIFICATION = 42;
@@ -42,7 +44,20 @@ public final class TransferService extends Service {
     private PowerManager.WakeLock wakeLock;
     private Job active;
     private int lastStart;
-    private boolean destroyed;
+    private volatile boolean destroyed;
+    private volatile Session session;
+    private boolean foreground, heartbeatRunning, disconnectAfterJob;
+    private final Runnable heartbeat = this::heartbeat;
+    boolean online;
+
+    /** The identity of the TV explicitly selected and authenticated by the user. */
+    private static final class Session {
+        final Endpoint target;
+        final String serial, model, name;
+        Session(Endpoint target, String serial, String model, String name) {
+            this.target = target; this.serial = serial; this.model = model; this.name = name;
+        }
+    }
 
     // Main-thread UI state. An empty model means there is no established connection.
     String model = "", address = "", stage = "", detail = "", result = "";
@@ -71,38 +86,153 @@ public final class TransferService extends Service {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         lastStart = startId;
+        if (intent == null || intent.getAction() == null) {
+            if (!connected() && !busy()) stopSelfResult(startId);
+            return START_NOT_STICKY;
+        }
+        if (DISCONNECT.equals(intent.getAction())) {
+            if (busy()) {
+                disconnectAfterJob = true;
+                cancel();
+            } else disconnect();
+            return START_NOT_STICKY;
+        }
         if (busy()) return START_NOT_STICKY;
+        main.removeCallbacks(heartbeat);
         active = new Job(intent);
         error = false;
         result = detail = "";
         percent = -1;
         stage = CONNECT.equals(intent.getAction()) ? "Connecting…" : "Preparing files…";
-        startForeground(NOTIFICATION, notification());
+        enterForeground();
         wakeLock.acquire(60 * 60 * 1000L);
         changed();
         worker.execute(active);
         return START_NOT_STICKY;
     }
 
+    private void enterForeground() {
+        if (Build.VERSION.SDK_INT >= 29)
+            startForeground(NOTIFICATION, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+        else startForeground(NOTIFICATION, notification());
+        foreground = true;
+    }
+
     private Notification notification() {
         PendingIntent open = PendingIntent.getActivity(this, 0,
                 new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        return new Notification.Builder(this, CHANNEL)
-                .setContentTitle(stage).setContentText(detail.isEmpty() ? getString(R.string.app_name) : detail)
+        PendingIntent stop = PendingIntent.getService(this, 1,
+                new Intent(this, TransferService.class).setAction(DISCONNECT),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Builder builder = new Notification.Builder(this, CHANNEL)
+                .setContentTitle(busy() ? stage : online ? "Connected to " + model : "TV connection paused")
+                .setContentText(busy() ? (detail.isEmpty() ? getString(R.string.app_name) : detail)
+                        : online ? address : "Will reconnect when reachable")
                 .setSmallIcon(R.drawable.ic_tv).setContentIntent(open)
-                .setProgress(100, Math.max(0, percent), percent < 0)
-                .setOngoing(true).setOnlyAlertOnce(true).build();
+                .setOngoing(true).setOnlyAlertOnce(true)
+                .addAction(new Notification.Action.Builder(R.drawable.ic_tv, "Disconnect", stop).build());
+        if (busy()) builder.setProgress(100, Math.max(0, percent), percent < 0);
+        return builder.build();
+    }
+
+    private void updateNotification() {
+        if (foreground) notifications.notify(NOTIFICATION, notification());
+    }
+
+    private void leaveForeground() {
+        main.removeCallbacks(heartbeat);
+        if (foreground) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            foreground = false;
+        }
+        stopSelfResult(lastStart);
     }
 
     void disconnect() {
         if (busy()) return;
+        main.removeCallbacks(heartbeat);
+        session = null; // invalidate any heartbeat that is currently connecting
+        online = false;
         AdbClient old = client;
         client = null;
-        if (old != null) worker.execute(old::close);
+        if (old != null) old.close(); // close is safe from another thread
         LOG.add("Disconnected from " + address);
         model = address = result = "";
+        leaveForeground();
         changed();
+    }
+
+    private void scheduleHeartbeat(long delay) {
+        main.removeCallbacks(heartbeat);
+        if (!destroyed && session != null && !busy()) main.postDelayed(heartbeat, delay);
+    }
+
+    private void heartbeat() {
+        Session target = session;
+        if (destroyed || target == null || busy() || heartbeatRunning) return;
+        heartbeatRunning = true;
+        worker.execute(() -> {
+            boolean alive = false;
+            try {
+                ensureConnection(target, false, null);
+                alive = true;
+            } catch (IOException | RuntimeException ignored) { }
+            final boolean success = alive;
+            main.post(() -> {
+                heartbeatRunning = false;
+                if (destroyed || session != target || busy()) return;
+                if (online != success) {
+                    online = success;
+                    LOG.add(success ? "Connection restored to " + model
+                            : "TV connection interrupted; will retry automatically.");
+                    updateNotification();
+                    changed();
+                }
+                scheduleHeartbeat(success ? 10_000 : 30_000);
+            });
+        });
+    }
+
+    private void checkSession(Session target, Job job) throws IOException {
+        if (destroyed || target == null || session != target) throw new IOException("TV session ended.");
+        if (job != null) job.checkCancelled();
+    }
+
+    /** Called only on the single worker. Any reconnect uses the authorized key and verifies the target. */
+    private void ensureConnection(Session target, boolean force, Job job) throws IOException {
+        checkSession(target, job);
+        AdbClient old = client;
+        if (!force && old != null && !old.isClosed() && ConnectionRecovery.healthy(old::ping)) return;
+        if (old != null) old.close();
+        checkSession(target, job);
+        if (job != null) job.progress("Reconnecting to TV", 0, -1);
+        AdbClient fresh = null;
+        try {
+            fresh = new AdbClient(Identity.load());
+            client = fresh; // a user disconnect or cancellation can interrupt the handshake
+            checkSession(target, job);
+            fresh.connect(target.target.ip, target.target.port, () -> {}, false);
+            String serial = stableSerial(fresh.shell("getprop ro.serialno", 5_000));
+            String hardware = fresh.shell("getprop ro.product.model", 5_000).trim();
+            if ((!target.serial.isEmpty() && !target.serial.equals(serial))
+                    || (!target.model.isEmpty() && !target.model.equals(hardware)))
+                throw new IOException("A different TV is at this address. Disconnect and select it again.");
+            checkSession(target, job);
+            if (job != null) job.log("ADB connection restored to " + target.name);
+        } catch (IOException | RuntimeException e) {
+            if (fresh != null) fresh.close();
+            throw e;
+        } catch (java.security.GeneralSecurityException e) {
+            if (fresh != null) fresh.close();
+            throw new IOException("Could not access the ADB authorization key.", e);
+        }
+    }
+
+    private static String stableSerial(String value) {
+        String s = value == null ? "" : value.trim();
+        return s.matches("[A-Za-z0-9._-]{1,100}") && !s.equalsIgnoreCase("unknown")
+                && !s.equalsIgnoreCase("null") ? s : "";
     }
 
     void cancel() {
@@ -124,21 +254,32 @@ public final class TransferService extends Service {
 
     private void finish(Job job, String message, boolean failed) {
         if (destroyed || job != active) return;
-        if (client == null || client.isClosed() || job.tvName.isEmpty()) {
+        if (CONNECT.equals(job.action)) session = failed || job.cancelled ? null : job.connectedSession;
+        Session current = session;
+        online = current != null && client != null && !client.isClosed();
+        if (current == null) {
             if (client != null) client.close();
             client = null;
             model = address = "";
         } else {
-            model = job.tvName;
-            address = job.endpoint;
+            model = current.name;
+            address = current.target.toString();
         }
         error = failed;
         LOG.add((failed ? "Error • " : "") + message);
         result = !failed && CONNECT.equals(job.action) && connected() ? "" : message;
         active = null;
         if (wakeLock.isHeld()) wakeLock.release();
-        stopForeground(STOP_FOREGROUND_REMOVE);
-        stopSelfResult(lastStart);
+        if (disconnectAfterJob) {
+            disconnectAfterJob = false;
+            disconnect();
+            return;
+        }
+        if (current == null) leaveForeground();
+        else {
+            updateNotification();
+            scheduleHeartbeat(online ? 10_000 : 1_000);
+        }
         changed();
     }
 
@@ -151,6 +292,8 @@ public final class TransferService extends Service {
 
     @Override public void onDestroy() {
         destroyed = true;
+        main.removeCallbacks(heartbeat);
+        session = null;
         listener = null;
         if (active != null) active.cancelled = true;
         if (client != null) client.close();
@@ -164,6 +307,8 @@ public final class TransferService extends Service {
         final Intent intent;
         volatile boolean cancelled;
         String tvName = model, endpoint = address;
+        final Session selectedSession = session;
+        Session connectedSession;
         String file = "", previousStage = "";
         long lastUpdate, lastNotification;
         final Batch batch = new Batch();
@@ -196,6 +341,10 @@ public final class TransferService extends Service {
             }
             String reason = failure.getMessage();
             if (reason == null || reason.trim().isEmpty()) return "Operation failed. Check Logs for details.";
+            if (reason.contains("debugging approval") || reason.contains("different TV")
+                    || reason.startsWith("App installed, but")) return reason;
+            if (!CONNECT.equals(action) && (client == null || client.isClosed()))
+                return "Connection interrupted. TV Relay will reconnect. Check the TV for the result before retrying.";
             return reason.length() > 180 ? reason.substring(0, 177) + "…" : reason;
         }
 
@@ -211,6 +360,7 @@ public final class TransferService extends Service {
             });
             try {
                 String modelName = shell("getprop ro.product.model").trim();
+                String serial = stableSerial(shell("getprop ro.serialno"));
                 checkCancelled();
                 // Read the user-visible TV name only after the user has approved ADB.
                 String configured = "";
@@ -233,6 +383,7 @@ public final class TransferService extends Service {
                         .putString("name", tvName).putString("device_id", deviceId);
                 if (!deviceId.isEmpty()) prefs.putString("device_name:" + deviceId, tvName);
                 prefs.apply();
+                connectedSession = new Session(target, serial, modelName, tvName);
                 return "Connected to " + tvName + " at " + endpoint;
             } finally {
                 if (tvName.isEmpty()) client.close();
@@ -240,7 +391,8 @@ public final class TransferService extends Service {
         }
 
         private String transfer() throws IOException {
-            if (client == null || client.isClosed()) throw new IOException("Connect to the TV first.");
+            if (selectedSession == null) throw new IOException("Connect to the TV first.");
+            ensureConnection(selectedSession, false, this);
             ClipData files = intent.getClipData();
             String[] apps = intent.getStringArrayExtra(APPS);
             boolean phone = APPS.equals(action);
@@ -251,6 +403,7 @@ public final class TransferService extends Service {
                 file = prefix + (phone ? apps[i] : "Reading selection");
                 previousStage = "";
                 progress("Preparing", 0, -1);
+                ensureConnection(selectedSession, false, this);
                 if (phone) {
                     log("Installing " + file);
                     Installer.installApp(PhoneApps.packages(getPackageManager(), apps[i]),
@@ -274,7 +427,7 @@ public final class TransferService extends Service {
                     lastItem = doc.name;
                 }
                 log("Installed " + file);
-            }, () -> cancelled, () -> client.isClosed(),
+            }, () -> cancelled, () -> client == null || client.isClosed(),
                     (i, e) -> log("Failed " + file + " • " + e));
             if (count > 1) return batch.summary(!SEND.equals(action));
             return SEND.equals(action) ? lastItem + " sent to Downloads."
@@ -285,8 +438,16 @@ public final class TransferService extends Service {
             if (!command.startsWith("rm -f ") && !command.startsWith("pm install-abandon ")) {
                 checkCancelled();
             }
+            boolean recovering = !CONNECT.equals(action) && selectedSession != null && !cancelled;
+            // Package staging may follow seconds of reading an APK from the phone.
+            // Probe immediately before the first real operation, not only when selection begins.
+            if (recovering && ConnectionRecovery.preflightCommand(command))
+                ensureConnection(selectedSession, false, this);
             log("$ adb shell " + command);
-            String output = client.shell(command);
+            if (client == null) throw new IOException("TV disconnected.");
+            String output = recovering ? ConnectionRecovery.once(command, () -> client.shell(command),
+                    () -> client == null || client.isClosed(),
+                    () -> ensureConnection(selectedSession, true, this)) : client.shell(command);
             if (!output.trim().isEmpty()) log(output);
             return output;
         }
@@ -294,6 +455,7 @@ public final class TransferService extends Service {
         @Override public void push(InputStream input, String path, LongConsumer progress) throws IOException {
             checkCancelled();
             log("$ adb push [stream] " + path);
+            if (client == null || client.isClosed()) throw new IOException("TV disconnected.");
             client.push(input, path, progress);
         }
 

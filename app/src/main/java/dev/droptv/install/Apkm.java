@@ -27,7 +27,12 @@ final class Apkm {
     private Apkm() {}
 
     static List<ZipEntry> select(ZipFile archive, Installer.Device device) throws IOException {
+        return select(archive, device, false);
+    }
+
+    static List<ZipEntry> select(ZipFile archive, Installer.Device device, boolean xapk) throws IOException {
         ZipEntry base = null;
+        List<ZipEntry> possibleBases = new ArrayList<>();
         List<ZipEntry> parts = new ArrayList<>();
         Map<String, Map<String, ZipEntry>> architectures = new LinkedHashMap<>();
         Map<String, Map<Integer, ZipEntry>> densities = new LinkedHashMap<>();
@@ -40,14 +45,14 @@ final class Apkm {
             String name = path.substring(path.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT);
             if (entry.isDirectory() || !name.endsWith(".apk")) continue;
             if (path.startsWith("/") || path.indexOf('\\') >= 0 || ("/" + path).contains("/../")) {
-                throw new IOException("Invalid path in this APKM.");
+                throw new IOException("Invalid path in this APK bundle.");
             }
             if (!names.add(name)) throw new IOException("Duplicate APK in this bundle.");
             if (names.size() > MAX_APKS || entry.getSize() > remaining) {
-                throw new IOException("APKM exceeds the limit of 512 APKs or 8 GiB unpacked.");
+                throw new IOException("APK bundle exceeds the limit of 512 APKs or 8 GiB unpacked.");
             }
             if (entry.getSize() <= 0 || entry.getCrc() == -1) {
-                throw new IOException("Invalid or empty APKM part.");
+                throw new IOException("Invalid or empty APK bundle part.");
             }
             remaining -= entry.getSize();
             if (name.equals("base.apk")) {
@@ -68,10 +73,15 @@ final class Apkm {
                     continue;
                 }
             }
+            if (xapk && !config.matches()) possibleBases.add(entry);
             // Retain feature modules, languages and unrecognized configurations.
             parts.add(entry);
         }
-        if (base == null) throw new IOException("This APKM has no base.apk.");
+        if (base == null && xapk) {
+            base = Xapk.chooseBase(archive, possibleBases);
+            parts.remove(base);
+        }
+        if (base == null) throw new IOException("This bundle has no identifiable base APK.");
         parts.add(0, base);
         if (!architectures.isEmpty()) addArchitecture(device, architectures, parts);
         if (!densities.isEmpty()) addDensities(device, densities, parts);
@@ -81,7 +91,7 @@ final class Apkm {
     private static <T> void group(Map<String, Map<T, ZipEntry>> groups, String feature, T variant,
                                   ZipEntry entry) throws IOException {
         Map<T, ZipEntry> group = groups.computeIfAbsent(feature, k -> new LinkedHashMap<>());
-        if (group.put(variant, entry) != null) throw new IOException("Duplicate APKM configuration.");
+        if (group.put(variant, entry) != null) throw new IOException("Duplicate APK bundle configuration.");
     }
 
     private static void addArchitecture(Installer.Device device,
@@ -102,7 +112,7 @@ final class Apkm {
                 return;
             }
         }
-        throw new IOException("This APKM doesn't match the TV's CPU (" + supported + ").");
+        throw new IOException("This bundle doesn't match the TV's CPU (" + supported + ").");
     }
 
     private static void addDensities(Installer.Device device, Map<String, Map<Integer, ZipEntry>> groups,

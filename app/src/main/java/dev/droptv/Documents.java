@@ -48,8 +48,10 @@ final class Documents {
     // copy for ZipFile, without unpacking the split APKs to the phone's storage.
     void install(File cache, Installer.Device device, Installer.Progress progress) throws IOException {
         String lower = name.toLowerCase(Locale.ROOT);
-        boolean bundle = lower.endsWith(".apkm");
-        if (!bundle && !lower.endsWith(".apk")) throw new IOException("Choose an APK or APKM file.");
+        Installer.Format format = lower.endsWith(".xapk") ? Installer.Format.XAPK
+                : lower.endsWith(".apkm") ? Installer.Format.APKM
+                : lower.endsWith(".apk") ? Installer.Format.APK : null;
+        if (format == null) throw new IOException("Choose an APK, APKM or XAPK file.");
         File local = new File(cache, "install.tmp");
         try {
             // Do not evict other applications' caches to prepare an installation.
@@ -69,7 +71,7 @@ final class Documents {
                 }
                 if (size >= 0 && size != copied) throw new IOException("The selected file is incomplete.");
             }
-            Installer.install(local, bundle, device, progress);
+            Installer.install(local, format, device, progress);
         } finally {
             local.delete();
         }
