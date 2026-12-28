@@ -150,6 +150,30 @@ public class MainActivityTest {
         capture("terminal");
     }
 
+    @Test public void terminalClearButtonIsVisibleAndOnlyClearsOutput() throws Exception {
+        screen.findViewById(R.id.terminal_tab).performClick();
+        idle();
+        View clear = screen.findViewById(R.id.terminal_clear);
+        assertTrue(clear.isShown());
+        assertEquals("Clear output", clear.getContentDescription().toString());
+        assertFalse(clear.isEnabled());
+        assertTrue(screen.findViewById(R.id.terminal_options).isShown());
+
+        TransferService.TERMINAL_OUTPUT.start("Airtel IPTV", "pwd");
+        TransferService.TERMINAL_OUTPUT.append("/sdcard\n");
+        service.get().listener.run();
+        idle();
+        assertTrue(clear.isEnabled());
+        EditText input = screen.findViewById(R.id.terminal_command);
+        input.setText("ls");
+        clear.performClick();
+        assertFalse(TransferService.TERMINAL_OUTPUT.hasOutput());
+        assertEquals("pwd", TransferService.TERMINAL_OUTPUT.history().get(0));
+        assertEquals("ls", input.getText().toString());
+        assertEquals("", text(R.id.terminal_output));
+        assertFalse(clear.isEnabled());
+    }
+
     @Test public void terminalOffersInteractiveModeAndHistoryRecall() throws Exception {
         service.get().model = "TV";
         service.get().address = "192.168.1.56:5555";

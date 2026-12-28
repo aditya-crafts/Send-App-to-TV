@@ -1,4 +1,4 @@
-# Send App to TV 1.8.2 — Softer launcher icon
+# Send App to TV 1.8.3 — Direct terminal clear output
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,7 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied Send-App-to-TV.apk.
 This app has package ID `com.aditya.sendapptotv` and can be installed beside DropTV.
-Version 1.8.2 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
+Version 1.8.3 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
@@ -86,6 +86,11 @@ Connect to an authorized TV and open Terminal.
   or guarantee termination of a detached process.
 - One-shot commands retain a two-minute inactivity timeout; an interactive shell
   may remain idle at the prompt until the user ends it or the connection is lost.
+
+## Direct terminal clear output (1.8.3)
+- The terminal toolbar has a dedicated trash button (Clear output), separate from the overflow menu.
+- Clears the displayed transcript immediately; command history, draft and any running shell remain intact.
+- Clear output and history, export and text size remain in the overflow menu.
 
 ## Restrained glassmorphism (1.8.1)
 - One soft tonal backdrop, translucent frosted panels, subtle edges, consistent teal accent and high-contrast text.

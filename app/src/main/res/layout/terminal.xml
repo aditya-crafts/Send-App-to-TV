@@ -17,6 +17,11 @@
             android:contentDescription="Copy terminal output"/>
         <ImageButton android:id="@+id/terminal_clear" android:layout_width="48dp"
             android:layout_height="48dp" android:layout_marginStart="2dp"
+            android:background="@drawable/text_action" android:src="@drawable/ic_trash"
+            android:tint="@color/accent" android:contentDescription="@string/terminal_clear_output"
+            android:tooltipText="@string/terminal_clear_output"/>
+        <ImageButton android:id="@+id/terminal_options" android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="@drawable/text_action" android:src="@drawable/ic_more"
             android:tint="@color/muted" android:contentDescription="Terminal options"/>
     </LinearLayout>

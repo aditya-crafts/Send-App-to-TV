@@ -54,6 +54,22 @@ public class TerminalBufferTest {
         assertEquals("cd /sdcard", b.history().get(0));
     }
 
+    @Test public void clearingOutputAllowsNewStreamingOutputWithoutLosingHistory() {
+        TerminalBuffer b = new TerminalBuffer();
+        b.startSession("TV");
+        b.remember("logcat");
+        b.append("old data\n");
+        int before = b.version();
+        b.clearOutput();
+        assertTrue(b.version() > before);
+        assertTrue(b.transcript().marks.isEmpty());
+        assertFalse(b.hasOutput());
+        b.append("new data\n");
+        assertEquals("new data\n", b.snapshot());
+        assertEquals("logcat", b.history().get(0));
+        assertTrue(b.hasOutput());
+    }
+
     @Test public void transcriptFiltersAnsiSequencesAcrossChunks() {
         TerminalText t = new TerminalText();
         assertEquals("hello", t.clean("hello\u001b["));

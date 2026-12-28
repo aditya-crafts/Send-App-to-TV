@@ -40,7 +40,7 @@ final class TerminalPanel {
     private final ScrollView scroll;
     private final EditText input, search;
     private final Button run, history, shell, shortcuts, prev, next, interrupt, eof;
-    private final View copy, options, empty, find, searchBar;
+    private final View copy, clearOutput, options, empty, find, searchBar;
     private final TerminalBuffer buffer = TransferService.TERMINAL_OUTPUT;
     private final Consumer<String> execute;
     private final Runnable openShell, stop;
@@ -81,7 +81,8 @@ final class TerminalPanel {
         interrupt = screen.findViewById(R.id.terminal_interrupt);
         eof = screen.findViewById(R.id.terminal_eof);
         copy = screen.findViewById(R.id.terminal_copy);
-        options = screen.findViewById(R.id.terminal_clear);
+        clearOutput = screen.findViewById(R.id.terminal_clear);
+        options = screen.findViewById(R.id.terminal_options);
         empty = screen.findViewById(R.id.terminal_empty);
         find = screen.findViewById(R.id.terminal_find);
         searchBar = screen.findViewById(R.id.terminal_search_bar);
@@ -116,6 +117,13 @@ final class TerminalPanel {
             ClipboardManager clipboard = screen.getSystemService(ClipboardManager.class);
             clipboard.setPrimaryClip(ClipData.newPlainText("TV shell output", buffer.snapshot()));
             if (Build.VERSION.SDK_INT < 33) toast("Terminal output copied");
+        });
+        clearOutput.setOnClickListener(v -> {
+            // Only the transcript is cleared. An open shell, typed command and history stay intact.
+            buffer.clearOutput();
+            searchIndex = -1;
+            renderOutput();
+            scroll.scrollTo(0, 0);
         });
         options.setOnClickListener(this::showOptions);
         find.setOnClickListener(v -> {
@@ -264,19 +272,14 @@ final class TerminalPanel {
     private void showOptions(View view) {
         PopupMenu menu = new PopupMenu(screen, view);
         menu.getMenu().add(0, 1, 0, "Export transcript").setEnabled(buffer.hasOutput());
-        menu.getMenu().add(0, 2, 1, "Clear output").setEnabled(buffer.hasOutput());
-        menu.getMenu().add(0, 3, 2, "Clear output and history").setEnabled(buffer.hasOutput() || buffer.hasHistory());
-        menu.getMenu().add(0, 4, 3, "Text size");
+        menu.getMenu().add(0, 3, 1, "Clear output and history").setEnabled(buffer.hasOutput() || buffer.hasHistory());
+        menu.getMenu().add(0, 4, 2, "Text size");
         menu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1:
                     screen.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
                             .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
                             .putExtra(Intent.EXTRA_TITLE, "Send-App-to-TV-terminal.txt"), EXPORT);
-                    return true;
-                case 2:
-                    buffer.clearOutput();
-                    renderOutput();
                     return true;
                 case 3:
                     new AlertDialog.Builder(screen).setTitle("Clear terminal and history?")
@@ -366,6 +369,7 @@ final class TerminalPanel {
     }
 
     private void updateActions() {
+        setEnabled(clearOutput, buffer.hasOutput());
         setEnabled(copy, buffer.hasOutput());
         setEnabled(find, buffer.hasOutput());
         setEnabled(shortcuts, input.isEnabled());

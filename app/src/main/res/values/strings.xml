@@ -29,4 +29,5 @@
     <string name="clear">Clear logs</string>
     <string name="empty_heading">No activity yet</string>
     <string name="empty_text">ADB commands and TV responses will appear here when you connect.</string>
+    <string name="terminal_clear_output">Clear output</string>
 </resources>
