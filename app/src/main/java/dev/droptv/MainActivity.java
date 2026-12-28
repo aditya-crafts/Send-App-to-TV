@@ -37,7 +37,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 public final class MainActivity extends Activity {
-    private static final int SEND = 101, INSTALL = 102;
+    private static final int SEND = 101, INSTALL = 102, RECEIVE_STORAGE = 103;
+    private ReceivePanel receiver;
     private EditText ip, port;
     private TextView title, subtitle, result, percent;
     private ProgressBar progress;
@@ -139,6 +140,7 @@ public final class MainActivity extends Activity {
         connect.setOnClickListener(v -> connectionAction());
         send.setOnClickListener(v -> choose(SEND));
         install.setOnClickListener(v -> choose(INSTALL));
+        findViewById(R.id.receive).setOnClickListener(v -> receiveFiles());
 
         link = (Link) getLastNonConfigurationInstance();
         if (link == null) {
@@ -202,6 +204,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onStop() {
+        if (receiver != null) { receiver.close(); receiver = null; }
         if (discovery != null) autoScanned = false;
         stopDiscovery();
         super.onStop();
@@ -435,6 +438,23 @@ public final class MainActivity extends Activity {
                                 else pickFiles(INSTALL);
                             }).setNegativeButton(R.string.cancel, null).show();
         } else pickFiles(SEND);
+    }
+
+    private void receiveFiles() {
+        if (Build.VERSION.SDK_INT < 29 &&
+                checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, RECEIVE_STORAGE);
+            return;
+        }
+        if (receiver != null) receiver.close();
+        receiver = new ReceivePanel(this);
+    }
+
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request == RECEIVE_STORAGE && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED)
+            receiveFiles();
+        else if (request == RECEIVE_STORAGE) message("Storage permission is needed to save received files.", true);
     }
 
     private void pickFiles(int request) {
