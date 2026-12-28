@@ -13,7 +13,7 @@ mkdir -p "$out"/{gen,classes,dex}
 python3 - "$out/AndroidManifest.xml" <<'PY'
 import pathlib, sys
 s=pathlib.Path('app/src/main/AndroidManifest.xml').read_text()
-s=s.replace('<manifest xmlns:', '<manifest package="dev.aditya.tvrelay" xmlns:', 1)
+s=s.replace('<manifest xmlns:', '<manifest package="com.aditya.sendapptotv" xmlns:', 1)
 s=s.replace('android:name=".MainActivity"', 'android:name="dev.droptv.MainActivity"')
 s=s.replace('android:name=".TransferService"', 'android:name="dev.droptv.TransferService"')
 pathlib.Path(sys.argv[1]).write_text(s)
@@ -21,7 +21,7 @@ PY
 "$tools/aapt2" compile --dir app/src/main/res -o "$out/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest "$out/AndroidManifest.xml" \
     --java "$out/gen" --custom-package dev.droptv --min-sdk-version 26 --target-sdk-version 35 \
-    --version-code 13 --version-name 1.7.1 -o "$out/unsigned.apk" "$out/resources.zip"
+    --version-code 14 --version-name 1.7.2 -o "$out/unsigned.apk" "$out/resources.zip"
 find app/src/main/java "$out/gen" -name '*.java' > "$out/sources.txt"
 if [[ -n "${ECJ_JAR:-}" ]]; then
     java -jar "$ECJ_JAR" -8 -encoding UTF-8 -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -d "$out/classes" @"$out/sources.txt"

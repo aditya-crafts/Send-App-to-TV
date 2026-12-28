@@ -1,12 +1,12 @@
-# Send App to TV 1.6.3 — Compact connection help
+# Send App to TV 1.7.2 — New application ID
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
 
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied Send-App-to-TV.apk.
-This app has package ID `dev.aditya.tvrelay` and can be installed beside DropTV.
-Version 1.6.3 uses the same signing key and package ID as 1.6.2. Install over 1.6.2 without uninstalling.
+This app has package ID `com.aditya.sendapptotv` and can be installed beside DropTV.
+Version 1.7.2 uses the same signing key, but changes the application ID from `dev.aditya.tvrelay`. Android installs it separately; the old app’s private data, preferences and ADB identity are not migrated. Reconnect to your TV and authorize the new app if prompted.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
