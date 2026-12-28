@@ -25,8 +25,6 @@ import org.json.JSONException;
 import java.io.*;
 import java.net.*;
 import java.util.*;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 
 /** A temporary, explicitly enabled Wi-Fi receiver. No ADB session is required. */
 final class ReceivePanel implements AutoCloseable {
@@ -39,9 +37,6 @@ final class ReceivePanel implements AutoCloseable {
     private volatile boolean closed;
     private volatile ServerSocket server;
     private volatile Socket client;
-    private volatile CountDownLatch decision;
-    private volatile boolean accepted;
-    private AlertDialog confirmation;
     private boolean registered;
     private int saved;
     private long lastUpdate;
@@ -53,8 +48,8 @@ final class ReceivePanel implements AutoCloseable {
                 if (closed) { unregister(); return; }
                 phoneName = service.getServiceName();
                 name.setText(phoneName);
-                status.setText("Ready to receive");
-                detail.setText("On your TV, open Send Files to TV → Send → select files → select this phone.");
+                status.setText("Ready to receive automatically");
+                detail.setText("On your TV, open Send Files to TV → Send → select files → select this phone. The transfer will start automatically.");
             });
         }
         @Override public void onRegistrationFailed(NsdServiceInfo info, int code) {
@@ -191,37 +186,21 @@ final class ReceivePanel implements AutoCloseable {
 
     private ReceiveProtocol.Observer observer(Socket socket) {
         return new ReceiveProtocol.Observer() {
+            private String senderLabel;
             @Override public void approve(String sender, int count, long bytes) throws IOException {
-                CountDownLatch latch = new CountDownLatch(1);
-                decision = latch;
-                accepted = false;
-                if (closed) throw new IOException("Receiving stopped");
-                String safe = sender.replaceAll("[\\p{Cntrl}\\p{Cf}]", "");
+                if (closed || socket.isClosed()) throw new IOException("Receiving stopped");
+                // Opening Receive files is consent to accept transfers during this
+                // local, foreground-only receiving session. No per-batch dialog.
+                String safe = sender.replaceAll("[\\p{Cntrl}\\p{Cf}]", "").trim();
                 if (safe.length() > 80) safe = safe.substring(0, 80);
-                final String label = safe;
+                senderLabel = (safe.isEmpty() ? "Local device" : safe) + " (" +
+                        socket.getInetAddress().getHostAddress() + ")";
                 post(() -> {
-                    status.setText("Incoming transfer");
+                    status.setText("Receiving files");
                     progress.setProgress(0);
-                    detail.setText("Waiting for your approval…");
-                    confirmation = new AlertDialog.Builder(activity).setTitle("Accept incoming files?")
-                            .setMessage(label + " (" + socket.getInetAddress().getHostAddress() + ")\n"
-                                    + count + " file(s) • " + android.text.format.Formatter.formatFileSize(activity, bytes)
-                                    + "\nOnly accept files from your own TV.")
-                            .setPositiveButton("Accept", (d, w) -> { accepted = true; latch.countDown(); })
-                            .setNegativeButton("Decline", (d, w) -> latch.countDown())
-                            .setOnCancelListener(d -> latch.countDown()).create();
-                    confirmation.show();
+                    detail.setText("From " + senderLabel + "\n" + count + " file(s) • "
+                            + android.text.format.Formatter.formatFileSize(activity, bytes));
                 });
-                try {
-                    if (!latch.await(30, TimeUnit.SECONDS) || !accepted || closed)
-                        throw new IOException("Transfer not accepted");
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    throw new IOException("Transfer stopped", e);
-                } finally {
-                    decision = null;
-                    post(() -> { if (confirmation != null) { confirmation.dismiss(); confirmation = null; } });
-                }
             }
             @Override public void progress(String file, int index, int count, long bytes, long total) {
                 long now = SystemClock.elapsedRealtime();
@@ -231,7 +210,7 @@ final class ReceivePanel implements AutoCloseable {
                 post(() -> {
                     status.setText("Receiving " + index + " of " + count + " • " + percent + "%");
                     progress.setProgress(percent);
-                    detail.setText(file + "\n" + android.text.format.Formatter.formatFileSize(activity, bytes)
+                    detail.setText("From " + senderLabel + "\n" + file + "\n" + android.text.format.Formatter.formatFileSize(activity, bytes)
                             + " / " + android.text.format.Formatter.formatFileSize(activity, total));
                 });
             }
@@ -260,12 +239,9 @@ final class ReceivePanel implements AutoCloseable {
     }
     private void stop() {
         closed = true;
-        CountDownLatch latch = decision;
-        if (latch != null) latch.countDown();
         closeSocket(client);
         closeSocket(server);
         unregister();
-        if (confirmation != null) { confirmation.dismiss(); confirmation = null; }
         dialog.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
     @Override public void close() {

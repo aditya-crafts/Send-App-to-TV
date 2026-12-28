@@ -1,4 +1,4 @@
-# Send App to TV 1.8.4 — Clearly labelled terminal transcript
+# Send App to TV 1.8.5 — Automatic incoming transfers
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,7 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied Send-App-to-TV.apk.
 This app has package ID `com.aditya.sendapptotv` and can be installed beside DropTV.
-Version 1.8.4 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
+Version 1.8.5 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
@@ -21,6 +21,17 @@ Manual connection and reconnect to the last successful device are available.
 Friendly names are matched to verified ADB endpoints by exact IPv4 address, never discovery order.
 Raw adb- serial identifiers are hidden; devices without usable name metadata show "ADB device"
 with the IP until the named device has been connected and approved.
+
+## Automatic incoming transfers (1.8.5)
+- On the phone, open Home → Receive files. On the TV in Send Files to TV,
+  select Send, choose the files and select the phone. Transfer starts immediately
+  without a second acceptance prompt.
+- Opening the receiver intentionally allows file transfers from nearby devices on
+  the same trusted Wi-Fi LAN. The sender label, address and progress are shown.
+- Stop receiving, closing the dialog, or leaving the app disables the receiver.
+  The receiver times out after three minutes without an incoming connection.
+- Files are saved in Downloads/Send App to TV, never automatically installed or
+  executed. Existing filename, file-size and partial-file protections remain.
 
 ## Connection help cards (1.6.3)
 - The question mark opens a short, two-card menu: Standard Android TV connection
@@ -168,7 +179,7 @@ The release APK here used Android SDK tools and ECJ 3.39.0 because the normal Gr
 could not resolve in the build environment.
 
 ## Verification
-The APK was compiled, aligned and signature-verified. 71 JVM tests passed, including recovery, silent ADB authentication, heartbeat, XAPK/OBB, streamed shell-v2 frames and exit codes, legacy fallback, interactive input/interrupts, cancellation, UTF-8, and bounded history.
+The APK was compiled, aligned and signature-verified. 82 JVM tests passed, including receiving file protocol, terminal transcript, recovery, silent ADB authentication, heartbeat, XAPK/OBB, streamed shell-v2 frames and exit codes, legacy fallback, interactive input/interrupts, cancellation, UTF-8, and bounded history.
 The binary manifest parser also read the actual signed app APK successfully.
 Robolectric UI tests and a physical Android TV test were not run. Actual compatibility
 with your model and network must be verified on your own devices.
