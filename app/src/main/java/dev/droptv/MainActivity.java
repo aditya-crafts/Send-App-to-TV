@@ -132,11 +132,7 @@ public final class MainActivity extends Activity {
             connect.performClick();
             return true;
         });
-        findViewById(R.id.airtel_guide_card).setOnClickListener(v -> AirtelGuide.show(this));
-        findViewById(R.id.help).setOnClickListener(v ->
-                new AlertDialog.Builder(this).setTitle(R.string.help)
-                        .setMessage(R.string.instructions).setPositiveButton("Got it", null)
-                        .show());
+        findViewById(R.id.help).setOnClickListener(v -> ConnectionHelp.show(this));
         findViewById(R.id.home_tab).setOnClickListener(v -> tab(HOME_TAB, true));
         findViewById(R.id.terminal_tab).setOnClickListener(v -> tab(TERMINAL_TAB, true));
         findViewById(R.id.logs_tab).setOnClickListener(v -> tab(LOGS_TAB, true));

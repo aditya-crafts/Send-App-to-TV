@@ -1,4 +1,4 @@
-# TV Relay 1.6.0 — Airtel Xstream ADB guide
+# TV Relay 1.6.1 — Cleaner Home and connection help
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,7 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied TV-Relay.apk.
 This app has package ID `dev.aditya.tvrelay` and can be installed beside DropTV.
-Version 1.6.0 uses the same signing key and package ID as 1.5.1. Install over 1.5.1 without uninstalling.
+Version 1.6.1 uses the same signing key and package ID as 1.6.0. Install over 1.6.0 without uninstalling.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
@@ -23,7 +23,7 @@ Raw adb- serial identifiers are hidden; devices without usable name metadata sho
 with the IP until the named device has been connected and approved.
 
 ## Airtel Xstream setup guide (1.6.0)
-- Home now includes an ADB setup section, accessible before connection.
+- Tap the question-mark icon on Home to open Connection help. The Airtel ADB setup card is now at the top of that dialog, followed by standard Android TV connection instructions. The card no longer takes up space on Home. It is accessible before or after connection; Back returns from the guide to help.
 - Offline instructions distinguish the Android 14 Vantiva UIW4078ATL firmware
   builds 14.48.048-261126 (single OEM broadcast) and 14.46.046-251113
   (ordered service/activity sequence). Includes copyable command blocks and

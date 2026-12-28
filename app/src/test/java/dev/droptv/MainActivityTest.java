@@ -198,7 +198,13 @@ public class MainActivityTest {
 
     @Test public void airtelGuideIsAvailableBeforeConnectingAndCopiesCommands() throws Exception {
         assertFalse(service.get().connected());
-        screen.findViewById(R.id.airtel_guide_card).performClick();
+        assertNull(screen.findViewById(R.id.airtel_guide_card));
+        screen.findViewById(R.id.help).performClick();
+        idle();
+        AlertDialog help = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull(help);
+        assertNotNull(help.findViewById(R.id.connection_instructions));
+        help.findViewById(R.id.airtel_guide_card).performClick();
         idle();
         AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
         assertNotNull(dialog);
@@ -210,7 +216,11 @@ public class MainActivityTest {
         assertEquals(AirtelSetup.METHOD_B, screen.getSystemService(ClipboardManager.class)
                 .getPrimaryClip().getItemAt(0).getText().toString());
         assertNull(shadowOf(screen).getNextStartedService());
-        dialog.dismiss();
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+        idle();
+        AlertDialog reopened = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull(reopened.findViewById(R.id.airtel_guide_card));
+        reopened.dismiss();
     }
 
     @Test public void foregroundWorkerReportsFailureAndRestoresControls() throws Exception {

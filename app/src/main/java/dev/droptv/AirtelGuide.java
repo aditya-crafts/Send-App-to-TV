@@ -13,11 +13,11 @@ import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/** The offline guide is available on Home before or after connecting to a TV. */
+/** The offline guide is available through Connection help before or after connecting to a TV. */
 final class AirtelGuide {
     private AirtelGuide() {}
 
-    static void show(Activity screen) {
+    static void show(Activity screen, Runnable back) {
         View view = LayoutInflater.from(screen).inflate(R.layout.airtel_guide, null, false);
         ((TextView)view.findViewById(R.id.airtel_model)).setText(
                 "Vantiva / Technicolor " + AirtelSetup.MODEL + " • Android 14 IPTV");
@@ -34,7 +34,8 @@ final class AirtelGuide {
             }
         });
         new AlertDialog.Builder(screen).setTitle("Enable ADB on Airtel Xstream")
-                .setView(view).setPositiveButton("Done", null).show();
+                .setView(view).setNegativeButton("Back", (dialog, which) -> back.run())
+                .setPositiveButton("Done", null).show();
     }
 
     private static void block(Activity screen, View parent, int textId, int copyId,
