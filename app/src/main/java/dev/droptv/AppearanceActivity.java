@@ -117,7 +117,7 @@ public final class AppearanceActivity extends ThemedActivity {
         TextView label = new TextView(this);
         label.setText(text); label.setTextSize(size);
         label.setTextColor(color(strong ? R.color.ink : R.color.muted));
-        if (strong) label.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+        if (strong) label.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
         label.setPadding(0,dp(3),0,dp(4));
         return label;
     }

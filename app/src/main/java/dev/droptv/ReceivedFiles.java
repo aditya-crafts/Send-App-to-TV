@@ -60,6 +60,7 @@ final class ReceivedFiles implements ReceiveProtocol.Destination {
     }
 
     private ReceiveProtocol.FileTarget media(String filename) throws IOException {
+        if (Build.VERSION.SDK_INT < 29) throw new IOException("MediaStore Downloads requires Android 10 or newer");
         ContentResolver resolver = context.getContentResolver();
         ContentValues values = new ContentValues();
         values.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);

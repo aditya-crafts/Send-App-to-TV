@@ -359,6 +359,7 @@ public final class FileBrowserActivity extends ThemedActivity {
 
     // Scoped-storage fallback: only list the completed files created by this app.
     private void readReceived(ArrayList<Entry> result) {
+        if (Build.VERSION.SDK_INT < 29) return;
         Uri collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
         String[] columns = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
                 MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_MODIFIED};
