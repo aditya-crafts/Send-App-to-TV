@@ -1,5 +1,0 @@
-<resources>
-    <dimen name="hero_height">158dp</dimen>
-    <dimen name="header_height">76dp</dimen>
-    <dimen name="gap">24dp</dimen>
-</resources>

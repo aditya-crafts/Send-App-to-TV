@@ -18,7 +18,7 @@
             android:layout_height="48dp"
             android:layout_marginEnd="0dp"
             android:contentDescription="@string/clear"
-            android:background="@drawable/secondary"
+            android:background="@drawable/text_action"
             android:src="@drawable/ic_trash"
             android:tint="@color/muted" />
     </LinearLayout>
@@ -26,7 +26,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="@drawable/card" android:elevation="2dp">
+        android:background="@drawable/card">
         <ScrollView
             android:id="@+id/log_scroll"
             android:layout_width="match_parent"
@@ -39,7 +39,7 @@
                 android:paddingHorizontal="16dp"
                 android:paddingVertical="10dp"
                 android:fontFamily="monospace"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 android:lineSpacingExtra="4dp"
                 android:textColor="@color/ink"
                 android:textIsSelectable="true" />
@@ -78,9 +78,9 @@
         <Button android:id="@+id/export" style="@style/Action"
             android:layout_width="0dp" android:layout_weight="1"
             android:layout_marginStart="7dp"
-            android:drawableStart="@drawable/ic_export"
+            android:drawableStart="@drawable/ic_export" android:drawableTint="@color/on_primary"
             android:background="@drawable/primary"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/button_primary_text"
             android:text="@string/export" />
     </LinearLayout>
 </LinearLayout>

@@ -1,4 +1,4 @@
-# Send App to TV 1.7.2 — New application ID
+# Send App to TV 1.8.0 — Clean Material-inspired design
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,7 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied Send-App-to-TV.apk.
 This app has package ID `com.aditya.sendapptotv` and can be installed beside DropTV.
-Version 1.7.2 uses the same signing key, but changes the application ID from `dev.aditya.tvrelay`. Android installs it separately; the old app’s private data, preferences and ADB identity are not migrated. Reconnect to your TV and authorize the new app if prompted.
+Version 1.8.0 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
@@ -87,15 +87,13 @@ Connect to an authorized TV and open Terminal.
 - One-shot commands retain a two-minute inactivity timeout; an interactive shell
   may remain idle at the prompt until the user ends it or the connection is lost.
 
-## Material Glass theme (1.1.0)
-- Native Android Material-inspired typography and pill-shaped touch controls.
-- Rounded translucent glass cards, specular edge highlights, a blurred tonal backdrop
-  and a floating glass navigation bar.
-- Light and dark mode follow the system; wallpaper-derived accent colors are available
-  on Android 12+ (fallback palettes on Android 8–11).
-- Android 12+ hardware RenderEffect is applied to the decorative backdrop only.
-  This is a glass-inspired interface, not a full optical refraction or live content-blur engine.
-- Glass styling and the package ID are unchanged from 1.1.0. Upgrading from 1.3.0 does not require a reinstall.
+## Clean Material-inspired theme (1.8.0)
+- Opaque neutral light and dark surfaces, consistent teal accent, high-contrast text.
+- Compact app bar and device list; grouped Install apps, Send files and Receive files actions.
+- Standard bottom navigation, restrained corner radii and native touch feedback.
+- No decorative blur, glass sheen, layered gradients or wallpaper color override.
+- The original colorful adaptive launcher icon is unchanged.
+- All previous transfer, discovery, ADB terminal and setup-help capabilities are retained.
 
 ## Reliable connection (1.3.0)
 - A connected-device foreground service remains running while the user has a selected TV,

@@ -364,7 +364,7 @@ public final class MainActivity extends Activity {
             row = new Button(this, null, 0, R.style.DeviceAction);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.topMargin = Math.round(8 * getResources().getDisplayMetrics().density);
+            params.topMargin = 0;
             row.setLayoutParams(params);
             row.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
             row.setCompoundDrawableTintList(ColorStateList.valueOf(getColor(R.color.accent)));
@@ -567,7 +567,7 @@ public final class MainActivity extends Activity {
             findViewById(R.id.progress_area).setVisibility(busy ? View.VISIBLE : View.GONE);
             connect.setText(busy ? R.string.cancel : ready ? R.string.disconnect : R.string.connect);
             connect.setBackgroundResource(mode == 0 ? R.drawable.primary : R.drawable.secondary);
-            connect.setTextColor(mode == 0 ? 0xffffffff : getColor(R.color.accent));
+            connect.setTextColor(getColorStateList(mode == 0 ? R.color.button_primary_text : R.color.button_secondary_text));
             for (View tile : new View[]{send, install}) {
                 tile.setEnabled(!busy);
                 tile.animate().alpha(busy ? 0.5f : 1f).setDuration(170).start();
