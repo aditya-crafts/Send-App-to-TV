@@ -1,23 +1,31 @@
 <resources>
     <style name="DayNightBase" parent="android:style/Theme.Material.Light.NoActionBar" />
     <style name="DayNightDialog" parent="android:style/Theme.Material.Light.Dialog.Alert" />
-    <color name="canvas">#F7F8F7</color>
-    <color name="surface">#FFFFFF</color>
-    <color name="surface_variant">#EEF2F0</color>
-    <color name="nav_surface">#F0F3F1</color>
+    <color name="canvas">#DDECF2</color>
+    <color name="surface">#F9FCFC</color>
+    <color name="surface_variant">#E8F1F2</color>
+    <color name="nav_surface">#DFEDF1</color>
     <color name="primary">#00685B</color>
     <color name="on_primary">#FFFFFF</color>
     <color name="accent">#00685B</color>
-    <color name="ink">#18211F</color>
-    <color name="muted">#4D5A56</color>
-    <color name="hint">#596762</color>
-    <color name="stroke">#84928D</color>
-    <color name="divider">#D9E0DC</color>
-    <color name="soft">#D8EEE8</color>
-    <color name="mint">#DDEFE3</color>
-    <color name="teal">#216B46</color>
+    <color name="ink">#182522</color>
+    <color name="muted">#435752</color>
+    <color name="hint">#4A605A</color>
+    <color name="stroke">#80948F</color>
+    <color name="divider">#39778B88</color>
+    <color name="soft">#CFEAE4</color>
+    <color name="mint">#D9EEE1</color>
+    <color name="teal">#216747</color>
     <color name="danger">#B3261E</color>
     <color name="ripple">#1800685B</color>
-    <color name="disabled_fill">#E3E7E4</color>
+    <color name="disabled_fill">#DCE7E5</color>
+    <color name="backdrop_start">#D1E7ED</color>
+    <color name="backdrop_center">#EBF1F6</color>
+    <color name="backdrop_end">#C4DFDA</color>
+    <color name="glass_surface">#BFFFFFFF</color>
+    <color name="glass_border">#C9FFFFFF</color>
+    <color name="glass_control">#85FFFFFF</color>
+    <color name="glass_nav">#D5F5FBFA</color>
+    <color name="glass_nav_edge">#D5FFFFFF</color>
     <bool name="light_bars">true</bool>
 </resources>

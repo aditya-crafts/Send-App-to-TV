@@ -1,4 +1,4 @@
-# Send App to TV 1.8.0 — Clean Material-inspired design
+# Send App to TV 1.8.1 — Restrained glassmorphism
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,7 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied Send-App-to-TV.apk.
 This app has package ID `com.aditya.sendapptotv` and can be installed beside DropTV.
-Version 1.8.0 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
+Version 1.8.1 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
@@ -87,11 +87,11 @@ Connect to an authorized TV and open Terminal.
 - One-shot commands retain a two-minute inactivity timeout; an interactive shell
   may remain idle at the prompt until the user ends it or the connection is lost.
 
-## Clean Material-inspired theme (1.8.0)
-- Opaque neutral light and dark surfaces, consistent teal accent, high-contrast text.
+## Restrained glassmorphism (1.8.1)
+- One soft tonal backdrop, translucent frosted panels, subtle edges, consistent teal accent and high-contrast text.
 - Compact app bar and device list; grouped Install apps, Send files and Receive files actions.
 - Standard bottom navigation, restrained corner radii and native touch feedback.
-- No decorative blur, glass sheen, layered gradients or wallpaper color override.
+- No floating navigation, neon glows, layered reflections or live blur. Normal dialogs remain opaque for legibility. The effect is tinted translucency over a smooth backdrop, not live refraction.
 - The original colorful adaptive launcher icon is unchanged.
 - All previous transfer, discovery, ADB terminal and setup-help capabilities are retained.
 

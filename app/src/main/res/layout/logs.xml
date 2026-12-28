@@ -26,7 +26,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="@drawable/card">
+        android:background="@drawable/console_surface">
         <ScrollView
             android:id="@+id/log_scroll"
             android:layout_width="match_parent"
