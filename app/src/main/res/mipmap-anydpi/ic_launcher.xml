@@ -1,9 +1,5 @@
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/primary" />
-    <foreground>
-        <inset android:drawable="@drawable/ic_relay" android:inset="26%" />
-    </foreground>
-    <monochrome>
-        <inset android:drawable="@drawable/ic_relay" android:inset="26%" />
-    </monochrome>
+    <background android:drawable="@drawable/launcher_spectrum" />
+    <foreground android:drawable="@drawable/launcher_transfer" />
+    <monochrome android:drawable="@drawable/launcher_monochrome" />
 </adaptive-icon>

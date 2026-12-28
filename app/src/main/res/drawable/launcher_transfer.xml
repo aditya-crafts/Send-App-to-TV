@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Soft depth under the TV, inside the adaptive-icon safe area. -->
+    <path android:fillColor="#310B1550" android:pathData="M34,31H74Q83,31 83,40V65Q83,74 74,74H34Q25,74 25,65V40Q25,31 34,31Z" />
+    <path android:strokeColor="#F3F9FF" android:strokeWidth="4.5" android:strokeLineJoin="round"
+        android:pathData="M34,28H74Q81,28 81,35V61Q81,68 74,68H34Q27,68 27,61V35Q27,28 34,28Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="27" android:startY="28"
+                android:endX="81" android:endY="68" android:startColor="#1269CC" android:endColor="#28277A" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#20FFFFFF" android:pathData="M34,30H74Q79,30 79,35V36L29,51V35Q29,30 34,30Z" />
+    <!-- Warm outgoing arrow, cool incoming arrow. -->
+    <path android:strokeColor="#FFD068" android:strokeWidth="5.5" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M38,40H69M61,33L69,40L61,47" />
+    <path android:strokeColor="#6CFFE5" android:strokeWidth="5.5" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M70,55H39M47,48L39,55L47,62" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.5" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M54,68V77M42,78H66" />
+</vector>
