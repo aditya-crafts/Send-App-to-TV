@@ -196,6 +196,23 @@ public class MainActivityTest {
         assertNull(shadowOf(screen).getNextStartedService());
     }
 
+    @Test public void airtelGuideIsAvailableBeforeConnectingAndCopiesCommands() throws Exception {
+        assertFalse(service.get().connected());
+        screen.findViewById(R.id.airtel_guide_card).performClick();
+        idle();
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull(dialog);
+        assertTrue(((TextView)dialog.findViewById(R.id.airtel_model)).getText().toString().contains("UIW4078ATL"));
+        assertEquals(AirtelSetup.METHOD_A, ((TextView)dialog.findViewById(R.id.airtel_code_a)).getText().toString());
+        assertEquals(AirtelSetup.METHOD_B, ((TextView)dialog.findViewById(R.id.airtel_code_b)).getText().toString());
+        shadowOf(screen).clearStartedServices();
+        dialog.findViewById(R.id.airtel_copy_b).performClick();
+        assertEquals(AirtelSetup.METHOD_B, screen.getSystemService(ClipboardManager.class)
+                .getPrimaryClip().getItemAt(0).getText().toString());
+        assertNull(shadowOf(screen).getNextStartedService());
+        dialog.dismiss();
+    }
+
     @Test public void foregroundWorkerReportsFailureAndRestoresControls() throws Exception {
         TransferService relay = service.get();
         Intent request = new Intent(screen, TransferService.class).setAction(TransferService.CONNECT)

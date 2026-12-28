@@ -1,0 +1,70 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:fillViewport="false" android:clipToPadding="false"
+    android:overScrollMode="ifContentScrolls">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="8dp"
+        android:paddingBottom="16dp">
+        <TextView android:id="@+id/airtel_model" style="@style/Body"
+            android:layout_width="match_parent" android:textColor="@color/accent"/>
+        <TextView style="@style/Title" android:textSize="18sp" android:layout_marginTop="18dp"
+            android:text="Before you start"/>
+        <TextView style="@style/Body" android:layout_width="match_parent"
+            android:layout_marginTop="8dp"
+            android:text="Check the model and firmware in Settings → About. The methods below are community-reported for the Android 14 IPTV box, not all Xstream models. Use only a device you own or are authorized to administer."/>
+        <TextView style="@style/Body" android:layout_width="match_parent"
+            android:layout_marginTop="10dp"
+            android:text="Open Google Play Store on the TV box (Settings → Apps → See all apps → Google Play Store → Open, if needed). Install and launch Termux. Run the commands there, not on your phone. If Termux cannot be opened, see the source guide."/>
+        <TextView style="@style/Title" android:textSize="18sp" android:layout_marginTop="22dp"
+            android:text="Method A · Broadcast"/>
+        <TextView android:id="@+id/airtel_build_a" style="@style/Body"
+            android:textColor="@color/accent" android:layout_marginTop="4dp" />
+        <TextView style="@style/Body" android:layout_width="match_parent"
+            android:layout_marginTop="8dp" android:text="For the newer reported build, run this in Termux on the box."/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="9dp"
+            android:background="@drawable/command_preview" android:padding="12dp">
+            <TextView android:id="@+id/airtel_code_a" style="@style/GuideCode" />
+            <Button android:id="@+id/airtel_copy_a" style="@style/TextAction"
+                android:layout_width="wrap_content" android:layout_gravity="end"
+                android:layout_marginTop="6dp" android:text="Copy command"/>
+        </LinearLayout>
+        <TextView style="@style/Title" android:textSize="18sp" android:layout_marginTop="22dp"
+            android:text="Method B · Ordered sequence"/>
+        <TextView android:id="@+id/airtel_build_b" style="@style/Body"
+            android:textColor="@color/accent" android:layout_marginTop="4dp"/>
+        <TextView style="@style/Body" android:layout_width="match_parent"
+            android:layout_marginTop="8dp"
+            android:text="For the older reported build, start the service and developer screen before broadcasting. Paste or enter the whole sequence in one Termux session."/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="9dp"
+            android:background="@drawable/command_preview" android:padding="12dp">
+            <TextView android:id="@+id/airtel_code_b" style="@style/GuideCode" />
+            <Button android:id="@+id/airtel_copy_b" style="@style/TextAction"
+                android:layout_width="wrap_content" android:layout_gravity="end"
+                android:layout_marginTop="6dp" android:text="Copy sequence"/>
+        </LinearLayout>
+        <TextView style="@style/Title" android:textSize="18sp" android:layout_marginTop="22dp"
+            android:text="Verify ADB"/>
+        <TextView style="@style/Body" android:layout_width="match_parent" android:layout_marginTop="8dp"
+            android:text="After either method, run these two checks on the box:"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="9dp"
+            android:background="@drawable/command_preview" android:padding="12dp">
+            <TextView android:id="@+id/airtel_code_verify" style="@style/GuideCode" />
+            <Button android:id="@+id/airtel_copy_verify" style="@style/TextAction"
+                android:layout_width="wrap_content" android:layout_gravity="end"
+                android:layout_marginTop="6dp" android:text="Copy checks"/>
+        </LinearLayout>
+        <TextView style="@style/Body" android:layout_width="match_parent" android:layout_marginTop="8dp"
+            android:text="Expected results: running and 5555. On the reported devices, ADB may work even when the settings toggle looks disabled. If the checks do not agree, stop and consult the source."/>
+        <TextView style="@style/Title" android:textSize="18sp" android:layout_marginTop="22dp"
+            android:text="Connect with TV Relay"/>
+        <TextView style="@style/Body" android:layout_width="match_parent" android:layout_marginTop="8dp"
+            android:text="Put your phone and TV on the same trusted Wi-Fi, return to Home, scan, select your Airtel box and approve the debugging prompt on the TV. Do not expose TCP port 5555 to the internet. Disable debugging when finished if your device permits it; the reported setting may persist across reboots."/>
+        <TextView style="@style/Body" android:layout_width="match_parent" android:layout_marginTop="14dp"
+            android:text="Source: naviyanka/EnableGreyedADB · UIW4078ATL community guide. Compatibility is not independently tested by TV Relay."/>
+        <Button android:id="@+id/airtel_source" style="@style/Action"
+            android:layout_marginTop="8dp" android:text="Open original guide"/>
+    </LinearLayout>
+</ScrollView>

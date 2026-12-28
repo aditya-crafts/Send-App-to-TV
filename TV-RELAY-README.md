@@ -1,4 +1,4 @@
-# TV Relay 1.5.1 — Readable command picker
+# TV Relay 1.6.0 — Airtel Xstream ADB guide
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,7 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied TV-Relay.apk.
 This app has package ID `dev.aditya.tvrelay` and can be installed beside DropTV.
-Version 1.5.1 uses the same signing key and package ID as 1.5.0. Install over 1.5.0 without uninstalling.
+Version 1.6.0 uses the same signing key and package ID as 1.5.1. Install over 1.5.1 without uninstalling.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
@@ -21,6 +21,19 @@ Manual connection and reconnect to the last successful device are available.
 Friendly names are matched to verified ADB endpoints by exact IPv4 address, never discovery order.
 Raw adb- serial identifiers are hidden; devices without usable name metadata show "ADB device"
 with the IP until the named device has been connected and approved.
+
+## Airtel Xstream setup guide (1.6.0)
+- Home now includes an ADB setup section, accessible before connection.
+- Offline instructions distinguish the Android 14 Vantiva UIW4078ATL firmware
+  builds 14.48.048-261126 (single OEM broadcast) and 14.46.046-251113
+  (ordered service/activity sequence). Includes copyable command blocks and
+  verification of adbd state and TCP port.
+- Run the displayed commands locally in Termux on the TV box, not in the phone
+  terminal; TV Relay never executes this setup automatically. Use only authorized
+  hardware on a trusted network and do not expose port 5555 externally.
+- Community source: https://github.com/naviyanka/EnableGreyedADB/blob/master/uiw4078atl/README.md
+  (contributors ArchaicScorer and rickjoeantony). The guide also links to it.
+  This is not a universal Airtel firmware method or independently verified by TV Relay.
 
 ## Command readability (1.5.1)
 - Common TV commands now have bold descriptive headings and independent tinted
@@ -137,7 +150,7 @@ The release APK here used Android SDK tools and ECJ 3.39.0 because the normal Gr
 could not resolve in the build environment.
 
 ## Verification
-The APK was compiled, aligned and signature-verified. 69 JVM tests passed, including recovery, silent ADB authentication, heartbeat, XAPK/OBB, streamed shell-v2 frames and exit codes, legacy fallback, interactive input/interrupts, cancellation, UTF-8, and bounded history.
+The APK was compiled, aligned and signature-verified. 71 JVM tests passed, including recovery, silent ADB authentication, heartbeat, XAPK/OBB, streamed shell-v2 frames and exit codes, legacy fallback, interactive input/interrupts, cancellation, UTF-8, and bounded history.
 The binary manifest parser also read the actual signed app APK successfully.
 Robolectric UI tests and a physical Android TV test were not run. Actual compatibility
 with your model and network must be verified on your own devices.
