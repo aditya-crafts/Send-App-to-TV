@@ -14,6 +14,11 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.content.res.ColorStateList;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.transition.ChangeBounds;
 import android.transition.TransitionManager;
 import android.view.View;
@@ -24,6 +29,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import android.widget.ProgressBar;
@@ -36,6 +42,7 @@ public final class MainActivity extends Activity {
     private TextView title, subtitle, result, percent;
     private ProgressBar progress;
     private Button connect;
+    private ImageView heroIcon;
     private ScrollView home;
     private View logs, send, install;
     private LogPanel panel;
@@ -83,6 +90,7 @@ public final class MainActivity extends Activity {
         progress = findViewById(R.id.progress);
         percent = findViewById(R.id.percent);
         connect = findViewById(R.id.connect);
+        heroIcon = findViewById(R.id.hero_icon);
         send = findViewById(R.id.send);
         install = findViewById(R.id.install);
         panel = new LogPanel(this);
@@ -155,8 +163,9 @@ public final class MainActivity extends Activity {
             });
         }
         if (getResources().getConfiguration().screenWidthDp > 560) {
-            findViewById(R.id.pages).getLayoutParams().width =
-                    Math.round(560 * getResources().getDisplayMetrics().density);
+            float density = getResources().getDisplayMetrics().density;
+            findViewById(R.id.pages).getLayoutParams().width = Math.round(560 * density);
+            findViewById(R.id.navigation).getLayoutParams().width = Math.round(520 * density);
         }
     }
 
@@ -229,7 +238,7 @@ public final class MainActivity extends Activity {
         SharedPreferences prefs = getSharedPreferences("tv", MODE_PRIVATE);
         try {
             Endpoint endpoint = new Endpoint(prefs.getString("ip", ""), prefs.getString("port", "5555"));
-            lastDevice.setText("Reconnect to " + prefs.getString("name", "last device") + "\n" + endpoint);
+            labelDevice(lastDevice, "Reconnect to " + prefs.getString("name", "last device"), endpoint.toString());
             lastDevice.setVisibility(View.VISIBLE);
             lastDevice.setOnClickListener(v -> connectTo(endpoint));
         } catch (IllegalArgumentException e) {
@@ -243,7 +252,7 @@ public final class MainActivity extends Activity {
         autoScanned = true;
         found.clear();
         deviceList.removeAllViews();
-        discoveryStatus.setText("Searching for classic ADB devices on your local network…");
+        discoveryStatus.setText("Searching your local network…");
         scanProgress.setVisibility(View.VISIBLE);
         scan.setText("Stop scan");
         showLastDevice();
@@ -256,7 +265,7 @@ public final class MainActivity extends Activity {
                 scanProgress.setVisibility(View.GONE);
                 scan.setText("Scan again");
                 discoveryStatus.setText(found.isEmpty()
-                        ? status + " No ADB devices found. Enable network debugging on your TV or try manual connection."
+                        ? status + " No devices found. Enable ADB debugging or connect manually."
                         : status + " Tap a device to connect.");
             }
         });
@@ -285,21 +294,30 @@ public final class MainActivity extends Activity {
         if (safeName.length() > 70) safeName = safeName.substring(0, 67) + "…";
         Button row = found.get(key);
         if (row == null) {
-            row = new Button(this, null, 0, R.style.Action);
+            row = new Button(this, null, 0, R.style.DeviceAction);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             params.topMargin = Math.round(8 * getResources().getDisplayMetrics().density);
             row.setLayoutParams(params);
             row.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            row.setTextColor(getColor(R.color.ink));
-            row.setBackgroundResource(R.drawable.secondary);
+            row.setCompoundDrawableTintList(ColorStateList.valueOf(getColor(R.color.accent)));
             row.setOnClickListener(v -> connectTo(endpoint));
             deviceList.addView(row);
             found.put(key, row);
         } else if (!named) return;
-        row.setText(safeName + "\n" + endpoint + "   ·   Connect");
+        labelDevice(row, safeName, endpoint.toString());
         discoveryStatus.setText(found.size() + (found.size() == 1 ? " device found" : " devices found")
                 + ". Tap to connect.");
+    }
+
+    private void labelDevice(Button row, String name, String address) {
+        SpannableString label = new SpannableString(name + "\n" + address);
+        int start = name.length() + 1;
+        label.setSpan(new RelativeSizeSpan(0.82f), start, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        label.setSpan(new ForegroundColorSpan(getColor(R.color.muted)), start, label.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        row.setText(label);
+        row.setContentDescription("Connect: " + name + ", " + address);
     }
 
     private void connectTo(Endpoint endpoint) {
@@ -438,6 +456,9 @@ public final class MainActivity extends Activity {
                         new ChangeBounds().setDuration(210));
             }
             lastMode = mode;
+            heroIcon.setImageResource(ready && !busy ? R.drawable.ic_check : busy ? R.drawable.ic_relay : R.drawable.ic_radar);
+            heroIcon.setBackgroundResource(ready && !busy ? R.drawable.bg_mint : R.drawable.bg_soft);
+            heroIcon.setImageTintList(ColorStateList.valueOf(getColor(ready && !busy ? R.color.teal : R.color.accent)));
             findViewById(R.id.discovery_area).setVisibility(mode == 0 ? View.VISIBLE : View.GONE);
             if (mode != 0) stopDiscovery();
             applyManualVisibility();

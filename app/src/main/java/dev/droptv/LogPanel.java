@@ -33,7 +33,7 @@ final class LogPanel {
         scroll = screen.findViewById(R.id.log_scroll);
         screen.findViewById(R.id.copy).setOnClickListener(v -> {
             ClipboardManager clipboard = screen.getSystemService(ClipboardManager.class);
-            clipboard.setPrimaryClip(ClipData.newPlainText("DropTV logs", TransferService.LOG.snapshot()));
+            clipboard.setPrimaryClip(ClipData.newPlainText("TV Relay logs", TransferService.LOG.snapshot()));
             if (Build.VERSION.SDK_INT < 33) toast("Logs copied");
         });
         screen.findViewById(R.id.clear).setOnClickListener(v ->
@@ -46,7 +46,7 @@ final class LogPanel {
         screen.findViewById(R.id.export).setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
-                    .putExtra(Intent.EXTRA_TITLE, "DropTV-" + LocalDate.now() + ".txt");
+                    .putExtra(Intent.EXTRA_TITLE, "TV-Relay-" + LocalDate.now() + ".txt");
             screen.startActivityForResult(intent, EXPORT);
         });
     }

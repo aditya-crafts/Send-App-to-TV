@@ -17,23 +17,23 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
             <ImageView
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:importantForAccessibility="no"
                 android:background="@drawable/bg_primary"
-                android:padding="7dp"
+                android:padding="9dp"
                 android:src="@drawable/ic_relay" />
             <TextView style="@style/Title" android:text="@string/app_name"
-                android:layout_marginStart="10dp" android:layout_weight="1" android:layout_width="0dp" />
+                android:layout_marginStart="12dp" android:layout_weight="1" android:layout_width="0dp" />
             <ImageButton
                 android:id="@+id/help"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:layout_marginEnd="-8dp"
+                android:layout_marginEnd="0dp"
                 android:src="@drawable/ic_help"
                 android:contentDescription="@string/help"
-                android:background="?android:selectableItemBackgroundBorderless"
-                android:tint="@color/muted" />
+                android:background="@drawable/secondary"
+                android:tint="@color/accent" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/connection_card"
@@ -44,34 +44,54 @@
             android:paddingTop="@dimen/card_top"
             android:paddingBottom="@dimen/page_edge"
             android:gravity="center_horizontal"
-            android:elevation="1dp"
+            android:elevation="2dp"
             android:orientation="vertical">
-            <TextView
-                android:id="@+id/heading"
-                style="@style/Title"
-                android:layout_marginTop="6dp"
-                android:text="@string/connect_heading"
-                android:gravity="center"
-                android:accessibilityLiveRegion="polite" />
-            <TextView
-                android:id="@+id/subtitle"
-                style="@style/Body"
-                android:layout_marginTop="5dp"
-                android:text="@string/network_hint"
-                android:gravity="center" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <ImageView
+                    android:id="@+id/hero_icon"
+                    android:layout_width="62dp"
+                    android:layout_height="62dp"
+                    android:padding="15dp"
+                    android:background="@drawable/bg_soft"
+                    android:src="@drawable/ic_radar"
+                    android:tint="@color/accent"
+                    android:importantForAccessibility="no" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/heading"
+                        style="@style/Title"
+                        android:textSize="23sp"
+                        android:text="@string/connect_heading"
+                        android:accessibilityLiveRegion="polite" />
+                    <TextView
+                        android:id="@+id/subtitle"
+                        style="@style/Body"
+                        android:layout_marginTop="5dp"
+                        android:text="@string/network_hint" />
+                </LinearLayout>
+            </LinearLayout>
             <LinearLayout
                 android:id="@+id/discovery_area"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="20dp"
                 android:orientation="vertical">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="horizontal" android:gravity="center_vertical">
                     <TextView style="@style/Label" android:text="Nearby devices"
-                        android:textSize="16sp" android:layout_width="0dp" android:layout_weight="1" />
+                        android:textSize="16sp" android:layout_marginBottom="0dp" android:layout_width="0dp" android:layout_weight="1" />
                     <Button android:id="@+id/scan" style="@style/Action"
-                        android:layout_width="wrap_content" android:minHeight="44dp"
-                        android:text="Scan again" />
+                        android:layout_width="wrap_content" android:minHeight="48dp"
+                        android:textSize="14sp" android:text="Scan again" />
                 </LinearLayout>
                 <TextView android:id="@+id/discovery_status" style="@style/Body"
                     android:layout_width="match_parent"
@@ -82,10 +102,10 @@
                     android:layout_marginTop="8dp" android:indeterminate="true" android:visibility="gone" />
                 <LinearLayout android:id="@+id/device_list" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:orientation="vertical" />
-                <Button android:id="@+id/last_device" style="@style/Action"
+                <Button android:id="@+id/last_device" style="@style/DeviceAction"
                     android:layout_marginTop="8dp" android:visibility="gone" />
-                <Button android:id="@+id/manual_toggle" style="@style/Action"
-                    android:layout_marginTop="8dp" android:text="Manual connection" />
+                <Button android:id="@+id/manual_toggle" style="@style/TextAction"
+                    android:layout_marginTop="10dp" android:text="Manual connection" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/fields"

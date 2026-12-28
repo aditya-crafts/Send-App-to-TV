@@ -1,4 +1,4 @@
-# TV Relay — personal test build
+# TV Relay 1.1.0 — Material Glass personal test build
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -19,6 +19,17 @@ The APK is signed with a test certificate; a future build must use the same cert
 Manual connection and reconnect to the last successful device are available.
 Some TVs advertise their ADB service name; devices that don't advertise it appear as "ADB device"
 with an IP address until the actual model has been read after connecting.
+
+## Material Glass theme (1.1.0)
+- Native Android Material-inspired typography and pill-shaped touch controls.
+- Rounded translucent glass cards, specular edge highlights, a blurred tonal backdrop
+  and a floating glass navigation bar.
+- Light and dark mode follow the system; wallpaper-derived accent colors are available
+  on Android 12+ (fallback palettes on Android 8–11).
+- Android 12+ hardware RenderEffect is applied to the decorative backdrop only.
+  This is a glass-inspired interface, not a full optical refraction or live content-blur engine.
+- Package ID and test signing certificate match version 1.0.0. Android should accept it as
+  an in-place upgrade.
 
 ## Discovery implementation
 - Classic ADB mDNS (`_adb._tcp.`) plus safe protocol probes on port 5555 in the phone's

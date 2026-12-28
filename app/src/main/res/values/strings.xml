@@ -3,14 +3,14 @@
     <string name="help">Connection help</string>
     <string name="instructions">1. Connect your phone and TV to the same trusted Wi-Fi network.\n\n2. On the TV, open Settings → About and select the build number seven times. Open Developer options and enable network debugging (called ADB debugging or USB debugging on some TVs).\n\n3. Let TV Relay scan your Wi-Fi, then tap your TV. If it is not listed, use Manual connection and the TV’s IP address and classic ADB port (usually 5555). Pairing-code-only TVs aren’t supported.\n\n4. Approve this phone on your TV when prompted.\n\nOnly install apps you trust. Turn off debugging when you’re done.\n\nPersonal adaptation of DropTV by tanishdt (github.com/tanishdt/DropTV). TV Relay is not an official DropTV release.</string>
     <string name="connect_heading">Find your TV</string>
-    <string name="network_hint">Keep both devices on the same Wi-Fi.</string>
+    <string name="network_hint">Connect both devices to the same Wi-Fi.</string>
     <string name="ip">TV IP address</string>
     <string name="ip_hint" translatable="false">192.168.1.50</string>
     <string name="port">Port</string>
     <string name="connect">Connect</string>
     <string name="disconnect">Disconnect</string>
     <string name="cancel">Cancel</string>
-    <string name="actions">Quick actions</string>
+    <string name="actions">Transfer</string>
     <string name="send">Send files</string>
     <string name="to_folder">To TV Downloads</string>
     <string name="install">Install apps</string>

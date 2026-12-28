@@ -1,18 +1,32 @@
 <resources>
     <style name="DayNightBase" parent="android:style/Theme.Material.NoActionBar" />
-    <color name="canvas">#10111B</color>
-    <color name="surface">#1D1F2F</color>
-    <color name="primary">#1768C8</color>
-    <color name="accent">#9BC7FF</color>
-    <color name="ink">#F8F7FF</color>
-    <color name="muted">#BABDD2</color>
-    <color name="hint">#979BB3</color>
-    <color name="stroke">#424760</color>
-    <color name="edge">#2E3148</color>
-    <color name="soft">#203B61</color>
-    <color name="mint">#4A331D</color>
-    <color name="teal">#FBD28C</color>
-    <color name="danger">#FF8795</color>
-    <color name="ripple">#409BC7FF</color>
+    <style name="DayNightDialog" parent="android:style/Theme.Material.Dialog.Alert" />
+    <color name="canvas">#101724</color>
+    <color name="surface">#1C2433</color>
+    <color name="primary">#3769BD</color>
+    <color name="primary_end">#254B95</color>
+    <color name="accent">#B3D1FF</color>
+    <color name="ink">#F2F6FF</color>
+    <color name="muted">#C0CEDF</color>
+    <color name="hint">#A8BDD6</color>
+    <color name="stroke">#65788F</color>
+    <color name="edge">#527EA0CA</color>
+    <color name="soft">#AB355680</color>
+    <color name="mint">#AE285846</color>
+    <color name="teal">#A1F0C8</color>
+    <color name="danger">#FF9CAD</color>
+    <color name="ripple">#36B3D1FF</color>
+    <color name="glow_a">#294F86</color>
+    <color name="glow_b">#275B5B</color>
+    <color name="glow_c">#4C355E</color>
+    <color name="glass_top">#C7374358</color>
+    <color name="glass_bottom">#B2172234</color>
+    <color name="glass_edge">#707EA0CF</color>
+    <color name="glass_control_top">#B6465976</color>
+    <color name="glass_control_bottom">#9023334C</color>
+    <color name="glass_control_edge">#63738FB9</color>
+    <color name="glass_field">#B3152135</color>
+    <color name="glass_nav_top">#EA35445A</color>
+    <color name="glass_nav_bottom">#DD1B283C</color>
     <bool name="light_bars">false</bool>
 </resources>

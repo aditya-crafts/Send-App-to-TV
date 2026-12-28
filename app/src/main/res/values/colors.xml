@@ -1,18 +1,33 @@
 <resources>
     <style name="DayNightBase" parent="android:style/Theme.Material.Light.NoActionBar" />
-    <color name="canvas">#F6F7FC</color>
-    <color name="surface">#FFFFFF</color>
-    <color name="primary">#1768C8</color>
-    <color name="accent">#145DB3</color>
-    <color name="ink">#191A32</color>
-    <color name="muted">#64677E</color>
-    <color name="hint">#858AA1</color>
-    <color name="stroke">#DEE0EC</color>
-    <color name="edge">#EBEBF4</color>
-    <color name="soft">#E7F0FC</color>
-    <color name="mint">#FFF1D9</color>
-    <color name="teal">#976006</color>
-    <color name="danger">#BF3548</color>
-    <color name="ripple">#241768C8</color>
+    <style name="DayNightDialog" parent="android:style/Theme.Material.Light.Dialog.Alert" />
+    <color name="canvas">#EDF3F9</color>
+    <color name="surface">#F7F9FC</color>
+    <color name="primary">#315DA8</color>
+    <color name="primary_end">#203D81</color>
+    <color name="accent">#234D93</color>
+    <color name="ink">#172337</color>
+    <color name="muted">#485970</color>
+    <color name="hint">#566B84</color>
+    <color name="stroke">#8193AD</color>
+    <color name="edge">#B3FFFFFF</color>
+    <color name="soft">#CDE3F0FF</color>
+    <color name="mint">#D1DFF4E8</color>
+    <color name="teal">#186747</color>
+    <color name="danger">#AB3045</color>
+    <color name="ripple">#24315DA8</color>
+
+    <color name="glow_a">#A9CAE9</color>
+    <color name="glow_b">#B4DCD9</color>
+    <color name="glow_c">#CEC3EB</color>
+    <color name="glass_top">#F3FFFFFF</color>
+    <color name="glass_bottom">#B7FFFFFF</color>
+    <color name="glass_edge">#F4FFFFFF</color>
+    <color name="glass_control_top">#EDFFFFFF</color>
+    <color name="glass_control_bottom">#A9E2EDFA</color>
+    <color name="glass_control_edge">#BFFFFFFF</color>
+    <color name="glass_field">#D6FFFFFF</color>
+    <color name="glass_nav_top">#F2FFFFFF</color>
+    <color name="glass_nav_bottom">#D1F2F7FF</color>
     <bool name="light_bars">true</bool>
 </resources>

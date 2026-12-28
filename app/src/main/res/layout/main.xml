@@ -1,37 +1,50 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center_horizontal"
+    android:background="@color/canvas"
     android:focusableInTouchMode="true">
-
-    <FrameLayout
-        android:id="@+id/pages"
+    <dev.droptv.GlassBackdrop
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-        <include layout="@layout/home" />
-        <include layout="@layout/logs" />
-    </FrameLayout>
-
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/edge" />
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/surface"
-        android:orientation="horizontal">
-        <!-- The selection pill belongs to each icon, separately from its label. -->
-        <LinearLayout android:id="@+id/home_tab" style="@style/Tab" tools:ignore="UseCompoundDrawables">
-            <ImageView android:contentDescription="@null" style="@style/TabIcon" android:src="@drawable/ic_home" />
-            <TextView style="@style/TabLabel" android:text="@string/home" />
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_horizontal">
+        <FrameLayout
+            android:id="@+id/pages"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+            <include layout="@layout/home" />
+            <include layout="@layout/logs" />
+        </FrameLayout>
+        <LinearLayout
+            android:id="@+id/navigation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/page_edge"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="8dp"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="3dp"
+            android:background="@drawable/glass_nav"
+            android:elevation="4dp"
+            android:orientation="horizontal">
+            <LinearLayout android:id="@+id/home_tab" style="@style/Tab" tools:ignore="UseCompoundDrawables">
+                <ImageView android:contentDescription="@null" style="@style/TabIcon" android:src="@drawable/ic_home" />
+                <TextView style="@style/TabLabel" android:text="@string/home" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/logs_tab" style="@style/Tab" tools:ignore="UseCompoundDrawables">
+                <ImageView android:contentDescription="@null" style="@style/TabIcon" android:src="@drawable/ic_logs" />
+                <TextView style="@style/TabLabel" android:text="@string/logs" />
+            </LinearLayout>
         </LinearLayout>
-        <LinearLayout android:id="@+id/logs_tab" style="@style/Tab" tools:ignore="UseCompoundDrawables">
-            <ImageView android:contentDescription="@null" style="@style/TabIcon" android:src="@drawable/ic_logs" />
-            <TextView style="@style/TabLabel" android:text="@string/logs" />
-        </LinearLayout>
+        <View android:id="@+id/bottom_inset"
+            android:layout_width="match_parent"
+            android:layout_height="0dp" />
     </LinearLayout>
-    <View android:id="@+id/bottom_inset" android:layout_width="match_parent"
-        android:layout_height="0dp" android:background="@color/surface" />
-</LinearLayout>
+</FrameLayout>

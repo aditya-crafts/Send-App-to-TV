@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:paddingHorizontal="20dp"
+    android:paddingHorizontal="@dimen/page_edge"
     android:paddingBottom="18dp"
     android:visibility="gone">
     <LinearLayout
@@ -16,9 +16,9 @@
             android:id="@+id/clear"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:layout_marginEnd="-8dp"
+            android:layout_marginEnd="0dp"
             android:contentDescription="@string/clear"
-            android:background="?android:selectableItemBackgroundBorderless"
+            android:background="@drawable/secondary"
             android:src="@drawable/ic_trash"
             android:tint="@color/muted" />
     </LinearLayout>
@@ -26,7 +26,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="@drawable/card">
+        android:background="@drawable/card" android:elevation="2dp">
         <ScrollView
             android:id="@+id/log_scroll"
             android:layout_width="match_parent"
