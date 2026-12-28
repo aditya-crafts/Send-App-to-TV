@@ -23,6 +23,9 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -40,6 +43,13 @@ public final class MainActivity extends Activity {
     private AlertDialog picker;
     private boolean showLogs;
     private int lastMode = -1;
+    private Button scan, manualToggle, lastDevice;
+    private TextView discoveryStatus;
+    private LinearLayout deviceList;
+    private ProgressBar scanProgress;
+    private TvDiscovery discovery;
+    private boolean manual, autoScanned;
+    private final Map<String, Button> found = new LinkedHashMap<>();
 
     // Keep the same bound service across a rotation, without retaining the old Activity.
     private static final class Link implements ServiceConnection {
@@ -76,6 +86,26 @@ public final class MainActivity extends Activity {
         send = findViewById(R.id.send);
         install = findViewById(R.id.install);
         panel = new LogPanel(this);
+        scan = findViewById(R.id.scan);
+        manualToggle = findViewById(R.id.manual_toggle);
+        lastDevice = findViewById(R.id.last_device);
+        discoveryStatus = findViewById(R.id.discovery_status);
+        scanProgress = findViewById(R.id.scan_progress);
+        deviceList = findViewById(R.id.device_list);
+        manual = state != null && state.getBoolean("manual");
+        autoScanned = false;
+        scan.setOnClickListener(v -> {
+            if (discovery != null) {
+                stopDiscovery();
+                discoveryStatus.setText(found.isEmpty() ? "Scan stopped." : "Scan stopped. Tap a device to connect.");
+            } else startDiscovery();
+        });
+        manualToggle.setOnClickListener(v -> {
+            manual = !manual;
+            applyManualVisibility();
+            if (manual) ip.requestFocus();
+            else hideKeyboard();
+        });
 
         SharedPreferences prefs = getSharedPreferences("tv", MODE_PRIVATE);
         ip.setText(prefs.getString("ip", ""));
@@ -88,7 +118,7 @@ public final class MainActivity extends Activity {
         findViewById(R.id.help).setOnClickListener(v ->
                 new AlertDialog.Builder(this).setTitle(R.string.help)
                         .setMessage(R.string.instructions).setPositiveButton("Got it", null)
-                        .setNeutralButton(R.string.updates, (d, w) -> Updates.check(this)).show());
+                        .show());
         findViewById(R.id.home_tab).setOnClickListener(v -> tab(false, true));
         findViewById(R.id.logs_tab).setOnClickListener(v -> tab(true, true));
         connect.setOnClickListener(v -> connectionAction());
@@ -133,11 +163,27 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putBoolean("logs", showLogs);
+        state.putBoolean("manual", manual);
     }
 
     @Override public Object onRetainNonConfigurationInstance() { return link; }
 
+    @Override protected void onStart() {
+        super.onStart();
+        if (!autoScanned && !showLogs &&
+                (link.service == null || (!link.service.connected() && !link.service.busy()))) {
+            startDiscovery();
+        }
+    }
+
+    @Override protected void onStop() {
+        if (discovery != null) autoScanned = false;
+        stopDiscovery();
+        super.onStop();
+    }
+
     @Override protected void onDestroy() {
+        stopDiscovery();
         if (picker != null) {
             picker.setOnDismissListener(null);
             picker.dismiss();
@@ -164,7 +210,107 @@ public final class MainActivity extends Activity {
         }
         findViewById(R.id.home_tab).setSelected(!showLogs);
         findViewById(R.id.logs_tab).setSelected(showLogs);
-        if (showLogs) panel.render();
+        if (showLogs) {
+            panel.render();
+            if (discovery != null) autoScanned = false;
+            stopDiscovery();
+        } else if (animate && !autoScanned && (link.service == null ||
+                (!link.service.connected() && !link.service.busy()))) startDiscovery();
+    }
+
+    private void applyManualVisibility() {
+        boolean disconnected = lastMode == 0 || lastMode == -1;
+        findViewById(R.id.fields).setVisibility(disconnected && manual ? View.VISIBLE : View.GONE);
+        connect.setVisibility(!disconnected || manual ? View.VISIBLE : View.GONE);
+        manualToggle.setText(manual ? "Hide manual connection" : "Manual connection");
+    }
+
+    private void showLastDevice() {
+        SharedPreferences prefs = getSharedPreferences("tv", MODE_PRIVATE);
+        try {
+            Endpoint endpoint = new Endpoint(prefs.getString("ip", ""), prefs.getString("port", "5555"));
+            lastDevice.setText("Reconnect to " + prefs.getString("name", "last device") + "\n" + endpoint);
+            lastDevice.setVisibility(View.VISIBLE);
+            lastDevice.setOnClickListener(v -> connectTo(endpoint));
+        } catch (IllegalArgumentException e) {
+            lastDevice.setVisibility(View.GONE);
+        }
+    }
+
+    private void startDiscovery() {
+        if (discovery != null || isFinishing() || isDestroyed()) return;
+        if (link.service != null && (link.service.connected() || link.service.busy())) return;
+        autoScanned = true;
+        found.clear();
+        deviceList.removeAllViews();
+        discoveryStatus.setText("Searching for classic ADB devices on your local network…");
+        scanProgress.setVisibility(View.VISIBLE);
+        scan.setText("Stop scan");
+        showLastDevice();
+        discovery = new TvDiscovery(this, new TvDiscovery.Listener() {
+            @Override public void found(Endpoint endpoint, String name) {
+                addDevice(endpoint, name);
+            }
+            @Override public void finished(String status) {
+                discovery = null;
+                scanProgress.setVisibility(View.GONE);
+                scan.setText("Scan again");
+                discoveryStatus.setText(found.isEmpty()
+                        ? status + " No ADB devices found. Enable network debugging on your TV or try manual connection."
+                        : status + " Tap a device to connect.");
+            }
+        });
+        discovery.start();
+    }
+
+    private void stopDiscovery() {
+        if (discovery != null) {
+            discovery.stop();
+            discovery = null;
+            scanProgress.setVisibility(View.GONE);
+            scan.setText("Scan again");
+        }
+    }
+
+    private void addDevice(Endpoint endpoint, String name) {
+        String key = endpoint.toString();
+        SharedPreferences prefs = getSharedPreferences("tv", MODE_PRIVATE);
+        if (endpoint.ip.equals(prefs.getString("ip", "")) &&
+                String.valueOf(endpoint.port).equals(prefs.getString("port", "5555"))) {
+            name = prefs.getString("name", name);
+            lastDevice.setVisibility(View.GONE);
+        }
+        boolean named = name != null && !name.trim().isEmpty();
+        String safeName = named ? name.replaceAll("[\\p{Cntrl}]", "").trim() : "ADB device";
+        if (safeName.length() > 70) safeName = safeName.substring(0, 67) + "…";
+        Button row = found.get(key);
+        if (row == null) {
+            row = new Button(this, null, 0, R.style.Action);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.topMargin = Math.round(8 * getResources().getDisplayMetrics().density);
+            row.setLayoutParams(params);
+            row.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+            row.setTextColor(getColor(R.color.ink));
+            row.setBackgroundResource(R.drawable.secondary);
+            row.setOnClickListener(v -> connectTo(endpoint));
+            deviceList.addView(row);
+            found.put(key, row);
+        } else if (!named) return;
+        row.setText(safeName + "\n" + endpoint + "   ·   Connect");
+        discoveryStatus.setText(found.size() + (found.size() == 1 ? " device found" : " devices found")
+                + ". Tap to connect.");
+    }
+
+    private void connectTo(Endpoint endpoint) {
+        TransferService service = link.service;
+        if (service == null || service.busy() || service.connected()) return;
+        ip.setText(endpoint.ip);
+        port.setText(String.valueOf(endpoint.port));
+        stopDiscovery();
+        hideKeyboard();
+        begin(new Intent(this, TransferService.class).setAction(TransferService.CONNECT)
+                .putExtra("ip", endpoint.ip).putExtra("port", String.valueOf(endpoint.port)));
     }
 
     private void connectionAction() {
@@ -177,9 +323,7 @@ public final class MainActivity extends Activity {
         } else {
             try {
                 Endpoint endpoint = new Endpoint(ip.getText().toString(), port.getText().toString());
-                hideKeyboard();
-                begin(new Intent(this, TransferService.class).setAction(TransferService.CONNECT)
-                        .putExtra("ip", endpoint.ip).putExtra("port", String.valueOf(endpoint.port)));
+                connectTo(endpoint);
             } catch (IllegalArgumentException e) {
                 message(e.getMessage(), true);
             }
@@ -190,7 +334,7 @@ public final class MainActivity extends Activity {
         if (link.service == null || !link.service.connected()) {
             home.smoothScrollTo(0, 0);
             message("Connect to your TV first.", true);
-            ip.requestFocus();
+            if (!autoScanned && discovery == null) startDiscovery();
             return;
         }
         if (link.service.busy()) return;
@@ -294,7 +438,14 @@ public final class MainActivity extends Activity {
                         new ChangeBounds().setDuration(210));
             }
             lastMode = mode;
-            findViewById(R.id.fields).setVisibility(mode == 0 ? View.VISIBLE : View.GONE);
+            findViewById(R.id.discovery_area).setVisibility(mode == 0 ? View.VISIBLE : View.GONE);
+            if (mode != 0) stopDiscovery();
+            applyManualVisibility();
+            if (mode == 0) {
+                discoveryStatus.setText(found.isEmpty() ? "Scan for ADB devices or enter an address manually."
+                        : "Tap a device to connect or scan again.");
+                showLastDevice();
+            }
             findViewById(R.id.progress_area).setVisibility(busy ? View.VISIBLE : View.GONE);
             connect.setText(busy ? R.string.cancel : ready ? R.string.disconnect : R.string.connect);
             connect.setBackgroundResource(mode == 0 ? R.drawable.primary : R.drawable.secondary);

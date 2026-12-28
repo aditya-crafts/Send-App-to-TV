@@ -22,7 +22,7 @@
                 android:importantForAccessibility="no"
                 android:background="@drawable/bg_primary"
                 android:padding="7dp"
-                android:src="@drawable/ic_tv" />
+                android:src="@drawable/ic_relay" />
             <TextView style="@style/Title" android:text="@string/app_name"
                 android:layout_marginStart="10dp" android:layout_weight="1" android:layout_width="0dp" />
             <ImageButton
@@ -46,11 +46,6 @@
             android:gravity="center_horizontal"
             android:elevation="1dp"
             android:orientation="vertical">
-            <ImageView
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/hero_height"
-                android:importantForAccessibility="no"
-                android:src="@drawable/tv_landscape" />
             <TextView
                 android:id="@+id/heading"
                 style="@style/Title"
@@ -65,7 +60,36 @@
                 android:text="@string/network_hint"
                 android:gravity="center" />
             <LinearLayout
+                android:id="@+id/discovery_area"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:gravity="center_vertical">
+                    <TextView style="@style/Label" android:text="Nearby devices"
+                        android:textSize="16sp" android:layout_width="0dp" android:layout_weight="1" />
+                    <Button android:id="@+id/scan" style="@style/Action"
+                        android:layout_width="wrap_content" android:minHeight="44dp"
+                        android:text="Scan again" />
+                </LinearLayout>
+                <TextView android:id="@+id/discovery_status" style="@style/Body"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite"
+                    android:text="Looking for ADB-enabled TVs on Wi-Fi…" />
+                <ProgressBar android:id="@+id/scan_progress" style="?android:progressBarStyleHorizontal"
+                    android:layout_width="match_parent" android:layout_height="8dp"
+                    android:layout_marginTop="8dp" android:indeterminate="true" android:visibility="gone" />
+                <LinearLayout android:id="@+id/device_list" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:orientation="vertical" />
+                <Button android:id="@+id/last_device" style="@style/Action"
+                    android:layout_marginTop="8dp" android:visibility="gone" />
+                <Button android:id="@+id/manual_toggle" style="@style/Action"
+                    android:layout_marginTop="8dp" android:text="Manual connection" />
+            </LinearLayout>
+            <LinearLayout
                 android:id="@+id/fields"
+                android:visibility="gone"
                 android:baselineAligned="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -130,6 +154,7 @@
                 android:visibility="gone" />
             <Button
                 android:id="@+id/connect"
+                android:visibility="gone"
                 style="@style/Action"
                 android:layout_marginTop="16dp"
                 android:textColor="#FFFFFF"

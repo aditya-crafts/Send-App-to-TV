@@ -66,6 +66,8 @@ public class MainActivityTest {
 
     @Test public void homeValidatesIpAndPassesAddressToService() throws Exception {
         capture("home");
+        screen.findViewById(R.id.manual_toggle).performClick();
+        assertTrue(screen.findViewById(R.id.fields).isShown());
         // Robolectric queues the initial service binding alongside start requests.
         shadowOf(screen).clearStartedServices();
         EditText ip = screen.findViewById(R.id.ip);
@@ -249,7 +251,8 @@ public class MainActivityTest {
         capture("compact");
         screen.findViewById(R.id.install).performClick();
         assertTrue(text(R.id.result).contains("Connect"));
-        assertTrue(screen.findViewById(R.id.ip).hasFocus());
+        screen.findViewById(R.id.manual_toggle).performClick();
+        assertTrue(screen.findViewById(R.id.fields).isShown());
     }
 
     private void idle() {

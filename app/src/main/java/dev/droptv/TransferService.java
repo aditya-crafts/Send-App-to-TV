@@ -214,7 +214,8 @@ public final class TransferService extends Service {
                 checkCancelled();
                 tvName = name.isEmpty() || name.length() > 80 ? "Android TV" : name;
                 getSharedPreferences("tv", MODE_PRIVATE).edit()
-                        .putString("ip", target.ip).putString("port", String.valueOf(target.port)).apply();
+                        .putString("ip", target.ip).putString("port", String.valueOf(target.port))
+                        .putString("name", tvName).apply();
                 return "Connected to " + tvName + " at " + endpoint;
             } finally {
                 if (tvName.isEmpty()) client.close();
