@@ -1,4 +1,4 @@
-# Send App to TV 1.8.1 — Restrained glassmorphism
+# Send App to TV 1.8.2 — Softer launcher icon
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,7 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied Send-App-to-TV.apk.
 This app has package ID `com.aditya.sendapptotv` and can be installed beside DropTV.
-Version 1.8.1 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
+Version 1.8.2 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
@@ -92,7 +92,7 @@ Connect to an authorized TV and open Terminal.
 - Compact app bar and device list; grouped Install apps, Send files and Receive files actions.
 - Standard bottom navigation, restrained corner radii and native touch feedback.
 - No floating navigation, neon glows, layered reflections or live blur. Normal dialogs remain opaque for legibility. The effect is tinted translucency over a smooth backdrop, not live refraction.
-- The original colorful adaptive launcher icon is unchanged.
+- v1.8.2 softens the colorful adaptive launcher icon with a muted teal-blue-lavender palette and less saturated gold/mint arrows.
 - All previous transfer, discovery, ADB terminal and setup-help capabilities are retained.
 
 ## Reliable connection (1.3.0)
