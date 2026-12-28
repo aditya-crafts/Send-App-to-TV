@@ -1,4 +1,4 @@
-# Send App to TV 1.9.0 — Built-in file browser
+# Send App to TV 1.9.1 — Full-screen file browser
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,7 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied Send-App-to-TV.apk.
 This app has package ID `com.aditya.sendapptotv` and can be installed beside DropTV.
-Version 1.9.0 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
+Version 1.9.1 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
@@ -21,6 +21,17 @@ Manual connection and reconnect to the last successful device are available.
 Friendly names are matched to verified ADB endpoints by exact IPv4 address, never discovery order.
 Raw adb- serial identifiers are hidden; devices without usable name metadata show "ADB device"
 with the IP until the named device has been connected and approved.
+
+## Full-screen browser (1.9.1)
+- The file list spans the full available width and extends down to the system
+  navigation inset instead of being boxed into a rounded card.
+- Compact toolbar with on-demand folder search; storage locations, parent folder,
+  sort and refresh remain available. Folder rows are compact, with no redundant
+  “Folder” subtitle.
+- The selection action bar only appears when at least one file is selected.
+  Selected files are highlighted and the review step remains unchanged.
+- System status/navigation bars remain available. No storage permission or
+  transfer protocol changes.
 
 ## Built-in file browser (1.9.0)
 - Send files and Install apps → package files open the app's own native, full-screen

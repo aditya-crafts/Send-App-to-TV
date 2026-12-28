@@ -313,6 +313,44 @@ public class MainActivityTest {
         assertFalse(relay.connected());
     }
 
+    @Test public void browserUsesFullWidthAndShowsControlsOnlyWhenNeeded() {
+        ActivityController<FileBrowserActivity> controller =
+                Robolectric.buildActivity(FileBrowserActivity.class).create();
+        try {
+            FileBrowserActivity browser = controller.get();
+            View content = browser.findViewById(R.id.browser_content);
+            android.widget.LinearLayout.LayoutParams fill =
+                    (android.widget.LinearLayout.LayoutParams) content.getLayoutParams();
+            assertEquals(android.view.ViewGroup.LayoutParams.MATCH_PARENT, fill.width);
+            assertEquals(1f, fill.weight, 0f);
+            assertEquals(0, fill.leftMargin);
+            assertEquals(0, fill.rightMargin);
+            assertEquals(View.GONE, browser.findViewById(R.id.browser_selection_bar).getVisibility());
+            assertEquals(View.GONE, browser.findViewById(R.id.browser_search_panel).getVisibility());
+            browser.findViewById(R.id.browser_search_toggle).performClick();
+            assertEquals(View.VISIBLE, browser.findViewById(R.id.browser_search_panel).getVisibility());
+            EditText query = browser.findViewById(R.id.browser_search);
+            query.setText("movie");
+            browser.findViewById(R.id.browser_search_toggle).performClick();
+            assertEquals(View.GONE, browser.findViewById(R.id.browser_search_panel).getVisibility());
+            assertEquals("", query.getText().toString());
+        } finally { controller.destroy(); }
+
+        android.os.Bundle saved = new android.os.Bundle();
+        java.util.ArrayList<String> uris = new java.util.ArrayList<>();
+        uris.add("content://test/one.apk");
+        saved.putStringArrayList("selected", uris);
+        ActivityController<FileBrowserActivity> restored =
+                Robolectric.buildActivity(FileBrowserActivity.class).create(saved);
+        try {
+            FileBrowserActivity browser = restored.get();
+            assertEquals(View.VISIBLE, browser.findViewById(R.id.browser_selection_bar).getVisibility());
+            assertEquals("Review (1)", ((TextView)browser.findViewById(R.id.browser_done)).getText().toString());
+            browser.findViewById(R.id.browser_clear).performClick();
+            assertEquals(View.GONE, browser.findViewById(R.id.browser_selection_bar).getVisibility());
+        } finally { restored.destroy(); }
+    }
+
     private void chooseSource(int position) {
         AlertDialog source = ShadowAlertDialog.getLatestAlertDialog();
         source.getListView().performItemClick(null, position, position);

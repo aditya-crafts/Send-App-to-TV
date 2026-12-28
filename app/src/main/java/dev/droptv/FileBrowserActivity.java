@@ -40,10 +40,11 @@ public final class FileBrowserActivity extends Activity {
     private final LinkedHashSet<Uri> selected = new LinkedHashSet<>();
     private final ArrayList<Entry> entries = new ArrayList<>(), filtered = new ArrayList<>();
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private TextView path, summary, selection, empty;
+    private TextView path, summary, empty;
     private EditText search;
-    private Button done, clear, sortButton;
-    private View permission, up, spinner;
+    private Button done, clear;
+    private ImageButton searchToggle;
+    private View permission, up, spinner, searchPanel, selectionBar;
     private ListView list;
     private Rows rows;
 
@@ -73,7 +74,6 @@ public final class FileBrowserActivity extends Activity {
         ((TextView)findViewById(R.id.browser_title)).setText(packages ? "Select apps" : "Select files");
         path = findViewById(R.id.browser_path);
         summary = findViewById(R.id.browser_summary);
-        selection = findViewById(R.id.browser_selected);
         search = findViewById(R.id.browser_search);
         list = findViewById(R.id.browser_list);
         empty = findViewById(R.id.browser_empty);
@@ -82,7 +82,9 @@ public final class FileBrowserActivity extends Activity {
         up = findViewById(R.id.browser_up);
         done = findViewById(R.id.browser_done);
         clear = findViewById(R.id.browser_clear);
-        sortButton = findViewById(R.id.browser_sort);
+        searchToggle = findViewById(R.id.browser_search_toggle);
+        searchPanel = findViewById(R.id.browser_search_panel);
+        selectionBar = findViewById(R.id.browser_selection_bar);
         rows = new Rows();
         list.setAdapter(rows);
         if (saved != null) {
@@ -93,13 +95,16 @@ public final class FileBrowserActivity extends Activity {
             ArrayList<String> old = saved.getStringArrayList("selected");
             if (old != null) for (String uri : old) selected.add(Uri.parse(uri));
             search.setText(saved.getString("search", ""));
+            setSearchOpen(saved.getBoolean("search_open", !search.getText().toString().isEmpty()), false);
         }
         findViewById(R.id.browser_close).setOnClickListener(v -> finish());
         findViewById(R.id.browser_locations).setOnClickListener(v -> locations());
+        path.setOnClickListener(v -> locations());
+        searchToggle.setOnClickListener(v -> setSearchOpen(searchPanel.getVisibility() != View.VISIBLE, true));
         findViewById(R.id.browser_refresh).setOnClickListener(v -> refresh());
         findViewById(R.id.browser_grant).setOnClickListener(v -> grant());
         up.setOnClickListener(v -> goUp());
-        sortButton.setOnClickListener(v -> {
+        findViewById(R.id.browser_sort).setOnClickListener(v -> {
             String[] options = {"Name (A–Z)", "Newest first", "Largest first"};
             new AlertDialog.Builder(this).setTitle("Sort files").setSingleChoiceItems(options, sort, (d, i) -> {
                 sort = i; d.dismiss(); filter();
@@ -210,8 +215,7 @@ public final class FileBrowserActivity extends Activity {
 
     private void navigate(File folder, boolean own) {
         directory = folder; receivedOnly = own;
-        search.setText("");
-        hideKeyboard();
+        setSearchOpen(false, false);
         refresh();
     }
 
@@ -228,7 +232,7 @@ public final class FileBrowserActivity extends Activity {
     @Override public void onBackPressed() { handleBack(); }
 
     private void handleBack() {
-        if (!search.getText().toString().isEmpty()) { search.setText(""); hideKeyboard(); }
+        if (searchPanel.getVisibility() == View.VISIBLE) setSearchOpen(false, false);
         else if (!goUp()) finish();
     }
 
@@ -245,6 +249,8 @@ public final class FileBrowserActivity extends Activity {
             String relative = directory.getAbsolutePath().substring(volume.root.getAbsolutePath().length());
             path.setText(volume.label + relative.replace(File.separator, " / "));
         } else path.setText("Storage unavailable");
+        path.setTooltipText(path.getText());
+        path.setContentDescription(path.getText() + ", change location");
         up.setEnabled(!receivedOnly && volume != null && !volume.root.equals(directory));
         up.setAlpha(up.isEnabled() ? 1f : .38f);
         final File target = directory;
@@ -324,10 +330,11 @@ public final class FileBrowserActivity extends Activity {
 
     private void updateSelection() {
         int count = selected.size();
-        selection.setText(count == 0 ? "No files selected" : count + (count == 1 ? " file selected" : " files selected"));
+        selectionBar.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
         done.setEnabled(count > 0);
         clear.setEnabled(count > 0);
         done.setText(count == 0 ? "Review selection" : "Review (" + count + ")");
+        done.setContentDescription("Review " + count + (count == 1 ? " selected file" : " selected files"));
     }
 
     private void finishSelection() {
@@ -343,9 +350,29 @@ public final class FileBrowserActivity extends Activity {
         finish();
     }
 
+    private void setSearchOpen(boolean open, boolean focus) {
+        searchPanel.setVisibility(open ? View.VISIBLE : View.GONE);
+        searchToggle.setImageResource(open ? R.drawable.ic_close : R.drawable.ic_search);
+        String label = open ? "Close search" : "Search this folder";
+        searchToggle.setContentDescription(label);
+        searchToggle.setTooltipText(label);
+        if (open && focus) {
+            search.requestFocus();
+            InputMethodManager keyboard = (InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);
+            if (keyboard != null) search.post(() -> {
+                if (searchPanel.getVisibility() == View.VISIBLE && search.hasFocus())
+                    keyboard.showSoftInput(search, InputMethodManager.SHOW_IMPLICIT);
+            });
+        } else if (!open) {
+            search.setText("");
+            hideKeyboard();
+        }
+    }
+
     private void hideKeyboard() {
         InputMethodManager keyboard = (InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);
-        if (keyboard != null) keyboard.hideSoftInputFromWindow(search.getWindowToken(), 0);
+        if (keyboard != null && search.getWindowToken() != null)
+            keyboard.hideSoftInputFromWindow(search.getWindowToken(), 0);
         search.clearFocus();
     }
 
@@ -354,6 +381,7 @@ public final class FileBrowserActivity extends Activity {
         out.putString("directory", directory == null ? null : directory.getAbsolutePath());
         out.putBoolean("received", receivedOnly);
         out.putString("search", search.getText().toString());
+        out.putBoolean("search_open", searchPanel.getVisibility() == View.VISIBLE);
         out.putInt("sort", sort);
         ArrayList<String> uris = new ArrayList<>();
         for (Uri uri : selected) uris.add(uri.toString());
@@ -380,7 +408,9 @@ public final class FileBrowserActivity extends Activity {
             icon.setImageResource(folder ? R.drawable.ic_browse_folder :
                     FileBrowserRules.isPackage(entry.name) ? R.drawable.ic_package : R.drawable.ic_file);
             ((TextView)row.findViewById(R.id.browser_row_name)).setText(entry.name);
-            ((TextView)row.findViewById(R.id.browser_row_info)).setText(folder ? "Folder" :
+            TextView info = row.findViewById(R.id.browser_row_info);
+            info.setVisibility(folder ? View.GONE : View.VISIBLE);
+            info.setText(folder ? "" :
                     (entry.size < 0 ? "Unknown size" : Formatter.formatFileSize(FileBrowserActivity.this, entry.size)) +
                             (entry.modified > 0 ? "  •  " + android.text.format.DateFormat.getDateFormat(FileBrowserActivity.this)
                                     .format(new Date(entry.modified)) : ""));
@@ -388,6 +418,7 @@ public final class FileBrowserActivity extends Activity {
             box.setVisibility(folder ? View.GONE : View.VISIBLE);
             box.setChecked(checked);
             row.findViewById(R.id.browser_row_arrow).setVisibility(folder ? View.VISIBLE : View.GONE);
+            row.setBackgroundColor(checked ? getColor(R.color.soft) : android.graphics.Color.TRANSPARENT);
             row.setContentDescription(entry.name + (folder ? ", folder" : checked ? ", selected" : ", not selected"));
             return row;
         }
