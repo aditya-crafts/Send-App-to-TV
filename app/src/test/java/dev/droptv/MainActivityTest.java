@@ -196,6 +196,26 @@ public class MainActivityTest {
         assertNull(shadowOf(screen).getNextStartedService());
     }
 
+    @Test public void standardConnectionGuideUsesSeparateCardAndBackNavigation() throws Exception {
+        screen.findViewById(R.id.help).performClick();
+        idle();
+        AlertDialog help = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull(help.findViewById(R.id.standard_guide_card));
+        assertNotNull(help.findViewById(R.id.airtel_guide_card));
+        assertNull(help.findViewById(R.id.connection_instructions));
+        help.findViewById(R.id.standard_guide_card).performClick();
+        idle();
+        AlertDialog standard = ShadowAlertDialog.getLatestAlertDialog();
+        TextView instructions = standard.findViewById(R.id.connection_instructions);
+        assertNotNull(instructions);
+        assertTrue(instructions.getText().toString().contains("Developer options"));
+        standard.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+        idle();
+        AlertDialog reopened = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull(reopened.findViewById(R.id.standard_guide_card));
+        reopened.dismiss();
+    }
+
     @Test public void airtelGuideIsAvailableBeforeConnectingAndCopiesCommands() throws Exception {
         assertFalse(service.get().connected());
         assertNull(screen.findViewById(R.id.airtel_guide_card));
@@ -203,7 +223,8 @@ public class MainActivityTest {
         idle();
         AlertDialog help = ShadowAlertDialog.getLatestAlertDialog();
         assertNotNull(help);
-        assertNotNull(help.findViewById(R.id.connection_instructions));
+        assertNotNull(help.findViewById(R.id.standard_guide_card));
+        assertNull(help.findViewById(R.id.connection_instructions));
         help.findViewById(R.id.airtel_guide_card).performClick();
         idle();
         AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();

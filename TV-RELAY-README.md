@@ -1,4 +1,4 @@
-# Send App to TV 1.6.2 — App name update
+# Send App to TV 1.6.3 — Compact connection help
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,7 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied Send-App-to-TV.apk.
 This app has package ID `dev.aditya.tvrelay` and can be installed beside DropTV.
-Version 1.6.2 uses the same signing key and package ID as 1.6.1. Install over 1.6.1 without uninstalling.
+Version 1.6.3 uses the same signing key and package ID as 1.6.2. Install over 1.6.2 without uninstalling.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
@@ -22,12 +22,17 @@ Friendly names are matched to verified ADB endpoints by exact IPv4 address, neve
 Raw adb- serial identifiers are hidden; devices without usable name metadata show "ADB device"
 with the IP until the named device has been connected and approved.
 
+## Connection help cards (1.6.3)
+- The question mark opens a short, two-card menu: Standard Android TV connection
+  and Enable ADB on Airtel Xstream. Each opens its own complete guide, with Back
+  and Done actions. No long instructions are shown in the menu itself.
+
 ## App name update (1.6.2)
 - Launcher label, Home title, help, and exported log filenames use Send App to TV.
 - Package ID and signing certificate are unchanged to preserve upgrade compatibility.
 
 ## Airtel Xstream setup guide (1.6.0)
-- Tap the question-mark icon on Home to open Connection help. The Airtel ADB setup card is now at the top of that dialog, followed by standard Android TV connection instructions. The card no longer takes up space on Home. It is accessible before or after connection; Back returns from the guide to help.
+- Tap the question-mark icon on Home to open Connection help. The Airtel ADB setup card is shown alongside the standard Android TV card; full instructions open in a separate guide. Neither card takes up space on Home. Both are accessible before or after connection; Back returns to help.
 - Offline instructions distinguish the Android 14 Vantiva UIW4078ATL firmware
   builds 14.48.048-261126 (single OEM broadcast) and 14.46.046-251113
   (ordered service/activity sequence). Includes copyable command blocks and
