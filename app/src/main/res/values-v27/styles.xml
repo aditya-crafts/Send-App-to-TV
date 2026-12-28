@@ -1,6 +1,6 @@
 <resources>
     <style name="AppTheme" parent="AppBase">
         <item name="android:windowLightNavigationBar">@bool/light_bars</item>
-        <item name="android:navigationBarColor">@color/nav_surface</item>
+        <item name="android:navigationBarColor">?attr/relay_nav_surface</item>
     </style>
 </resources>

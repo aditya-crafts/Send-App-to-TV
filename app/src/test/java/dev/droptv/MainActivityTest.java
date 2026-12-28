@@ -50,6 +50,8 @@ public class MainActivityTest {
 
     @Before public void showScreen() {
         Application app = RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("startup_permissions",0).edit().putBoolean("storage_asked",true)
+                .putBoolean("notifications_asked",true).apply();
         service = Robolectric.buildService(TransferService.class).create();
         shadowOf(app).setComponentNameAndServiceForBindService(
                 new ComponentName(app, TransferService.class), service.get().onBind(new Intent()));
@@ -305,7 +307,6 @@ public class MainActivityTest {
         assertEquals(FileBrowserActivity.class.getName(), files.getComponent().getClassName());
         assertFalse(files.getBooleanExtra(FileBrowserActivity.PACKAGES_ONLY, true));
         screen.findViewById(R.id.install).performClick();
-        chooseSource(1);
         Intent app = shadowOf(screen).getNextStartedActivityForResult().intent;
         assertEquals(FileBrowserActivity.class.getName(), app.getComponent().getClassName());
         assertTrue(app.getBooleanExtra(FileBrowserActivity.PACKAGES_ONLY, false));
@@ -349,12 +350,6 @@ public class MainActivityTest {
             browser.findViewById(R.id.browser_clear).performClick();
             assertEquals(View.GONE, browser.findViewById(R.id.browser_selection_bar).getVisibility());
         } finally { restored.destroy(); }
-    }
-
-    private void chooseSource(int position) {
-        AlertDialog source = ShadowAlertDialog.getLatestAlertDialog();
-        source.getListView().performItemClick(null, position, position);
-        idle();
     }
 
     private AlertDialog review() throws Exception {
@@ -410,15 +405,14 @@ public class MainActivityTest {
         }
         shadowOf(screen).clearStartedServices();
         screen.findViewById(R.id.install).performClick();
-        chooseSource(0);
+        Intent browser = shadowOf(screen).getNextStartedActivityForResult().intent;
+        assertEquals(FileBrowserActivity.class.getName(), browser.getComponent().getClassName());
+        assertTrue(browser.getBooleanExtra(FileBrowserActivity.PACKAGES_ONLY,false));
+        screen.onActivityResult(102, android.app.Activity.RESULT_OK, new Intent()
+                .putExtra(TransferService.APPS, new String[]{"org.test.alpha","org.test.gamma"}));
         AlertDialog dialog = review();
-        assertFalse(dialog.getButton(-1).isEnabled());
-        for (int i = 0; i < dialog.getListView().getCount(); i++) {
-            String name = dialog.getListView().getItemAtPosition(i).toString();
-            if (name.contains("org.test.alpha") || name.contains("org.test.gamma")) {
-                dialog.getListView().performItemClick(null, i, i);
-            }
-        }
+        assertTrue(dialog.getButton(-1).isEnabled());
+        assertEquals(2, dialog.getListView().getCount());
         assertEquals("Send (2)", dialog.getButton(-1).getText().toString());
         assertNull(shadowOf(screen).getNextStartedService());
         dialog.getButton(-1).performClick();

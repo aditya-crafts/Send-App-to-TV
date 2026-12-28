@@ -21,6 +21,22 @@ final class SharedStorage {
                 (Build.VERSION.SDK_INT < 29 || Environment.isExternalStorageLegacy());
     }
 
+    static void requestAccess(android.app.Activity activity, int request) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            try {
+                activity.startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        android.net.Uri.parse("package:" + activity.getPackageName())));
+            } catch (RuntimeException e) {
+                try { activity.startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); }
+                catch (RuntimeException unavailable) {
+                    android.widget.Toast.makeText(activity,"Open Settings → All files access to allow this app.",android.widget.Toast.LENGTH_LONG).show();
+                }
+            }
+        } else activity.requestPermissions(Build.VERSION.SDK_INT < 29
+                ? new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}
+                : new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},request);
+    }
+
     static final class Volume {
         final File root;
         final String label;

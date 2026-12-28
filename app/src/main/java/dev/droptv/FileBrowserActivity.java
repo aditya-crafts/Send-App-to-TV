@@ -1,7 +1,5 @@
 package dev.droptv;
 
-import android.Manifest;
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ContentUris;
@@ -13,7 +11,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
-import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.text.format.Formatter;
@@ -30,31 +27,36 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Private, read-only native browser for selecting phone files and app packages. */
-public final class FileBrowserActivity extends Activity {
+public final class FileBrowserActivity extends ThemedActivity {
     static final String PACKAGES_ONLY = "packages_only";
     private static final int STORAGE = 741;
-    private boolean packages, access, receivedOnly, firstResume = true, loading;
+    private boolean packages, access, receivedOnly, appsMode, firstResume = true, loading;
     private int sort = FileBrowserRules.NAME, generation;
     private File directory;
     private String error;
     private final LinkedHashSet<Uri> selected = new LinkedHashSet<>();
+    private final LinkedHashSet<String> selectedApps = new LinkedHashSet<>();
+    private BrowserThumbnails thumbnails;
     private final ArrayList<Entry> entries = new ArrayList<>(), filtered = new ArrayList<>();
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private TextView path, summary, empty;
     private EditText search;
-    private Button done, clear;
+    private Button done, clear, filesTab, appsTab;
     private ImageButton searchToggle;
     private View permission, up, spinner, searchPanel, selectionBar;
     private ListView list;
     private Rows rows;
 
     private static final class Entry {
-        final String name;
+        final String name, appId;
         final File folder;
         final Uri uri;
         final long size, modified;
         Entry(String name, File folder, Uri uri, long size, long modified) {
-            this.name = name; this.folder = folder; this.uri = uri;
+            this(name,folder,uri,size,modified,null);
+        }
+        Entry(String name, File folder, Uri uri, long size, long modified, String appId) {
+            this.name = name; this.folder = folder; this.uri = uri; this.appId = appId;
             this.size = size; this.modified = modified;
         }
         boolean isFolder() { return folder != null; }
@@ -71,6 +73,7 @@ public final class FileBrowserActivity extends Activity {
             return WindowInsets.CONSUMED;
         });
         packages = getIntent().getBooleanExtra(PACKAGES_ONLY, false);
+        thumbnails = new BrowserThumbnails(this);
         ((TextView)findViewById(R.id.browser_title)).setText(packages ? "Select apps" : "Select files");
         path = findViewById(R.id.browser_path);
         summary = findViewById(R.id.browser_summary);
@@ -85,12 +88,20 @@ public final class FileBrowserActivity extends Activity {
         searchToggle = findViewById(R.id.browser_search_toggle);
         searchPanel = findViewById(R.id.browser_search_panel);
         selectionBar = findViewById(R.id.browser_selection_bar);
+        filesTab = findViewById(R.id.browser_files_tab);
+        appsTab = findViewById(R.id.browser_apps_tab);
+        findViewById(R.id.browser_sources).setVisibility(packages ? View.VISIBLE : View.GONE);
+        filesTab.setOnClickListener(v -> switchSource(false));
+        appsTab.setOnClickListener(v -> switchSource(true));
         rows = new Rows();
         list.setAdapter(rows);
         if (saved != null) {
             String location = saved.getString("directory");
             if (location != null) directory = new File(location);
             receivedOnly = saved.getBoolean("received");
+            appsMode = packages && saved.getBoolean("apps_mode");
+            ArrayList<String> appIds = saved.getStringArrayList("selected_apps");
+            if (appIds != null) selectedApps.addAll(appIds);
             sort = saved.getInt("sort", FileBrowserRules.NAME);
             ArrayList<String> old = saved.getStringArrayList("selected");
             if (old != null) for (String uri : old) selected.add(Uri.parse(uri));
@@ -98,8 +109,8 @@ public final class FileBrowserActivity extends Activity {
             setSearchOpen(saved.getBoolean("search_open", !search.getText().toString().isEmpty()), false);
         }
         findViewById(R.id.browser_close).setOnClickListener(v -> finish());
-        findViewById(R.id.browser_locations).setOnClickListener(v -> locations());
-        path.setOnClickListener(v -> locations());
+        findViewById(R.id.browser_locations).setOnClickListener(v -> { if (appsMode) switchSource(false); locations(); });
+        path.setOnClickListener(v -> { if (!appsMode) locations(); });
         searchToggle.setOnClickListener(v -> setSearchOpen(searchPanel.getVisibility() != View.VISIBLE, true));
         findViewById(R.id.browser_refresh).setOnClickListener(v -> refresh());
         findViewById(R.id.browser_grant).setOnClickListener(v -> grant());
@@ -120,18 +131,20 @@ public final class FileBrowserActivity extends Activity {
             Entry row = filtered.get(position);
             if (row.isFolder()) navigate(row.folder, false);
             else {
-                if (!selected.remove(row.uri)) {
-                    if (selected.size() >= FileBrowserRules.MAX_SELECTION) {
-                        Toast.makeText(this, "Select up to " + FileBrowserRules.MAX_SELECTION + " files at a time.", Toast.LENGTH_SHORT).show();
-                        return;
+                if (appsMode) {
+                    if (!selectedApps.remove(row.appId)) {
+                        if (selectedApps.size() >= FileBrowserRules.MAX_SELECTION) { limit(); return; }
+                        selectedApps.add(row.appId);
                     }
+                } else if (!selected.remove(row.uri)) {
+                    if (selected.size() >= FileBrowserRules.MAX_SELECTION) { limit(); return; }
                     selected.add(row.uri);
                 }
                 rows.notifyDataSetChanged();
                 updateSelection();
             }
         });
-        clear.setOnClickListener(v -> { selected.clear(); rows.notifyDataSetChanged(); updateSelection(); });
+        clear.setOnClickListener(v -> { if (appsMode) selectedApps.clear(); else selected.clear(); rows.notifyDataSetChanged(); updateSelection(); });
         done.setOnClickListener(v -> finishSelection());
         updateSelection();
         root.requestFocus();
@@ -156,7 +169,7 @@ public final class FileBrowserActivity extends Activity {
         }
         access = granted;
         firstResume = false;
-        permission.setVisibility(access ? View.GONE : View.VISIBLE);
+        permission.setVisibility(access || appsMode ? View.GONE : View.VISIBLE);
         if (Build.VERSION.SDK_INT == 29 && !Environment.isExternalStorageLegacy()) {
             ((TextView)findViewById(R.id.browser_permission_text)).setText(
                     "This Android 10 device limits access to other apps’ files. Received files are available below.");
@@ -170,17 +183,33 @@ public final class FileBrowserActivity extends Activity {
         return Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
     }
 
-    private void grant() {
-        if (Build.VERSION.SDK_INT >= 30) {
-            try {
-                startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                        Uri.parse("package:" + getPackageName())));
-            } catch (RuntimeException e) {
-                try { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); }
-                catch (RuntimeException unavailable) { Toast.makeText(this, "Open Settings → All files access to allow this app.", Toast.LENGTH_LONG).show(); }
-            }
-        } else {
-            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, STORAGE);
+    private void grant() { SharedStorage.requestAccess(this, STORAGE); }
+
+    private void limit() {
+        Toast.makeText(this, "Select up to " + FileBrowserRules.MAX_SELECTION + " items at a time.", Toast.LENGTH_SHORT).show();
+    }
+
+    private void switchSource(boolean installed) {
+        if (!packages || appsMode == installed) return;
+        appsMode = installed;
+        setSearchOpen(false,false);
+        permission.setVisibility(access || appsMode ? View.GONE : View.VISIBLE);
+        updateSelection();
+        refresh();
+    }
+
+    private void updateTabs() {
+        filesTab.setText(selected.isEmpty() ? "Package files" : "Files (" + selected.size() + ")");
+        appsTab.setText(selectedApps.isEmpty() ? "Installed apps" : "Apps (" + selectedApps.size() + ")");
+        filesTab.setBackgroundResource(appsMode ? R.drawable.secondary : R.drawable.primary);
+        appsTab.setBackgroundResource(appsMode ? R.drawable.primary : R.drawable.secondary);
+        filesTab.setTextColor(getColorStateList(appsMode ? R.color.button_secondary_text : R.color.button_primary_text));
+        appsTab.setTextColor(getColorStateList(appsMode ? R.color.button_primary_text : R.color.button_secondary_text));
+        filesTab.setSelected(!appsMode); appsTab.setSelected(appsMode);
+        String hint = appsMode ? "Search installed apps" : "Search this folder";
+        search.setHint(hint);
+        if (searchPanel.getVisibility() != View.VISIBLE) {
+            searchToggle.setContentDescription(hint); searchToggle.setTooltipText(hint);
         }
     }
 
@@ -220,7 +249,7 @@ public final class FileBrowserActivity extends Activity {
     }
 
     private boolean goUp() {
-        if (receivedOnly || directory == null) return false;
+        if (appsMode || receivedOnly || directory == null) return false;
         SharedStorage.Volume volume = SharedStorage.volumeFor(this, directory);
         if (volume == null || volume.root.equals(directory)) return false;
         File next = directory.getParentFile();
@@ -239,6 +268,7 @@ public final class FileBrowserActivity extends Activity {
     private void refresh() {
         if (isDestroyed() || isFinishing()) return;
         if (!access) receivedOnly = true;
+        if (appsMode) { refreshApps(); return; }
         if (!receivedOnly) {
             if (directory == null) directory = downloads();
             try { directory = directory.getCanonicalFile(); } catch (IOException ignored) {}
@@ -249,6 +279,7 @@ public final class FileBrowserActivity extends Activity {
             String relative = directory.getAbsolutePath().substring(volume.root.getAbsolutePath().length());
             path.setText(volume.label + relative.replace(File.separator, " / "));
         } else path.setText("Storage unavailable");
+        path.setEnabled(true);
         path.setTooltipText(path.getText());
         path.setContentDescription(path.getText() + ", change location");
         up.setEnabled(!receivedOnly && volume != null && !volume.root.equals(directory));
@@ -293,6 +324,39 @@ public final class FileBrowserActivity extends Activity {
         });
     }
 
+    private void refreshApps() {
+        path.setText("Installed apps"); path.setEnabled(false);
+        path.setContentDescription("Installed apps");
+        up.setEnabled(false); up.setAlpha(.38f);
+        final int ticket = ++generation;
+        loading = true; error = null; entries.clear(); filter();
+        worker.execute(() -> {
+            ArrayList<Entry> result = new ArrayList<>();
+            String reason = null;
+            try {
+                android.content.pm.PackageManager pm = getPackageManager();
+                for (PhoneApps app : PhoneApps.available(this)) {
+                    if (Thread.currentThread().isInterrupted()) return;
+                    String name = app.title.contains("\n") ? app.title.substring(0,app.title.indexOf('\n')) : app.title;
+                    long size = -1, date = 0;
+                    try {
+                        android.content.pm.PackageInfo info = pm.getPackageInfo(app.id,0);
+                        date = info.lastUpdateTime;
+                        size = 0;
+                        for (File file : PhoneApps.packages(pm, app.id)) size += file.length();
+                    } catch (Exception ignored) {}
+                    result.add(new Entry(name,null,null,size,date,app.id));
+                }
+            } catch (RuntimeException e) { reason = "Could not load installed apps."; }
+            final String failure = reason;
+            runOnUiThread(() -> {
+                if (ticket != generation || isFinishing() || isDestroyed()) return;
+                loading = false; error = failure; entries.clear(); entries.addAll(result); filter();
+                list.setSelection(0);
+            });
+        });
+    }
+
     // Scoped-storage fallback: only list the completed files created by this app.
     private void readReceived(ArrayList<Entry> result) {
         Uri collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
@@ -315,29 +379,35 @@ public final class FileBrowserActivity extends Activity {
     private void filter() {
         filtered.clear();
         String query = search.getText().toString();
-        for (Entry entry : entries) if (FileBrowserRules.matches(entry.name, query)) filtered.add(entry);
+        for (Entry entry : entries) if (FileBrowserRules.matches(entry.name, query) || (entry.appId != null && FileBrowserRules.matches(entry.appId,query))) filtered.add(entry);
         filtered.sort((a,b) -> FileBrowserRules.compare(a.name,a.isFolder(),a.size,a.modified,
                 b.name,b.isFolder(),b.size,b.modified,sort));
         rows.notifyDataSetChanged();
         summary.setText(loading ? "Loading…" : filtered.size() + (filtered.size() == 1 ? " item" : " items") +
-                (packages ? "  •  APK, APKM, XAPK" : "") + (sort == FileBrowserRules.NEWEST ?
+                (packages && !appsMode ? "  •  APK, APKM, XAPK" : "") + (sort == FileBrowserRules.NEWEST ?
                 "  •  Newest" : sort == FileBrowserRules.SIZE ? "  •  Largest" : "  •  Name"));
         spinner.setVisibility(loading ? View.VISIBLE : View.GONE);
         empty.setVisibility(!loading && filtered.isEmpty() ? View.VISIBLE : View.GONE);
         empty.setText(error != null ? error : !query.trim().isEmpty() ? "No matching files" :
-                receivedOnly ? "No received files yet" : packages ? "No apps or folders here" : "This folder is empty");
+                appsMode ? "No launchable apps found" : receivedOnly ? "No received files yet" : packages ? "No apps or folders here" : "This folder is empty");
     }
 
     private void updateSelection() {
-        int count = selected.size();
+        int count = appsMode ? selectedApps.size() : selected.size();
+        updateTabs();
         selectionBar.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
         done.setEnabled(count > 0);
         clear.setEnabled(count > 0);
         done.setText(count == 0 ? "Review selection" : "Review (" + count + ")");
-        done.setContentDescription("Review " + count + (count == 1 ? " selected file" : " selected files"));
+        done.setContentDescription("Review " + count + (appsMode ? " selected apps" : " selected files"));
     }
 
     private void finishSelection() {
+        if (appsMode) {
+            if (selectedApps.isEmpty()) return;
+            Intent result = new Intent().putExtra(TransferService.APPS, selectedApps.toArray(new String[0]));
+            setResult(RESULT_OK,result); finish(); return;
+        }
         if (selected.isEmpty()) return;
         ClipData files = null;
         for (Uri uri : selected) {
@@ -353,7 +423,7 @@ public final class FileBrowserActivity extends Activity {
     private void setSearchOpen(boolean open, boolean focus) {
         searchPanel.setVisibility(open ? View.VISIBLE : View.GONE);
         searchToggle.setImageResource(open ? R.drawable.ic_close : R.drawable.ic_search);
-        String label = open ? "Close search" : "Search this folder";
+        String label = open ? "Close search" : appsMode ? "Search installed apps" : "Search this folder";
         searchToggle.setContentDescription(label);
         searchToggle.setTooltipText(label);
         if (open && focus) {
@@ -380,6 +450,8 @@ public final class FileBrowserActivity extends Activity {
         super.onSaveInstanceState(out);
         out.putString("directory", directory == null ? null : directory.getAbsolutePath());
         out.putBoolean("received", receivedOnly);
+        out.putBoolean("apps_mode", appsMode);
+        out.putStringArrayList("selected_apps",new ArrayList<>(selectedApps));
         out.putString("search", search.getText().toString());
         out.putBoolean("search_open", searchPanel.getVisibility() == View.VISIBLE);
         out.putInt("sort", sort);
@@ -391,6 +463,7 @@ public final class FileBrowserActivity extends Activity {
     @Override protected void onDestroy() {
         ++generation;
         worker.shutdownNow();
+        if (thumbnails != null) thumbnails.close();
         super.onDestroy();
     }
 
@@ -403,14 +476,13 @@ public final class FileBrowserActivity extends Activity {
             View row = convert == null ? LayoutInflater.from(FileBrowserActivity.this)
                     .inflate(R.layout.file_browser_row, parent, false) : convert;
             Entry entry = getItem(position);
-            boolean folder = entry.isFolder(), checked = !folder && selected.contains(entry.uri);
+            boolean folder = entry.isFolder(), checked = !folder && (entry.appId != null ? selectedApps.contains(entry.appId) : selected.contains(entry.uri));
             ImageView icon = row.findViewById(R.id.browser_row_icon);
-            icon.setImageResource(folder ? R.drawable.ic_browse_folder :
-                    FileBrowserRules.isPackage(entry.name) ? R.drawable.ic_package : R.drawable.ic_file);
+            thumbnails.bind(icon,entry.name,folder,entry.uri,entry.appId,entry.modified,entry.size);
             ((TextView)row.findViewById(R.id.browser_row_name)).setText(entry.name);
             TextView info = row.findViewById(R.id.browser_row_info);
             info.setVisibility(folder ? View.GONE : View.VISIBLE);
-            info.setText(folder ? "" :
+            info.setText(folder ? "" : entry.appId != null ? entry.appId + (entry.size >= 0 ? "  •  "+Formatter.formatFileSize(FileBrowserActivity.this,entry.size) : "") :
                     (entry.size < 0 ? "Unknown size" : Formatter.formatFileSize(FileBrowserActivity.this, entry.size)) +
                             (entry.modified > 0 ? "  •  " + android.text.format.DateFormat.getDateFormat(FileBrowserActivity.this)
                                     .format(new Date(entry.modified)) : ""));
@@ -418,7 +490,7 @@ public final class FileBrowserActivity extends Activity {
             box.setVisibility(folder ? View.GONE : View.VISIBLE);
             box.setChecked(checked);
             row.findViewById(R.id.browser_row_arrow).setVisibility(folder ? View.VISIBLE : View.GONE);
-            row.setBackgroundColor(checked ? getColor(R.color.soft) : android.graphics.Color.TRANSPARENT);
+            row.setBackgroundColor(checked ? ThemePrefs.color(FileBrowserActivity.this, R.color.soft) : android.graphics.Color.TRANSPARENT);
             row.setContentDescription(entry.name + (folder ? ", folder" : checked ? ", selected" : ", not selected"));
             return row;
         }

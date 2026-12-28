@@ -20,6 +20,7 @@ final class Selection {
     private final String action;
     private final List<Uri> documents = new ArrayList<>();
     private final List<String> ids = new ArrayList<>();
+    private List<String> chosenApps;
     private String[] labels;
     private boolean[] selected;
 
@@ -34,14 +35,21 @@ final class Selection {
         documents.addAll(unique);
     }
 
+    Selection(String[] apps) {
+        this.action = TransferService.APPS;
+        chosenApps = new ArrayList<>(new LinkedHashSet<>(Arrays.asList(apps)));
+    }
+
     // Called off the UI thread. A slow provider can finish after a rotation.
     synchronized void load(Context context) {
         if (labels != null) return;
         List<String> names = new ArrayList<>();
         if (TransferService.APPS.equals(action)) {
-            for (PhoneApps app : PhoneApps.available(context)) {
-                ids.add(app.id);
-                names.add(app.title);
+            List<PhoneApps> available = PhoneApps.available(context);
+            if (chosenApps == null) for (PhoneApps app : available) {
+                ids.add(app.id); names.add(app.title);
+            } else for (String id : chosenApps) for (PhoneApps app : available) if (id.equals(app.id)) {
+                ids.add(app.id); names.add(app.title); break;
             }
         } else {
             for (Uri uri : documents) {
@@ -54,7 +62,7 @@ final class Selection {
         }
         labels = names.toArray(new String[0]);
         selected = new boolean[labels.length];
-        if (!documents.isEmpty()) Arrays.fill(selected, true);
+        if (!documents.isEmpty() || chosenApps != null) Arrays.fill(selected, true);
     }
 
     AlertDialog review(Activity activity, Consumer<Intent> start) {

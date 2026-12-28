@@ -36,8 +36,9 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-public final class MainActivity extends Activity {
-    private static final int SEND = 101, INSTALL = 102, RECEIVE_STORAGE = 103;
+public final class MainActivity extends ThemedActivity {
+    private static final int SEND = 101, INSTALL = 102, RECEIVE_STORAGE = 103, INITIAL_STORAGE = 105;
+    private boolean permissionDialog;
     private ReceivePanel receiver;
     private EditText ip, port;
     private TextView title, subtitle, result, percent;
@@ -134,6 +135,7 @@ public final class MainActivity extends Activity {
             return true;
         });
         findViewById(R.id.help).setOnClickListener(v -> ConnectionHelp.show(this));
+        findViewById(R.id.appearance).setOnClickListener(v -> startActivity(new Intent(this, AppearanceActivity.class)));
         findViewById(R.id.home_tab).setOnClickListener(v -> tab(HOME_TAB, true));
         findViewById(R.id.terminal_tab).setOnClickListener(v -> tab(TERMINAL_TAB, true));
         findViewById(R.id.logs_tab).setOnClickListener(v -> tab(LOGS_TAB, true));
@@ -201,6 +203,46 @@ public final class MainActivity extends Activity {
                 (link.service == null || (!link.service.connected() && !link.service.busy()))) {
             startDiscovery();
         }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (findViewById(R.id.root) != null) findViewById(R.id.root).post(this::initialPermissions);
+    }
+
+    private void initialPermissions() {
+        if (isFinishing() || isDestroyed() || isChangingConfigurations() || permissionDialog || !hasWindowFocus()) return;
+        SharedPreferences prefs = getSharedPreferences("startup_permissions", MODE_PRIVATE);
+        boolean requestable = Build.VERSION.SDK_INT != 29 || android.os.Environment.isExternalStorageLegacy();
+        if (!SharedStorage.hasAccess(this) && requestable && !prefs.getBoolean("storage_asked", false)) {
+            permissionDialog = true;
+            new AlertDialog.Builder(this).setTitle("Allow file access")
+                    .setMessage("Send App to TV needs access to shared phone storage to browse APKs and files. Only files you select are sent. You can continue without access and grant it later in the file browser.")
+                    .setPositiveButton("Allow", (d,w) -> {
+                        prefs.edit().putBoolean("storage_asked",true).apply();
+                        permissionDialog = false;
+                        SharedStorage.requestAccess(this, INITIAL_STORAGE);
+                    }).setNegativeButton("Later", (d,w) -> {
+                        prefs.edit().putBoolean("storage_asked",true).apply();
+                        permissionDialog = false;
+                        findViewById(R.id.root).post(this::initialPermissions);
+                    }).setOnCancelListener(d -> {
+                        prefs.edit().putBoolean("storage_asked",true).apply();
+                        permissionDialog = false;
+                    }).show();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+                !prefs.getBoolean("notifications_asked", false)) {
+            prefs.edit().putBoolean("notifications_asked",true).apply();
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},104);
+        }
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused && findViewById(R.id.root)!=null) findViewById(R.id.root).post(this::initialPermissions);
     }
 
     @Override protected void onStop() {
@@ -367,7 +409,7 @@ public final class MainActivity extends Activity {
             params.topMargin = 0;
             row.setLayoutParams(params);
             row.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            row.setCompoundDrawableTintList(ColorStateList.valueOf(getColor(R.color.accent)));
+            row.setCompoundDrawableTintList(ColorStateList.valueOf(ThemePrefs.color(this, R.color.accent)));
             row.setOnClickListener(v -> connectTo(endpoint));
             deviceList.addView(row);
             found.put(key, row);
@@ -381,7 +423,7 @@ public final class MainActivity extends Activity {
         SpannableString label = new SpannableString(name + "\n" + address);
         int start = name.length() + 1;
         label.setSpan(new RelativeSizeSpan(0.82f), start, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        label.setSpan(new ForegroundColorSpan(getColor(R.color.muted)), start, label.length(),
+        label.setSpan(new ForegroundColorSpan(ThemePrefs.color(this, R.color.muted)), start, label.length(),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         row.setText(label);
         row.setContentDescription("Connect: " + name + ", " + address);
@@ -430,14 +472,7 @@ public final class MainActivity extends Activity {
             return;
         }
         if (link.service.busy()) return;
-        if (request == INSTALL) {
-            picker = new AlertDialog.Builder(this).setTitle(R.string.install)
-                    .setItems(new String[]{getString(R.string.phone_apps), getString(R.string.package_files)},
-                            (dialog, index) -> {
-                                if (index == 0) review(new Selection(TransferService.APPS, null));
-                                else pickFiles(INSTALL);
-                            }).setNegativeButton(R.string.cancel, null).show();
-        } else pickFiles(SEND);
+        pickFiles(request);
     }
 
     private void receiveFiles() {
@@ -452,6 +487,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request, permissions, results);
+        if (request == INITIAL_STORAGE) { findViewById(R.id.root).post(this::initialPermissions); return; }
         if (request == RECEIVE_STORAGE && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED)
             receiveFiles();
         else if (request == RECEIVE_STORAGE) message("Storage permission is needed to save received files.", true);
@@ -476,6 +512,11 @@ public final class MainActivity extends Activity {
             return;
         }
         if (request != SEND && request != INSTALL) return;
+        String[] apps = data.getStringArrayExtra(TransferService.APPS);
+        if (request == INSTALL && apps != null && apps.length > 0) {
+            review(new Selection(apps));
+            return;
+        }
         ClipData files = data.getClipData();
         if (files == null && uri != null) files = ClipData.newRawUri("selection", uri);
         if (files == null || files.getItemCount() == 0) return;
@@ -525,13 +566,7 @@ public final class MainActivity extends Activity {
         try {
             startForegroundService(request);
             home.smoothScrollTo(0, 0);
-            if (TransferService.CONNECT.equals(request.getAction()) &&
-                    Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                    != PackageManager.PERMISSION_GRANTED &&
-                    !getSharedPreferences("tv", MODE_PRIVATE).getBoolean("asked", false)) {
-                getSharedPreferences("tv", MODE_PRIVATE).edit().putBoolean("asked", true).apply();
-                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 104);
-            }
+
         } catch (RuntimeException e) {
             TransferService.LOG.add("Error • " + e);
             message("Couldn’t start the task. See Logs for details.", true);
@@ -554,7 +589,7 @@ public final class MainActivity extends Activity {
             lastMode = mode;
             heroIcon.setImageResource(ready && !busy ? R.drawable.ic_check : busy ? R.drawable.ic_relay : R.drawable.ic_radar);
             heroIcon.setBackgroundResource(ready && !busy ? R.drawable.bg_mint : R.drawable.bg_soft);
-            heroIcon.setImageTintList(ColorStateList.valueOf(getColor(ready && !busy ? R.color.teal : R.color.accent)));
+            heroIcon.setImageTintList(ColorStateList.valueOf(ThemePrefs.color(this, ready && !busy ? R.color.teal : R.color.accent)));
             findViewById(R.id.discovery_area).setVisibility(mode == 0 ? View.VISIBLE : View.GONE);
             if (mode != 0) stopDiscovery();
             applyManualVisibility();
@@ -573,7 +608,7 @@ public final class MainActivity extends Activity {
             }
         }
         if (busy) {
-            subtitle.setTextColor(getColor(R.color.muted));
+            subtitle.setTextColor(ThemePrefs.color(this, R.color.muted));
             if (!service.stage.contentEquals(title.getText())) title.setText(service.stage);
             String info = service.detail.isEmpty() ? service.address : service.detail;
             if (!info.contentEquals(subtitle.getText())) subtitle.setText(info);
@@ -585,7 +620,7 @@ public final class MainActivity extends Activity {
             title.setText(ready ? service.model : getString(R.string.connect_heading));
             subtitle.setText(ready ? (service.online ? "Connected • " : "Connection paused • ") + service.address
                     : getString(R.string.network_hint));
-            subtitle.setTextColor(getColor(ready && service.online ? R.color.teal : R.color.muted));
+            subtitle.setTextColor(ThemePrefs.color(this, ready && service.online ? R.color.teal : R.color.muted));
             subtitle.setVisibility(View.VISIBLE);
         }
         if (service != null) message(service.result, service.error);
@@ -594,7 +629,7 @@ public final class MainActivity extends Activity {
     private void message(String value, boolean error) {
         if (value.isEmpty() && result.getVisibility() == View.GONE) return;
         result.setVisibility(value.isEmpty() ? View.GONE : View.VISIBLE);
-        result.setTextColor(getColor(error ? R.color.danger : R.color.teal));
+        result.setTextColor(ThemePrefs.color(this, error ? R.color.danger : R.color.teal));
         result.setText(value);
     }
 

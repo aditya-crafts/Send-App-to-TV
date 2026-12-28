@@ -6,7 +6,7 @@
         android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="8dp"
         android:paddingBottom="16dp">
         <TextView android:id="@+id/airtel_model" style="@style/Body"
-            android:layout_width="match_parent" android:textColor="@color/accent"/>
+            android:layout_width="match_parent" android:textColor="?attr/relay_accent"/>
         <TextView style="@style/Title" android:textSize="18sp" android:layout_marginTop="18dp"
             android:text="Before you start"/>
         <TextView style="@style/Body" android:layout_width="match_parent"
@@ -18,7 +18,7 @@
         <TextView style="@style/Title" android:textSize="18sp" android:layout_marginTop="22dp"
             android:text="Method A · Broadcast"/>
         <TextView android:id="@+id/airtel_build_a" style="@style/Body"
-            android:textColor="@color/accent" android:layout_marginTop="4dp" />
+            android:textColor="?attr/relay_accent" android:layout_marginTop="4dp" />
         <TextView style="@style/Body" android:layout_width="match_parent"
             android:layout_marginTop="8dp" android:text="For the newer reported build, run this in Termux on the box."/>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -32,7 +32,7 @@
         <TextView style="@style/Title" android:textSize="18sp" android:layout_marginTop="22dp"
             android:text="Method B · Ordered sequence"/>
         <TextView android:id="@+id/airtel_build_b" style="@style/Body"
-            android:textColor="@color/accent" android:layout_marginTop="4dp"/>
+            android:textColor="?attr/relay_accent" android:layout_marginTop="4dp"/>
         <TextView style="@style/Body" android:layout_width="match_parent"
             android:layout_marginTop="8dp"
             android:text="For the older reported build, start the service and developer screen before broadcasting. Paste or enter the whole sequence in one Termux session."/>

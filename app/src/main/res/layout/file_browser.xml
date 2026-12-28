@@ -6,34 +6,42 @@
         android:minHeight="56dp" android:paddingHorizontal="4dp" android:gravity="center_vertical">
         <ImageButton android:id="@+id/browser_close" android:layout_width="48dp" android:layout_height="48dp"
             android:background="@drawable/text_action" android:src="@drawable/ic_back"
-            android:tint="@color/ink" android:contentDescription="Close file browser"/>
+            android:tint="?attr/relay_ink" android:contentDescription="Close file browser"/>
         <TextView android:id="@+id/browser_title" style="@style/Title" android:layout_width="0dp"
             android:layout_weight="1" android:layout_marginStart="4dp" android:layout_marginEnd="2dp"
             android:textSize="20sp" android:maxLines="1" android:ellipsize="end" android:text="Select files"/>
         <ImageButton android:id="@+id/browser_search_toggle" android:layout_width="48dp" android:layout_height="48dp"
-            android:background="@drawable/text_action" android:src="@drawable/ic_search" android:tint="@color/accent"
+            android:background="@drawable/text_action" android:src="@drawable/ic_search" android:tint="?attr/relay_accent"
             android:contentDescription="Search this folder" android:tooltipText="Search this folder"/>
         <ImageButton android:id="@+id/browser_locations" android:layout_width="48dp" android:layout_height="48dp"
             android:background="@drawable/text_action" android:src="@drawable/ic_browse_folder"
-            android:tint="@color/accent" android:contentDescription="Storage locations" android:tooltipText="Locations"/>
+            android:tint="?attr/relay_accent" android:contentDescription="Storage locations" android:tooltipText="Locations"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/browser_sources" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:paddingHorizontal="12dp" android:paddingBottom="6dp"
+        android:gravity="center_vertical" android:visibility="gone">
+        <Button android:id="@+id/browser_files_tab" style="@style/Action" android:layout_width="0dp"
+            android:layout_weight="1" android:text="Package files" android:layout_marginEnd="5dp"/>
+        <Button android:id="@+id/browser_apps_tab" style="@style/Action" android:layout_width="0dp"
+            android:layout_weight="1" android:text="Installed apps"/>
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:minHeight="48dp" android:background="@drawable/browser_toolbar"
         android:gravity="center_vertical" android:paddingHorizontal="4dp">
         <ImageButton android:id="@+id/browser_up" android:layout_width="48dp" android:layout_height="48dp"
             android:background="@drawable/text_action" android:src="@drawable/ic_up"
-            android:tint="@color/accent" android:contentDescription="Parent folder" android:tooltipText="Parent folder"/>
+            android:tint="?attr/relay_accent" android:contentDescription="Parent folder" android:tooltipText="Parent folder"/>
         <TextView android:id="@+id/browser_path" style="@style/Body" android:layout_width="0dp"
             android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp"
             android:gravity="center_vertical" android:paddingHorizontal="4dp" android:maxLines="1"
-            android:ellipsize="start" android:text="Downloads" android:textColor="@color/ink"
+            android:ellipsize="start" android:text="Downloads" android:textColor="?attr/relay_ink"
             android:background="@drawable/text_action" android:clickable="true" android:focusable="true"/>
         <ImageButton android:id="@+id/browser_sort" android:layout_width="48dp" android:layout_height="48dp"
             android:background="@drawable/text_action" android:src="@drawable/ic_sort"
-            android:tint="@color/accent" android:contentDescription="Sort files" android:tooltipText="Sort files"/>
+            android:tint="?attr/relay_accent" android:contentDescription="Sort files" android:tooltipText="Sort files"/>
         <ImageButton android:id="@+id/browser_refresh" android:layout_width="48dp" android:layout_height="48dp"
             android:background="@drawable/text_action" android:src="@drawable/ic_refresh"
-            android:tint="@color/accent" android:contentDescription="Refresh folder" android:tooltipText="Refresh folder"/>
+            android:tint="?attr/relay_accent" android:contentDescription="Refresh folder" android:tooltipText="Refresh folder"/>
     </LinearLayout>
     <LinearLayout android:id="@+id/browser_search_panel" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:paddingHorizontal="12dp" android:paddingVertical="6dp"
@@ -41,7 +49,7 @@
         <EditText android:id="@+id/browser_search" style="@style/Field" android:layout_width="match_parent"
             android:minHeight="48dp" android:hint="Search this folder" android:inputType="text"
             android:imeOptions="actionDone" android:drawableStart="@drawable/ic_search"
-            android:drawablePadding="8dp" android:drawableTint="@color/muted"/>
+            android:drawablePadding="8dp" android:drawableTint="?attr/relay_muted"/>
     </LinearLayout>
     <LinearLayout android:id="@+id/browser_permission" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginHorizontal="12dp" android:layout_marginTop="6dp"
@@ -58,7 +66,7 @@
     <FrameLayout android:id="@+id/browser_content" android:layout_width="match_parent"
         android:layout_height="0dp" android:layout_weight="1">
         <ListView android:id="@+id/browser_list" android:layout_width="match_parent" android:layout_height="match_parent"
-            android:divider="@color/divider" android:dividerHeight="1dp" android:padding="0dp"
+            android:divider="?attr/relay_divider" android:dividerHeight="1dp" android:padding="0dp"
             android:clipToPadding="false" android:listSelector="@drawable/text_action"
             android:scrollbarStyle="insideOverlay"/>
         <TextView android:id="@+id/browser_empty" style="@style/Body" android:layout_width="match_parent"

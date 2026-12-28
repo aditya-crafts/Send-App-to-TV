@@ -1,4 +1,4 @@
-# Send App to TV 1.9.1 — Full-screen file browser
+# Send App to TV 2.0.0 — Thumbnails, unified install browser and appearance
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,7 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied Send-App-to-TV.apk.
 This app has package ID `com.aditya.sendapptotv` and can be installed beside DropTV.
-Version 1.9.1 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
+Version 2.0.0 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
@@ -21,6 +21,25 @@ Manual connection and reconnect to the last successful device are available.
 Friendly names are matched to verified ADB endpoints by exact IPv4 address, never discovery order.
 Raw adb- serial identifiers are hidden; devices without usable name metadata show "ADB device"
 with the IP until the named device has been connected and approved.
+
+## Thumbnails, unified install browser and appearance (2.0.0)
+- Install apps opens the full-screen browser directly. Package files and Installed
+  apps are tabs; both have search, sorting, multi-select and explicit review. Selection
+  counts persist across tabs; review sends the current tab's selection, not a mixed
+  batch. Installed apps use launcher-visible packages and existing split APK extraction.
+- Actual installed app icons and APK archive icons (base APK from common APKM/XAPK
+  layouts), image/video/PDF thumbnails where supported, plus distinct fallback file
+  icons. Previews are asynchronous, cached, and bounded; no file is executed.
+  Unsupported, unreadable, encrypted, or oversized previews fall back to type icons.
+- On first opening, the app offers shared storage access if needed and requests
+  optional notification permission on supported Android versions. Existing grants
+  are respected; storage access can still be granted from the browser if deferred.
+- Home palette icon opens Appearance: System/Light/Dark, original Glass,
+  Material You wallpaper colors on Android 12+, Monochrome, pure black in dark
+  mode, and interface scale 75–125%. Reset restores defaults. Launcher icon is
+  unchanged. Preferences persist across screens.
+- App ID, signing certificate, TV connection service, receiver and transfer
+  protocols are unchanged. 92 non-UI JVM tests pass; no Android hardware UI test.
 
 ## Full-screen browser (1.9.1)
 - The file list spans the full available width and extends down to the system
@@ -206,7 +225,7 @@ The release APK here used Android SDK tools and ECJ 3.39.0 because the normal Gr
 could not resolve in the build environment.
 
 ## Verification
-The APK was compiled, aligned and signature-verified. 88 JVM tests passed, including safe local browsing, package filtering, file sorting, receiving file protocol, terminal transcript, recovery, silent ADB authentication, heartbeat, XAPK/OBB, streamed shell-v2 frames and exit codes, legacy fallback, interactive input/interrupts, cancellation, UTF-8, and bounded history.
+The APK was compiled, aligned and signature-verified. 92 JVM tests passed, including thumbnail archive limits, safe local browsing, package filtering, file sorting, receiving file protocol, terminal transcript, recovery, silent ADB authentication, heartbeat, XAPK/OBB, streamed shell-v2 frames and exit codes, legacy fallback, interactive input/interrupts, cancellation, UTF-8, and bounded history.
 The binary manifest parser also read the actual signed app APK successfully.
 Robolectric UI tests and a physical Android TV test were not run. Actual compatibility
 with your model and network must be verified on your own devices.

@@ -104,7 +104,7 @@ final class LogPanel {
     }
 
     private void tint(SpannableString text, int start, int end, int color) {
-        text.setSpan(new ForegroundColorSpan(screen.getColor(color)), start, end,
+        text.setSpan(new ForegroundColorSpan(ThemePrefs.color(screen, color)), start, end,
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 

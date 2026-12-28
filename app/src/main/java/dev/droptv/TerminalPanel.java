@@ -254,7 +254,7 @@ final class TerminalPanel {
         String address = connected ? service.model + " • " + service.address : "Connect to a TV from Home.";
         if (connected && !service.online) address += " • Reconnecting";
         if (!address.contentEquals(target.getText())) target.setText(address);
-        target.setTextColor(screen.getColor(connected && service.online ? R.color.teal : R.color.muted));
+        target.setTextColor(ThemePrefs.color(screen, connected && service.online ? R.color.teal : R.color.muted));
         boolean cancelling = running && service.stage.equals("Cancelling…");
         run.setText(interactive ? "Send" : running ? "Stop" : "Run");
         shell.setText(interactive ? "End shell" : "Open shell");
@@ -349,20 +349,20 @@ final class TerminalPanel {
             SpannableString styled = new SpannableString(content);
             for (TerminalBuffer.Mark mark : transcript.marks) {
                 if (mark.kind == TerminalBuffer.Kind.PHONE_LABEL || mark.kind == TerminalBuffer.Kind.COMMAND) {
-                    styled.setSpan(new ForegroundColorSpan(screen.getColor(R.color.terminal_command_ink)),
+                    styled.setSpan(new ForegroundColorSpan(ThemePrefs.color(screen, R.color.terminal_command_ink)),
                             mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     styled.setSpan(new StyleSpan(Typeface.BOLD), mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                    styled.setSpan(new CommandBand(screen.getColor(R.color.terminal_command_surface)),
+                    styled.setSpan(new CommandBand(ThemePrefs.color(screen, R.color.terminal_command_surface)),
                             mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     if (mark.kind == TerminalBuffer.Kind.PHONE_LABEL)
                         styled.setSpan(new RelativeSizeSpan(.86f), mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 } else if (mark.kind == TerminalBuffer.Kind.TV_LABEL) {
-                    styled.setSpan(new ForegroundColorSpan(screen.getColor(R.color.terminal_output_label)),
+                    styled.setSpan(new ForegroundColorSpan(ThemePrefs.color(screen, R.color.terminal_output_label)),
                             mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     styled.setSpan(new StyleSpan(Typeface.BOLD), mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     styled.setSpan(new RelativeSizeSpan(.86f), mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 } else {
-                    styled.setSpan(new ForegroundColorSpan(screen.getColor(R.color.muted)),
+                    styled.setSpan(new ForegroundColorSpan(ThemePrefs.color(screen, R.color.muted)),
                             mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     styled.setSpan(new RelativeSizeSpan(.88f), mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }

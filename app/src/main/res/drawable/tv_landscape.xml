@@ -3,7 +3,7 @@
     android:width="200dp" android:height="104dp"
     android:viewportWidth="300" android:viewportHeight="156">
     <!-- The TV, plant and remote are drawn at a common scale. -->
-    <path android:fillColor="@color/soft" android:pathData="M13,107C0,56 56,57 85,32C130,-8 173,12 202,33C225,51 274,43 284,87C293,128 247,138 164,138C93,138 23,143 13,107Z" />
+    <path android:fillColor="?attr/relay_soft" android:pathData="M13,107C0,56 56,57 85,32C130,-8 173,12 202,33C225,51 274,43 284,87C293,128 247,138 164,138C93,138 23,143 13,107Z" />
     <path android:fillColor="#24685AC3" android:pathData="M25,136a124,5 0,1 0,248 0a124,5 0,1 0,-248 0" />
     <path android:fillColor="#9784FF" android:pathData="M22,42Q24,51 32,52Q24,53 22,62Q21,53 12,52Q21,51 22,42 M268,66Q269,73 276,74Q269,75 268,82Q267,75 260,74Q267,73 268,66 M70,12Q71,17 76,18Q71,19 70,24Q69,19 64,18Q69,17 70,12" />
     <path android:fillColor="#FFB781" android:pathData="M41,29a3,3 0,1 0,6 0a3,3 0,1 0,-6 0 M278,52a2.5,2.5 0,1 0,5 0a2.5,2.5 0,1 0,-5 0" />
