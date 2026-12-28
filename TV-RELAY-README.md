@@ -1,4 +1,4 @@
-# Send App to TV 1.8.3 — Direct terminal clear output
+# Send App to TV 1.8.4 — Clearly labelled terminal transcript
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,7 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied Send-App-to-TV.apk.
 This app has package ID `com.aditya.sendapptotv` and can be installed beside DropTV.
-Version 1.8.3 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
+Version 1.8.4 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
@@ -86,6 +86,12 @@ Connect to an authorized TV and open Terminal.
   or guarantee termination of a detached process.
 - One-shot commands retain a two-minute inactivity timeout; an interactive shell
   may remain idle at the prompt until the user ends it or the connection is lost.
+
+## Clearly labelled terminal transcript (1.8.4)
+- Phone commands and accepted live-shell input are recorded as explicit source-labelled blocks and highlighted with a teal background and bold monospace text.
+- TV output has its own blue label and normal monospace text. Stream chunks are grouped; echoed commands from the TV remain TV output rather than being mistaken for local input.
+- Exit status and target information have muted styling; the empty state demonstrates the difference using sample output.
+- Copy and export retain the source labels. Command history, clear output, active shell and terminal search are preserved.
 
 ## Direct terminal clear output (1.8.3)
 - The terminal toolbar has a dedicated trash button (Clear output), separate from the overflow menu.

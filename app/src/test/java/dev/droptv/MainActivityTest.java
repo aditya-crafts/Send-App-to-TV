@@ -143,6 +143,11 @@ public class MainActivityTest {
         service.get().listener.run();
         idle();
         assertTrue(text(R.id.terminal_output).contains("Xstream IPTV"));
+        assertTrue(text(R.id.terminal_output).contains("PHONE COMMAND\n$ getprop ro.product.model\nTV OUTPUT"));
+        CharSequence displayed = ((TextView) screen.findViewById(R.id.terminal_output)).getText();
+        assertTrue(displayed instanceof android.text.Spanned);
+        assertTrue(((android.text.Spanned) displayed).getSpans(0, displayed.length(),
+                android.text.style.LineBackgroundSpan.class).length >= 2);
         assertFalse(TransferService.LOG.snapshot().contains("Xstream IPTV"));
         screen.findViewById(R.id.terminal_copy).performClick();
         assertEquals(TransferService.TERMINAL_OUTPUT.snapshot(), screen.getSystemService(ClipboardManager.class)

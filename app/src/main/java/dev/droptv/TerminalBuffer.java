@@ -10,7 +10,7 @@ final class TerminalBuffer {
     static final int HISTORY_LIMIT = 100;
     private final StringBuilder text = new StringBuilder();
     private final List<String> history = new ArrayList<>();
-    enum Kind { TARGET, COMMAND, STATUS }
+    enum Kind { TARGET, PHONE_LABEL, COMMAND, TV_LABEL, STATUS }
     static final class Mark {
         final int start, end;
         final Kind kind;
@@ -29,7 +29,7 @@ final class TerminalBuffer {
     private final List<StoredMark> marks = new ArrayList<>();
     private long removed;
     private int version;
-    private boolean truncated;
+    private boolean truncated, receivingOutput;
 
     static String normalize(String input) {
         if (input != null && input.indexOf('\0') >= 0)
@@ -47,11 +47,42 @@ final class TerminalBuffer {
 
     synchronized void start(String target, String command) {
         remember(command);
-        if (text.length() != 0 && text.charAt(text.length() - 1) != '\n') append("\n");
-        if (text.length() != 0) append("\n");
+        separateBlock();
         marked(target, Kind.TARGET);
-        marked(" $ " + command, Kind.COMMAND);
-        append("\n");
+        appendRaw("\n");
+        phoneInput("PHONE COMMAND", command);
+    }
+
+    /** A line accepted into the interactive shell input queue. */
+    synchronized void recordInput(String command) {
+        remember(command);
+        separateBlock();
+        phoneInput("PHONE INPUT", command);
+    }
+
+    synchronized void recordControl(String control) {
+        separateBlock();
+        phoneInput("PHONE INPUT", control);
+    }
+
+    private void phoneInput(String label, String command) {
+        receivingOutput = false;
+        marked(label, Kind.PHONE_LABEL);
+        appendRaw("\n");
+        // A literal newline in a command stays within the local input block.
+        marked("$ " + command, Kind.COMMAND);
+        appendRaw("\n");
+    }
+
+    private void ensureLineBreak() {
+        if (text.length() != 0 && text.charAt(text.length() - 1) != '\n') appendRaw("\n");
+    }
+
+    private void separateBlock() {
+        if (text.length() != 0) {
+            ensureLineBreak();
+            if (text.length() < 2 || text.charAt(text.length() - 2) != '\n') appendRaw("\n");
+        }
     }
 
     synchronized void remember(String command) {
@@ -62,13 +93,25 @@ final class TerminalBuffer {
     }
 
     synchronized void startSession(String target) {
-        if (text.length() != 0 && text.charAt(text.length() - 1) != '\n') append("\n");
-        if (text.length() != 0) append("\n");
+        separateBlock();
+        receivingOutput = false;
         marked(target + " • Interactive shell", Kind.TARGET);
-        append("\n");
+        appendRaw("\n");
     }
 
+    /** A real TV response. Keep streaming chunks together under one source label. */
     synchronized void append(String output) {
+        if (output.isEmpty()) return;
+        if (!receivingOutput) {
+            ensureLineBreak();
+            marked("TV OUTPUT", Kind.TV_LABEL);
+            appendRaw("\n");
+            receivingOutput = true;
+        }
+        appendRaw(output);
+    }
+
+    private void appendRaw(String output) {
         if (output.isEmpty()) return;
         text.append(output);
         if (text.length() > LIMIT) {
@@ -83,15 +126,17 @@ final class TerminalBuffer {
     }
 
     synchronized void finish(String status) {
-        if (text.length() != 0 && text.charAt(text.length() - 1) != '\n') append("\n");
+        receivingOutput = false;
+        ensureLineBreak();
         marked("[" + status + "]", Kind.STATUS);
-        append("\n");
+        appendRaw("\n");
     }
 
     private void marked(String value, Kind kind) {
         long start = removed + text.length();
-        append(value);
-        if (!value.isEmpty()) marks.add(new StoredMark(start, start + value.length(), kind));
+        appendRaw(value);
+        if (!value.isEmpty() && start + value.length() > removed)
+            marks.add(new StoredMark(start, start + value.length(), kind));
     }
 
     // Return text and its annotations atomically while the service is streaming.
@@ -120,6 +165,7 @@ final class TerminalBuffer {
         marks.clear();
         removed = 0;
         truncated = false;
+        receivingOutput = false;
         version++;
     }
 

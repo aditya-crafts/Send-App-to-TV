@@ -28,4 +28,7 @@
     <color name="glass_nav">#D5F5FBFA</color>
     <color name="glass_nav_edge">#D5FFFFFF</color>
     <bool name="light_bars">true</bool>
+    <color name="terminal_command_ink">#005447</color>
+    <color name="terminal_command_surface">#D7EDE7</color>
+    <color name="terminal_output_label">#315B83</color>
 </resources>

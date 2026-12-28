@@ -91,15 +91,23 @@ public final class TransferService extends Service {
         if (!shellReady()) throw new IllegalArgumentException("Wait for the interactive shell to open.");
         if (text.indexOf('\0') >= 0 || text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 3500)
             throw new IllegalArgumentException("Input is invalid or too long.");
-        if (!active.shellInput.offer(text + "\n"))
-            throw new IllegalArgumentException("Shell input queue is full. Try again.");
-        TERMINAL_OUTPUT.remember(text);
+        // Serialize the accepted local input annotation with incoming TV output.
+        // The bounded queue offer is non-blocking; the socket writer remains off the UI thread.
+        synchronized (TERMINAL_OUTPUT) {
+            if (!active.shellInput.offer(text + "\n"))
+                throw new IllegalArgumentException("Shell input queue is full. Try again.");
+            TERMINAL_OUTPUT.recordInput(text);
+        }
         changed();
     }
 
     void shellControl(char control) {
-        if (!shellReady() || !active.shellInput.offer(String.valueOf(control)))
-            throw new IllegalArgumentException("Shell input is not ready. Try again.");
+        synchronized (TERMINAL_OUTPUT) {
+            if (!shellReady() || !active.shellInput.offer(String.valueOf(control)))
+                throw new IllegalArgumentException("Shell input is not ready. Try again.");
+            TERMINAL_OUTPUT.recordControl(control == 3 ? "Ctrl+C" : control == 4 ? "Ctrl+D" : "Control input");
+        }
+        changed();
     }
     boolean connected() { return !model.isEmpty(); }
 

@@ -8,6 +8,10 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.graphics.Typeface;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.text.style.LineBackgroundSpan;
+import android.text.style.RelativeSizeSpan;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
 import android.view.LayoutInflater;
@@ -344,11 +348,24 @@ final class TerminalPanel {
             boolean follow = needle.isEmpty() && !scroll.canScrollVertically(1);
             SpannableString styled = new SpannableString(content);
             for (TerminalBuffer.Mark mark : transcript.marks) {
-                int color = screen.getColor(mark.kind == TerminalBuffer.Kind.COMMAND
-                        ? R.color.accent : R.color.muted);
-                styled.setSpan(new ForegroundColorSpan(color), mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                if (mark.kind == TerminalBuffer.Kind.COMMAND)
+                if (mark.kind == TerminalBuffer.Kind.PHONE_LABEL || mark.kind == TerminalBuffer.Kind.COMMAND) {
+                    styled.setSpan(new ForegroundColorSpan(screen.getColor(R.color.terminal_command_ink)),
+                            mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     styled.setSpan(new StyleSpan(Typeface.BOLD), mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    styled.setSpan(new CommandBand(screen.getColor(R.color.terminal_command_surface)),
+                            mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    if (mark.kind == TerminalBuffer.Kind.PHONE_LABEL)
+                        styled.setSpan(new RelativeSizeSpan(.86f), mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                } else if (mark.kind == TerminalBuffer.Kind.TV_LABEL) {
+                    styled.setSpan(new ForegroundColorSpan(screen.getColor(R.color.terminal_output_label)),
+                            mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    styled.setSpan(new StyleSpan(Typeface.BOLD), mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    styled.setSpan(new RelativeSizeSpan(.86f), mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                } else {
+                    styled.setSpan(new ForegroundColorSpan(screen.getColor(R.color.muted)),
+                            mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    styled.setSpan(new RelativeSizeSpan(.88f), mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
             }
             matches.clear();
             if (!needle.isEmpty()) {
@@ -366,6 +383,22 @@ final class TerminalPanel {
             if (follow) scroll.post(() -> scroll.scrollTo(0, output.getBottom()));
         }
         updateActions();
+    }
+
+    private static final class CommandBand implements LineBackgroundSpan {
+        private final int color;
+        CommandBand(int color) { this.color = color; }
+
+        @Override public void drawBackground(Canvas canvas, Paint paint, int left, int right,
+                int top, int baseline, int bottom, CharSequence text, int start, int end, int lineNumber) {
+            int oldColor = paint.getColor();
+            Paint.Style oldStyle = paint.getStyle();
+            paint.setColor(color);
+            paint.setStyle(Paint.Style.FILL);
+            canvas.drawRect(left, top, right, bottom, paint);
+            paint.setStyle(oldStyle);
+            paint.setColor(oldColor);
+        }
     }
 
     private void updateActions() {
