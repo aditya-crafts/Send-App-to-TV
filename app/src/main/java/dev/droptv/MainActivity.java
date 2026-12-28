@@ -37,7 +37,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 public final class MainActivity extends ThemedActivity {
-    private static final int SEND = 101, INSTALL = 102, RECEIVE_STORAGE = 103, INITIAL_STORAGE = 105;
+    private static final int SEND = 101, INSTALL = 102, RECEIVE_STORAGE = 103, INITIAL_STORAGE = 105, WIFI_SEND = 106;
     private boolean permissionDialog;
     private ReceivePanel receiver;
     private EditText ip, port;
@@ -141,6 +141,7 @@ public final class MainActivity extends ThemedActivity {
         findViewById(R.id.logs_tab).setOnClickListener(v -> tab(LOGS_TAB, true));
         connect.setOnClickListener(v -> connectionAction());
         send.setOnClickListener(v -> choose(SEND));
+        findViewById(R.id.wifi_send).setOnClickListener(v -> pickFiles(WIFI_SEND));
         install.setOnClickListener(v -> choose(INSTALL));
         findViewById(R.id.receive).setOnClickListener(v -> receiveFiles());
 
@@ -509,6 +510,16 @@ public final class MainActivity extends ThemedActivity {
         }
         if (request == TerminalPanel.EXPORT) {
             if (uri != null) terminalPanel.export(uri);
+            return;
+        }
+        if (request == WIFI_SEND) {
+            ClipData chosen = data.getClipData();
+            if (chosen == null && uri != null) chosen = ClipData.newRawUri("Wi-Fi files",uri);
+            if(chosen != null && chosen.getItemCount()>0) {
+                Intent sender = new Intent(this, WifiSendActivity.class);
+                sender.setClipData(chosen);
+                startActivity(sender);
+            }
             return;
         }
         if (request != SEND && request != INSTALL) return;

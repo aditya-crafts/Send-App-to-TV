@@ -1,4 +1,4 @@
-# Send App to TV 2.0.0 — Thumbnails, unified install browser and appearance
+# Send App to TV 2.1.0 — Wi-Fi file sending and ADB
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,7 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied Send-App-to-TV.apk.
 This app has package ID `com.aditya.sendapptotv` and can be installed beside DropTV.
-Version 2.0.0 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
+Version 2.1.0 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
@@ -14,13 +14,33 @@ The test key is retained separately in the private workspace; it is not included
 3. Open Send App to TV. Discovery starts automatically on the Home screen.
 4. Tap a discovered ADB device; approve the connection on the TV if prompted.
 5. Open Install apps, select APK/APKM/XAPK files or installed phone apps, review, and send.
-   Use Send files for ordinary documents/media. You can select multiple items.
+   Use Send via ADB for ordinary documents/media. You can select multiple items.
 6. Disable network debugging when you finish.
 
 Manual connection and reconnect to the last successful device are available.
 Friendly names are matched to verified ADB endpoints by exact IPv4 address, never discovery order.
 Raw adb- serial identifiers are hidden; devices without usable name metadata show "ADB device"
 with the IP until the named device has been connected and approved.
+
+## Direct Wi-Fi file sending (2.1.0)
+- Home → Send via Wi-Fi opens the built-in file browser without requiring ADB.
+  Select files, review, choose the receiver by its advertised name/IP, then Send.
+- Open Send Files to TV → Receive on the TV first. Both devices must be on the
+  same trusted local network. Discovery uses the existing receiver's DNS-SD
+  service type; if discovery fails, enter the TV IPv4 address and receiver port
+  (default 40818). Manual and discovered destinations must be on the local subnet.
+- Multi-file data is streamed in 64 KiB chunks. Progress, cancel, timeouts and
+  final receiver acknowledgement are supported. Keep the sending screen open:
+  leaving it cancels an active send. No automatic retries. After an interrupted
+  transfer, check the TV for partial/completed files before retrying.
+- Wi-Fi sending transfers files only; the receiving app chooses the save location.
+  APKs sent this way are not automatically installed. Use Install apps via ADB
+  for APK/APKM/XAPK installation, Send via ADB for ordinary ADB transfers, and
+  Receive files for existing incoming Wi-Fi transfers.
+- This local protocol does not encrypt or authenticate the receiver; confirm the
+  destination and use only a trusted network. Compatibility verified against
+  this project's receiving protocol in a TCP loopback test (100 JVM tests passed), not on physical
+  hardware or the third-party TV app. Relay UI tests require Android/Robolectric.
 
 ## Thumbnails, unified install browser and appearance (2.0.0)
 - Install apps opens the full-screen browser directly. Package files and Installed

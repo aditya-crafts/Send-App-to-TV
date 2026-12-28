@@ -1,0 +1,62 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wifi_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/glass_canvas">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="56dp" android:gravity="center_vertical" android:paddingHorizontal="4dp">
+        <ImageButton android:id="@+id/wifi_back" android:layout_width="48dp" android:layout_height="48dp"
+            android:src="@drawable/ic_back" android:tint="?attr/relay_ink" android:background="@drawable/text_action"
+            android:contentDescription="Back"/>
+        <TextView style="@style/Title" android:layout_width="0dp" android:layout_weight="1"
+            android:textSize="20sp" android:text="Send via Wi-Fi"/>
+    </LinearLayout>
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingTop="8dp" android:paddingBottom="16dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:background="@drawable/card" android:orientation="vertical" android:padding="14dp">
+                <TextView android:id="@+id/wifi_file_count" style="@style/Title" android:textSize="17sp"
+                    android:text="Reading selected files…"/>
+                <TextView android:id="@+id/wifi_filenames" style="@style/Body" android:layout_marginTop="6dp"/>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/wifi_choose_panel" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="14dp" android:orientation="vertical">
+                <TextView style="@style/Title" android:textSize="18sp" android:text="Choose a receiver"/>
+                <TextView style="@style/Body" android:layout_marginTop="6dp"
+                    android:text="On the TV, open Send Files to TV and select Receive. Both devices must be on the same trusted Wi-Fi"/>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:layout_marginTop="8dp">
+                    <TextView android:id="@+id/wifi_scan_status" style="@style/Body" android:layout_width="0dp"
+                        android:layout_weight="1" android:accessibilityLiveRegion="polite" android:text="Looking for receivers…"/>
+                    <Button android:id="@+id/wifi_scan" style="@style/Action" android:layout_width="wrap_content"
+                        android:layout_marginStart="8dp" android:text="Scan again"/>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/wifi_peers" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:layout_marginTop="8dp" android:background="@drawable/card"
+                    android:paddingHorizontal="8dp" android:visibility="gone"/>
+                <Button android:id="@+id/wifi_manual" style="@style/TextAction" android:layout_width="match_parent"
+                    android:layout_marginTop="4dp" android:text="Enter TV IP address"/>
+                <TextView android:id="@+id/wifi_chosen" style="@style/Body" android:layout_width="match_parent"
+                    android:layout_marginTop="6dp" android:text="No receiver selected"/>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/wifi_progress_card" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:background="@drawable/card" android:padding="14dp"
+                android:layout_marginTop="14dp" android:visibility="gone">
+                <TextView android:id="@+id/wifi_transfer_status" style="@style/Title" android:textSize="18sp"
+                    android:text="Connecting…" android:accessibilityLiveRegion="polite"/>
+                <TextView android:id="@+id/wifi_transfer_detail" style="@style/Body" android:layout_marginTop="6dp"/>
+                <ProgressBar android:id="@+id/wifi_progress" style="?android:progressBarStyleHorizontal"
+                    android:layout_width="match_parent" android:layout_height="12dp" android:max="100"
+                    android:layout_marginTop="12dp"/>
+                <TextView android:id="@+id/wifi_progress_hint" style="@style/Body" android:textSize="12sp"
+                    android:layout_marginTop="8dp" android:text="Keep this screen open until the receiver confirms the transfer."/>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:background="@drawable/nav_bar" android:padding="12dp">
+        <Button android:id="@+id/wifi_action" style="@style/Action" android:layout_width="match_parent"
+            android:background="@drawable/primary" android:textColor="@color/button_primary_text"
+            android:text="Send files" android:enabled="false"/>
+    </LinearLayout>
+</LinearLayout>

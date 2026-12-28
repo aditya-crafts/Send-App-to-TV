@@ -294,6 +294,14 @@ public class MainActivityTest {
         assertTrue(screen.findViewById(R.id.send).isEnabled());
     }
 
+    @Test public void wifiSendOpensFileBrowserWithoutAdb() {
+        assertTrue(screen.findViewById(R.id.wifi_send).isEnabled());
+        screen.findViewById(R.id.wifi_send).performClick();
+        Intent browser = shadowOf(screen).getNextStartedActivityForResult().intent;
+        assertEquals(FileBrowserActivity.class.getName(), browser.getComponent().getClassName());
+        assertFalse(browser.getBooleanExtra(FileBrowserActivity.PACKAGES_ONLY, true));
+    }
+
     @Test public void connectedActionsOpenTheRightPickers() throws Exception {
         TransferService relay = service.get();
         relay.address = "192.168.1.56:5555";

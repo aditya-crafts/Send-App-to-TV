@@ -200,8 +200,19 @@
                 <ImageView style="@style/TransferIcon" android:src="@drawable/ic_folder" android:contentDescription="@null" />
                 <LinearLayout android:layout_width="0dp" android:layout_weight="1"
                     android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="16dp">
-                    <TextView style="@style/Title" android:textSize="16sp" android:text="@string/send" />
-                    <TextView style="@style/Body" android:textSize="13sp" android:layout_marginTop="3dp" android:text="@string/to_folder" />
+                    <TextView style="@style/Title" android:textSize="16sp" android:text="Send via ADB" />
+                    <TextView style="@style/Body" android:textSize="13sp" android:layout_marginTop="3dp" android:text="To TV Downloads · ADB connection" />
+                </LinearLayout>
+                <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="8dp"
+                    android:src="@drawable/ic_chevron_right" android:tint="?attr/relay_hint" android:contentDescription="@null" />
+            </LinearLayout>
+            <View style="@style/RowDivider" />
+            <LinearLayout android:id="@+id/wifi_send" style="@style/TransferRow">
+                <ImageView style="@style/TransferIcon" android:src="@drawable/ic_wifi_send" android:contentDescription="@null" />
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+                    android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="16dp">
+                    <TextView style="@style/Title" android:textSize="16sp" android:text="Send via Wi-Fi" />
+                    <TextView style="@style/Body" android:textSize="13sp" android:layout_marginTop="3dp" android:text="To a file receiver · no ADB" />
                 </LinearLayout>
                 <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="8dp"
                     android:src="@drawable/ic_chevron_right" android:tint="?attr/relay_hint" android:contentDescription="@null" />

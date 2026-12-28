@@ -77,7 +77,7 @@ final class ReceivePanel implements AutoCloseable {
         new Thread(this::listen, "wifi-file-receiver").start();
     }
 
-    private static String deviceName(Context c) {
+    static String deviceName(Context c) {
         String n = Settings.Global.getString(c.getContentResolver(), "device_name");
         if (n == null || n.trim().isEmpty()) n = Build.MODEL;
         if (n == null || n.trim().isEmpty()) n = "Android";

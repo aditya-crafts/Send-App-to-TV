@@ -16,6 +16,7 @@ s=pathlib.Path('app/src/main/AndroidManifest.xml').read_text()
 s=s.replace('<manifest xmlns:', '<manifest package="com.aditya.sendapptotv" xmlns:', 1)
 s=s.replace('android:name=".MainActivity"', 'android:name="dev.droptv.MainActivity"')
 s=s.replace('android:name=".TransferService"', 'android:name="dev.droptv.TransferService"')
+s=s.replace('android:name=".WifiSendActivity"', 'android:name="dev.droptv.WifiSendActivity"')
 s=s.replace('android:name=".AppearanceActivity"', 'android:name="dev.droptv.AppearanceActivity"')
 s=s.replace('android:name=".FileBrowserActivity"', 'android:name="dev.droptv.FileBrowserActivity"')
 s=s.replace('android:name=".LocalFilesProvider"', 'android:name="dev.droptv.LocalFilesProvider"')
@@ -24,7 +25,7 @@ PY
 "$tools/aapt2" compile --dir app/src/main/res -o "$out/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest "$out/AndroidManifest.xml" \
     --java "$out/gen" --custom-package dev.droptv --min-sdk-version 26 --target-sdk-version 35 \
-    --version-code 23 --version-name 2.0.0 -o "$out/unsigned.apk" "$out/resources.zip"
+    --version-code 24 --version-name 2.1.0 -o "$out/unsigned.apk" "$out/resources.zip"
 find app/src/main/java "$out/gen" -name '*.java' > "$out/sources.txt"
 if [[ -n "${ECJ_JAR:-}" ]]; then
     java -jar "$ECJ_JAR" -8 -encoding UTF-8 -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -d "$out/classes" @"$out/sources.txt"
