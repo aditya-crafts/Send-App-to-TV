@@ -302,12 +302,13 @@ public class MainActivityTest {
         assertEquals(View.GONE, screen.findViewById(R.id.fields).getVisibility());
         screen.findViewById(R.id.send).performClick();
         Intent files = shadowOf(screen).getNextStartedActivityForResult().intent;
-        assertEquals(Intent.ACTION_OPEN_DOCUMENT, files.getAction());
-        assertTrue(files.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false));
+        assertEquals(FileBrowserActivity.class.getName(), files.getComponent().getClassName());
+        assertFalse(files.getBooleanExtra(FileBrowserActivity.PACKAGES_ONLY, true));
         screen.findViewById(R.id.install).performClick();
         chooseSource(1);
         Intent app = shadowOf(screen).getNextStartedActivityForResult().intent;
-        assertTrue(app.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false));
+        assertEquals(FileBrowserActivity.class.getName(), app.getComponent().getClassName());
+        assertTrue(app.getBooleanExtra(FileBrowserActivity.PACKAGES_ONLY, false));
         screen.findViewById(R.id.connect).performClick();
         assertFalse(relay.connected());
     }

@@ -19,7 +19,7 @@ final class Documents {
 
     Documents(ContentResolver resolver, Uri uri) throws IOException {
         if (uri == null || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
-            throw new IOException("Choose a file from the Android file picker.");
+            throw new IOException("Choose a file from the file browser.");
         }
         this.resolver = resolver;
         this.uri = uri;
@@ -32,6 +32,8 @@ final class Documents {
                 int s = cursor.getColumnIndex(OpenableColumns.SIZE);
                 if (n >= 0) display = cursor.getString(n);
                 if (s >= 0 && !cursor.isNull(s)) length = cursor.getLong(s);
+            } else if ("com.aditya.sendapptotv.localfiles".equals(uri.getAuthority())) {
+                throw new IOException("The selected file is no longer available. Choose it again.");
             }
         }
         name = display == null || display.trim().isEmpty() ? "file" : display;

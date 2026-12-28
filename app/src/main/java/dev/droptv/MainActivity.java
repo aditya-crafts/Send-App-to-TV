@@ -458,9 +458,8 @@ public final class MainActivity extends Activity {
     }
 
     private void pickFiles(int request) {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        Intent intent = new Intent(this, FileBrowserActivity.class)
+                .putExtra(FileBrowserActivity.PACKAGES_ONLY, request == INSTALL);
         startActivityForResult(intent, request);
     }
 
@@ -507,7 +506,7 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed() || !loading.isShowing()) return;
                     loading.dismiss();
-                    message("Couldn’t read the selection. Try the file picker.", true);
+                    message("Couldn’t read the selection. Open the file browser again.", true);
                 });
             }
         }, "droptv-picker").start();

@@ -1,4 +1,4 @@
-# Send App to TV 1.8.5 — Automatic incoming transfers
+# Send App to TV 1.9.0 — Built-in file browser
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,7 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied Send-App-to-TV.apk.
 This app has package ID `com.aditya.sendapptotv` and can be installed beside DropTV.
-Version 1.8.5 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
+Version 1.9.0 keeps the application ID `com.aditya.sendapptotv` and signing key of v1.7.2 and can be installed as an update. The package was changed from `dev.aditya.tvrelay` in v1.7.2; installing this over versions older than v1.7.2 creates a separate app.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
@@ -21,6 +21,22 @@ Manual connection and reconnect to the last successful device are available.
 Friendly names are matched to verified ADB endpoints by exact IPv4 address, never discovery order.
 Raw adb- serial identifiers are hidden; devices without usable name metadata show "ADB device"
 with the IP until the named device has been connected and approved.
+
+## Built-in file browser (1.9.0)
+- Send files and Install apps → package files open the app's own native, full-screen
+  file browser instead of Android's external file picker. Includes Downloads, received
+  files, Documents, internal storage and detected mounted removable volumes.
+- Browse folders, go up/back, search the current folder, refresh, sort by name,
+  newest or largest, and select up to 100 files across folders. The install view
+  shows folders and APK/APKM/XAPK packages only. Review remains before any transfer.
+- Android 11+ needs user-granted All files access for broad shared-storage browsing;
+  Android 8–10 uses storage permission where supported. Without broad access on
+  Android 10+, the app attempts to show its own completed received downloads.
+- Browser is read-only. It excludes hidden files and Android/data and Android/obb;
+  private app directories and cloud-provider documents are not browsed. A private,
+  non-exported read-only content provider validates canonical paths before streaming.
+- Terminal/log export still uses Android's save-location chooser. Receiving and
+  existing connection/transfer behavior are unchanged.
 
 ## Automatic incoming transfers (1.8.5)
 - On the phone, open Home → Receive files. On the TV in Send Files to TV,
@@ -179,7 +195,7 @@ The release APK here used Android SDK tools and ECJ 3.39.0 because the normal Gr
 could not resolve in the build environment.
 
 ## Verification
-The APK was compiled, aligned and signature-verified. 82 JVM tests passed, including receiving file protocol, terminal transcript, recovery, silent ADB authentication, heartbeat, XAPK/OBB, streamed shell-v2 frames and exit codes, legacy fallback, interactive input/interrupts, cancellation, UTF-8, and bounded history.
+The APK was compiled, aligned and signature-verified. 88 JVM tests passed, including safe local browsing, package filtering, file sorting, receiving file protocol, terminal transcript, recovery, silent ADB authentication, heartbeat, XAPK/OBB, streamed shell-v2 frames and exit codes, legacy fallback, interactive input/interrupts, cancellation, UTF-8, and bounded history.
 The binary manifest parser also read the actual signed app APK successfully.
 Robolectric UI tests and a physical Android TV test were not run. Actual compatibility
 with your model and network must be verified on your own devices.

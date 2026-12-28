@@ -65,7 +65,7 @@ final class Selection {
                 .setTitle(title).setNegativeButton(R.string.cancel, null);
         if (labels.length == 0) {
             return builder.setMessage(phone ? "No launcher apps found on this phone."
-                    : "Select files from the Android file picker.").show();
+                    : "Select files from the file browser.").show();
         }
         if (phone) {
             android.widget.TextView header = new android.widget.TextView(activity);
