@@ -52,7 +52,7 @@
             android:orientation="vertical" android:paddingHorizontal="14dp">
             <TextView style="@style/Title" android:textSize="18sp" android:text="ADB shell"/>
             <TextView style="@style/Body" android:gravity="center" android:layout_marginTop="6dp"
-                android:text="Run a command or open an interactive shell."/>
+                android:text="Type a TV shell command directly. No adb shell prefix needed."/>
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:fontFamily="monospace" android:textSize="12sp"
                 android:layout_marginTop="8dp" android:textColor="@color/accent"

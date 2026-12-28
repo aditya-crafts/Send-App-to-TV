@@ -176,6 +176,26 @@ public class MainActivityTest {
         assertTrue(request.getBooleanExtra("interactive", false));
     }
 
+    @Test public void commandPickerSeparatesLabelsAndInsertsOnlyTheCommand() throws Exception {
+        service.get().model = "TV";
+        service.get().address = "192.168.1.56:5555";
+        service.get().listener.run();
+        screen.findViewById(R.id.terminal_tab).performClick();
+        idle();
+        screen.findViewById(R.id.terminal_shortcuts).performClick();
+        idle();
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull(dialog);
+        View row = dialog.getListView().getAdapter().getView(0, null, dialog.getListView());
+        assertEquals("TV model", ((TextView)row.findViewById(R.id.command_heading)).getText().toString());
+        assertEquals("$", ((TextView)row.findViewById(R.id.command_prompt)).getText().toString());
+        assertEquals("getprop ro.product.model", ((TextView)row.findViewById(R.id.command_code)).getText().toString());
+        shadowOf(screen).clearStartedServices();
+        dialog.getListView().performItemClick(row, 0, 0);
+        assertEquals("getprop ro.product.model", ((EditText)screen.findViewById(R.id.terminal_command)).getText().toString());
+        assertNull(shadowOf(screen).getNextStartedService());
+    }
+
     @Test public void foregroundWorkerReportsFailureAndRestoresControls() throws Exception {
         TransferService relay = service.get();
         Intent request = new Intent(screen, TransferService.class).setAction(TransferService.CONNECT)

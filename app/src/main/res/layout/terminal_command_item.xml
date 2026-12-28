@@ -1,0 +1,51 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp"
+    android:descendantFocusability="blocksDescendants">
+    <TextView
+        android:id="@+id/command_heading"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:textColor="@color/ink"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="6dp" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/command_preview"
+        android:orientation="horizontal"
+        android:gravity="top"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="10dp">
+        <TextView
+            android:id="@+id/command_prompt"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="9dp"
+            android:fontFamily="monospace"
+            android:text="$"
+            android:textStyle="bold"
+            android:textColor="@color/teal"
+            android:textSize="14sp"
+            android:importantForAccessibility="no" />
+        <TextView
+            android:id="@+id/command_code"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="monospace"
+            android:textColor="@color/accent"
+            android:textSize="13sp"
+            android:lineSpacingExtra="2dp"
+            android:textDirection="ltr"
+            android:gravity="left"
+            android:breakStrategy="simple"
+            android:hyphenationFrequency="none" />
+    </LinearLayout>
+</LinearLayout>

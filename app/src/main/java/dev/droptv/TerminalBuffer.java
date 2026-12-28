@@ -10,6 +10,24 @@ final class TerminalBuffer {
     static final int HISTORY_LIMIT = 100;
     private final StringBuilder text = new StringBuilder();
     private final List<String> history = new ArrayList<>();
+    enum Kind { TARGET, COMMAND, STATUS }
+    static final class Mark {
+        final int start, end;
+        final Kind kind;
+        Mark(int start, int end, Kind kind) { this.start = start; this.end = end; this.kind = kind; }
+    }
+    private static final class StoredMark {
+        final long start, end;
+        final Kind kind;
+        StoredMark(long start, long end, Kind kind) { this.start = start; this.end = end; this.kind = kind; }
+    }
+    static final class Transcript {
+        final String text;
+        final List<Mark> marks;
+        Transcript(String text, List<Mark> marks) { this.text = text; this.marks = marks; }
+    }
+    private final List<StoredMark> marks = new ArrayList<>();
+    private long removed;
     private int version;
     private boolean truncated;
 
@@ -30,7 +48,10 @@ final class TerminalBuffer {
     synchronized void start(String target, String command) {
         remember(command);
         if (text.length() != 0 && text.charAt(text.length() - 1) != '\n') append("\n");
-        append((text.length() == 0 ? "" : "\n") + target + " $ " + command + "\n");
+        if (text.length() != 0) append("\n");
+        marked(target, Kind.TARGET);
+        marked(" $ " + command, Kind.COMMAND);
+        append("\n");
     }
 
     synchronized void remember(String command) {
@@ -42,7 +63,9 @@ final class TerminalBuffer {
 
     synchronized void startSession(String target) {
         if (text.length() != 0 && text.charAt(text.length() - 1) != '\n') append("\n");
-        append((text.length() == 0 ? "" : "\n") + target + " • Interactive shell\n");
+        if (text.length() != 0) append("\n");
+        marked(target + " • Interactive shell", Kind.TARGET);
+        append("\n");
     }
 
     synchronized void append(String output) {
@@ -52,6 +75,8 @@ final class TerminalBuffer {
             int remove = text.length() - LIMIT;
             if (Character.isLowSurrogate(text.charAt(remove))) remove++;
             text.delete(0, remove);
+            removed += remove;
+            marks.removeIf(mark -> mark.end <= removed);
             truncated = true;
         }
         version++;
@@ -59,7 +84,26 @@ final class TerminalBuffer {
 
     synchronized void finish(String status) {
         if (text.length() != 0 && text.charAt(text.length() - 1) != '\n') append("\n");
-        append("[" + status + "]\n");
+        marked("[" + status + "]", Kind.STATUS);
+        append("\n");
+    }
+
+    private void marked(String value, Kind kind) {
+        long start = removed + text.length();
+        append(value);
+        if (!value.isEmpty()) marks.add(new StoredMark(start, start + value.length(), kind));
+    }
+
+    // Return text and its annotations atomically while the service is streaming.
+    synchronized Transcript transcript() {
+        String prefix = truncated ? "[Earlier output trimmed]\n" : "";
+        List<Mark> visible = new ArrayList<>();
+        for (StoredMark mark : marks) {
+            int start = prefix.length() + (int)Math.max(0, mark.start - removed);
+            int end = prefix.length() + (int)(mark.end - removed);
+            if (start < end) visible.add(new Mark(start, end, mark.kind));
+        }
+        return new Transcript(prefix + text, visible);
     }
 
     synchronized String snapshot() {
@@ -73,14 +117,14 @@ final class TerminalBuffer {
 
     synchronized void clearOutput() {
         text.setLength(0);
+        marks.clear();
+        removed = 0;
         truncated = false;
         version++;
     }
 
     synchronized void clear() {
-        text.setLength(0);
+        clearOutput();
         history.clear();
-        truncated = false;
-        version++;
     }
 }

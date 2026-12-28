@@ -7,6 +7,12 @@ import android.content.ClipboardManager;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.graphics.Typeface;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
+import android.view.LayoutInflater;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
 import android.text.Editable;
 import android.text.SpannableString;
 import android.text.Spanned;
@@ -80,6 +86,8 @@ final class TerminalPanel {
         find = screen.findViewById(R.id.terminal_find);
         searchBar = screen.findViewById(R.id.terminal_search_bar);
         search = screen.findViewById(R.id.terminal_search);
+        output.setTypeface(Typeface.MONOSPACE);
+        input.setTypeface(Typeface.MONOSPACE);
         output.setTextSize(screen.getPreferences(Activity.MODE_PRIVATE).getInt("terminal_font", 12));
 
         run.setOnClickListener(v -> submit());
@@ -103,13 +111,7 @@ final class TerminalPanel {
         history.setOnClickListener(v -> showHistory());
         prev.setOnClickListener(v -> recall(1));
         next.setOnClickListener(v -> recall(-1));
-        shortcuts.setOnClickListener(v -> {
-            String[] items = new String[COMMANDS.length];
-            for (int i = 0; i < items.length; i++) items[i] = LABELS[i] + "\n" + COMMANDS[i];
-            new AlertDialog.Builder(screen).setTitle("Common TV commands")
-                    .setItems(items, (dialog, index) -> fill(COMMANDS[index]))
-                    .setNegativeButton(R.string.cancel, null).show();
-        });
+        shortcuts.setOnClickListener(v -> showCommands());
         copy.setOnClickListener(v -> {
             ClipboardManager clipboard = screen.getSystemService(ClipboardManager.class);
             clipboard.setPrimaryClip(ClipData.newPlainText("TV shell output", buffer.snapshot()));
@@ -141,12 +143,45 @@ final class TerminalPanel {
         });
     }
 
-    private void showHistory() {
-        List<String> commands = buffer.history();
-        if (commands.isEmpty()) return;
-        new AlertDialog.Builder(screen).setTitle("Command history")
-                .setItems(commands.toArray(new String[0]), (dialog, index) -> fill(commands.get(index)))
+    private void showCommands() {
+        new AlertDialog.Builder(screen).setTitle("Common TV commands")
+                .setAdapter(new CommandAdapter(COMMANDS, LABELS),
+                        (dialog, index) -> fill(COMMANDS[index]))
                 .setNegativeButton(R.string.cancel, null).show();
+    }
+
+    private void showHistory() {
+        List<String> entries = buffer.history();
+        if (entries.isEmpty()) return;
+        String[] commands = entries.toArray(new String[0]);
+        new AlertDialog.Builder(screen).setTitle("Command history")
+                .setAdapter(new CommandAdapter(commands, null),
+                        (dialog, index) -> fill(commands[index]))
+                .setNegativeButton(R.string.cancel, null).show();
+    }
+
+    /** Separate accessible labels from monospace commands; the prompt is display-only. */
+    private final class CommandAdapter extends BaseAdapter {
+        private final String[] commands, labels;
+        CommandAdapter(String[] commands, String[] labels) {
+            this.commands = commands;
+            this.labels = labels;
+        }
+        @Override public int getCount() { return commands.length; }
+        @Override public String getItem(int position) { return commands[position]; }
+        @Override public long getItemId(int position) { return position; }
+        @Override public View getView(int position, View recycled, ViewGroup parent) {
+            View row = recycled == null ? LayoutInflater.from(screen)
+                    .inflate(R.layout.terminal_command_item, parent, false) : recycled;
+            TextView heading = row.findViewById(R.id.command_heading);
+            heading.setVisibility(labels == null ? View.GONE : View.VISIBLE);
+            heading.setText(labels == null ? "" : labels[position]);
+            TextView code = row.findViewById(R.id.command_code);
+            code.setTypeface(Typeface.MONOSPACE);
+            code.setText(commands[position]);
+            ((TextView)row.findViewById(R.id.command_prompt)).setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            return row;
+        }
     }
 
     private void fill(String command) {
@@ -220,7 +255,7 @@ final class TerminalPanel {
         setEnabled(interrupt, ready);
         setEnabled(eof, ready);
         String info = cancelling ? "Stopping…" : interactive ? (ready ? "Live shell" : "Opening…")
-                : running ? "Running…" : busy ? "TV busy" : connected ? "Single command" : "Not connected";
+                : running ? "Running…" : busy ? "TV busy" : connected ? "TV shell" : "Not connected";
         if (!info.contentEquals(status.getText())) status.setText(info);
         updateActions();
         if (output.isShown()) scheduleRefresh();
@@ -300,10 +335,18 @@ final class TerminalPanel {
         int version = buffer.version();
         if (version != rendered) {
             rendered = version;
-            String content = buffer.snapshot();
+            TerminalBuffer.Transcript transcript = buffer.transcript();
+            String content = transcript.text;
             String needle = search.getText().toString();
             boolean follow = needle.isEmpty() && !scroll.canScrollVertically(1);
             SpannableString styled = new SpannableString(content);
+            for (TerminalBuffer.Mark mark : transcript.marks) {
+                int color = screen.getColor(mark.kind == TerminalBuffer.Kind.COMMAND
+                        ? R.color.accent : R.color.muted);
+                styled.setSpan(new ForegroundColorSpan(color), mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                if (mark.kind == TerminalBuffer.Kind.COMMAND)
+                    styled.setSpan(new StyleSpan(Typeface.BOLD), mark.start, mark.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
             matches.clear();
             if (!needle.isEmpty()) {
                 for (int i = 0; i + needle.length() <= content.length() && matches.size() < 1000; i++) {

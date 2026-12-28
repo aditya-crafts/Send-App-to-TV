@@ -1,4 +1,4 @@
-# TV Relay 1.5.0 — Advanced ADB terminal
+# TV Relay 1.5.1 — Readable command picker
 
 A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV), based on upstream commit
 `bb3908fdbb077fee6989e6a05cd0c320ef807d94` (v1.1.0 development).
@@ -6,7 +6,7 @@ A personal adaptation of [DropTV by tanishdt](https://github.com/tanishdt/DropTV
 ## Install on your phone
 Requires Android 8 or newer. Install the separately supplied TV-Relay.apk.
 This app has package ID `dev.aditya.tvrelay` and can be installed beside DropTV.
-Version 1.5.0 uses the same signing key and package ID as 1.4.0. Install over 1.4.0 without uninstalling.
+Version 1.5.1 uses the same signing key and package ID as 1.5.0. Install over 1.5.0 without uninstalling.
 The test key is retained separately in the private workspace; it is not included in the source patch.
 
 1. Turn on classic TCP ADB / network debugging on a TV you own or administer.
@@ -21,6 +21,16 @@ Manual connection and reconnect to the last successful device are available.
 Friendly names are matched to verified ADB endpoints by exact IPv4 address, never discovery order.
 Raw adb- serial identifiers are hidden; devices without usable name metadata show "ADB device"
 with the IP until the named device has been connected and approved.
+
+## Command readability (1.5.1)
+- Common TV commands now have bold descriptive headings and independent tinted
+  monospace code boxes with a display-only dollar prompt. History uses the same
+  code boxes without redundant headings. Tap inserts the exact command (no dollar sign).
+- Single-command transcript prompts are highlighted; device and completion lines
+  are muted. Remote output remains normal text. Exported text is unchanged.
+- The empty-terminal hint explains that adb shell is optional for a single command.
+  ADB host operations still use the respective app features; the terminal itself
+  targets the TV shell.
 
 ## Advanced TV shell terminal (1.5.0)
 Connect to an authorized TV and open Terminal.
@@ -127,7 +137,7 @@ The release APK here used Android SDK tools and ECJ 3.39.0 because the normal Gr
 could not resolve in the build environment.
 
 ## Verification
-The APK was compiled, aligned and signature-verified. 67 JVM tests passed, including recovery, silent ADB authentication, heartbeat, XAPK/OBB, streamed shell-v2 frames and exit codes, legacy fallback, interactive input/interrupts, cancellation, UTF-8, and bounded history.
+The APK was compiled, aligned and signature-verified. 69 JVM tests passed, including recovery, silent ADB authentication, heartbeat, XAPK/OBB, streamed shell-v2 frames and exit codes, legacy fallback, interactive input/interrupts, cancellation, UTF-8, and bounded history.
 The binary manifest parser also read the actual signed app APK successfully.
 Robolectric UI tests and a physical Android TV test were not run. Actual compatibility
 with your model and network must be verified on your own devices.

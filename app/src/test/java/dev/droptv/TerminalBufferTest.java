@@ -62,6 +62,43 @@ public class TerminalBufferTest {
         assertEquals("ok\t", t.clean("\u001b\\ok\t\u0000"));
     }
 
+    @Test public void styledTranscriptSeparatesLocalPromptsFromRemoteOutput() {
+        TerminalBuffer b = new TerminalBuffer();
+        b.start("TV", "pm list packages");
+        b.append("remote $ fake command\n");
+        b.finish("Exit code 0");
+        TerminalBuffer.Transcript t = b.transcript();
+        assertEquals(b.snapshot(), t.text);
+        assertEquals(3, t.marks.size());
+        assertEquals(TerminalBuffer.Kind.TARGET, t.marks.get(0).kind);
+        assertEquals("TV", t.text.substring(t.marks.get(0).start, t.marks.get(0).end));
+        assertEquals(TerminalBuffer.Kind.COMMAND, t.marks.get(1).kind);
+        assertEquals(" $ pm list packages", t.text.substring(t.marks.get(1).start, t.marks.get(1).end));
+        assertEquals(TerminalBuffer.Kind.STATUS, t.marks.get(2).kind);
+        assertEquals("[Exit code 0]", t.text.substring(t.marks.get(2).start, t.marks.get(2).end));
+    }
+
+    @Test public void styledTranscriptKeepsValidOffsetsAfterTrimmingAndClearing() {
+        TerminalBuffer b = new TerminalBuffer();
+        b.start("TV", "echo hello");
+        b.append(new String(new char[TerminalBuffer.LIMIT - 5]).replace('\0', 'x'));
+        TerminalBuffer.Transcript t = b.transcript();
+        assertTrue(t.text.startsWith("[Earlier output trimmed]\n"));
+        assertEquals(1, t.marks.size());
+        TerminalBuffer.Mark remaining = t.marks.get(0);
+        assertEquals(TerminalBuffer.Kind.COMMAND, remaining.kind);
+        assertEquals("ello", t.text.substring(remaining.start, remaining.end));
+        b.append("more output");
+        b.finish("done");
+        t = b.transcript();
+        assertEquals(1, t.marks.size());
+        assertEquals("[done]", t.text.substring(t.marks.get(0).start, t.marks.get(0).end));
+        b.clearOutput();
+        assertTrue(b.transcript().marks.isEmpty());
+        assertEquals("", b.transcript().text);
+        assertTrue(b.hasHistory());
+    }
+
     @Test public void transcriptIdentifiesTargetAndDoesNotMergeCommands() {
         TerminalBuffer buffer = new TerminalBuffer();
         buffer.start("Airtel IPTV (192.168.50.161:5555)", "echo one");
