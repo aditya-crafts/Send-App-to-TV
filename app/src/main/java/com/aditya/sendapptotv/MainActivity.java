@@ -225,9 +225,10 @@ public final class MainActivity extends ThemedActivity {
     }
     private void openDeveloperEmail(){
         String email=getString(R.string.developer_email);
-        Intent intent=new Intent(Intent.ACTION_SENDTO,Uri.fromParts("mailto",email,null));
+        Intent intent=new Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:"+email+"?subject="+Uri.encode("Send App to TV")));
+        intent.putExtra(Intent.EXTRA_EMAIL,new String[]{email});
         intent.putExtra(Intent.EXTRA_SUBJECT,"Send App to TV");
-        try{startActivity(intent);}catch(ActivityNotFoundException e){
+        try{startActivity(intent);}catch(ActivityNotFoundException | SecurityException e){
             ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Developer email",email));
             Toast.makeText(this,"No email app available. Address copied.",Toast.LENGTH_LONG).show();
         }

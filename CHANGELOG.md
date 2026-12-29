@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.2-preview
+- Apply the shared appearance theme to the Keyboard screen, including dialogs, system bars, interface scaling and all existing palette choices.
+- Use shared glass cards, buttons and text fields instead of the standalone matte palette. Keep the keyboard protocol and controls unchanged.
+- Open the email composer directly with the support address and subject populated; retain the copy fallback if no email app can open.
+
 ## 3.2.1-preview
 - Group Settings into Appearance, Connection, Support and About Developer in that order.
 - Simplify About Developer to Aditya Raj, GitHub, and Contact developer with the public support address sendapptotv@gmail.com.

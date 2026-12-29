@@ -9,6 +9,7 @@ import android.view.View;
 /** All screens use the same locally stored appearance; no network or service restart. */
 public abstract class ThemedActivity extends Activity {
     private String applied;
+    protected final int themeColor(int resource) { return ThemePrefs.color(this, resource); }
     @Override protected void attachBaseContext(Context base) {
         super.attachBaseContext(ThemePrefs.wrap(base));
     }

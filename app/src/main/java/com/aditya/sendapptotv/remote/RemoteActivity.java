@@ -1,6 +1,8 @@
 package com.aditya.sendapptotv.remote;
 
 import android.app.*;
+import com.aditya.sendapptotv.R;
+import com.aditya.sendapptotv.ThemedActivity;
 import android.os.*;
 import android.content.*;
 import android.graphics.*;
@@ -14,9 +16,8 @@ import java.net.*;
 import java.util.*;
 import java.util.concurrent.*;
 
-public class RemoteActivity extends Activity {
-    static final int BG=RemoteUi.BACKGROUND, SURFACE=RemoteUi.PANEL, ACCENT=RemoteUi.SELECT,
-        TEXT=RemoteUi.INK,MUTED=RemoteUi.MUTED,DANGER=RemoteUi.ERROR;
+public class RemoteActivity extends ThemedActivity {
+    private int ACCENT,TEXT,MUTED,DANGER;
     static final int PADDING=18,HEADER=62;
     final ExecutorService worker=Executors.newSingleThreadExecutor(),writer=Executors.newSingleThreadExecutor();
     final Handler handler=new Handler(Looper.getMainLooper());
@@ -57,10 +58,11 @@ public class RemoteActivity extends Activity {
 
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
-        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+        ACCENT=themeColor(R.color.accent);TEXT=themeColor(R.color.ink);
+        MUTED=themeColor(R.color.muted);DANGER=themeColor(R.color.danger);
         prefs=getSharedPreferences("remote_tv_service_v2",MODE_PRIVATE);nsd=(NsdManager)getSystemService(NSD_SERVICE);
         screen=new FrameLayout(this);
-        screen.setBackgroundColor(BG);
+        screen.setBackgroundResource(R.drawable.glass_canvas);
         root=vertical();root.setFocusableInTouchMode(true);root.setPadding(dp(PADDING),dp(10),dp(PADDING),dp(10));
         FrameLayout.LayoutParams rootParams=new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER);
         int screenWidth=getResources().getConfiguration().screenWidthDp;
@@ -74,18 +76,18 @@ public class RemoteActivity extends Activity {
 
         LinearLayout header=horizontal();header.setGravity(Gravity.CENTER_VERTICAL);
         ImageButton exit=new ImageButton(this);exit.setImageResource(com.aditya.sendapptotv.R.drawable.ic_back);
-        exit.setColorFilter(TEXT);exit.setBackground(keySurface(12,RemoteUi.FLAT));exit.setContentDescription("Back to Send App to TV");
+        exit.setColorFilter(TEXT);exit.setBackgroundResource(R.drawable.text_action);exit.setContentDescription("Back to Send App to TV");
         exit.setOnClickListener(v->finish());header.addView(exit,new LinearLayout.LayoutParams(dp(44),dp(48)));
         LinearLayout device=horizontal();device.setGravity(Gravity.CENTER_VERTICAL);device.setPadding(dp(3),dp(5),dp(7),dp(5));
-        device.setBackground(keySurface(10,RemoteUi.FLAT));device.setClickable(true);device.setFocusable(true);
-        ImageView tv=new ImageView(this);tv.setImageDrawable(new RemoteUi.Icon("tv",ACCENT,dp(24)));tv.setScaleType(ImageView.ScaleType.CENTER);
+        device.setBackgroundResource(R.drawable.secondary);device.setClickable(true);device.setFocusable(true);
+        ImageView tv=new ImageView(this);tv.setImageResource(R.drawable.ic_display);tv.setColorFilter(ACCENT);tv.setPadding(dp(5),dp(9),dp(5),dp(9));tv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         tv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         device.addView(tv,new LinearLayout.LayoutParams(dp(35),dp(43)));
         LinearLayout labels=vertical();labels.setGravity(Gravity.CENTER_VERTICAL);labels.setPadding(dp(5),0,dp(4),0);
         nameLabel=text("Connect TV",16,TEXT,true);nameLabel.setSingleLine(true);nameLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
         statusLabel=text("Wi-Fi pairing",12,MUTED,false);statusLabel.setSingleLine(true);statusLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
         labels.addView(nameLabel);labels.addView(statusLabel);device.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-        ImageView arrow=new ImageView(this);arrow.setImageDrawable(new RemoteUi.Icon("chevron",MUTED,dp(18)));arrow.setScaleType(ImageView.ScaleType.CENTER);arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);device.addView(arrow,new LinearLayout.LayoutParams(dp(22),-1));
+        ImageView arrow=new ImageView(this);arrow.setImageResource(R.drawable.ic_chevron_right);arrow.setColorFilter(MUTED);arrow.setScaleType(ImageView.ScaleType.FIT_CENTER);arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);device.addView(arrow,new LinearLayout.LayoutParams(dp(22),-1));
         device.setOnClickListener(v->{feedback();showConnection();});header.addView(device,new LinearLayout.LayoutParams(0,dp(HEADER),1));
         root.addView(header);gap(root,14);
         hostField=field("TV IP address",false);hostField.setSingleLine(true);hostField.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);hostField.setText(startHost());
@@ -115,7 +117,7 @@ public class RemoteActivity extends Activity {
         reconnect.setMinHeight(dp(48));reconnect.setChecked(prefs.getBoolean(PREF_RECONNECT,false));
         reconnect.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean(PREF_RECONNECT,on).apply());
         wrap.addView(reconnect,new LinearLayout.LayoutParams(-1,-2));
-        gap(wrap,5);Button pairAgain=button("Pair again",false);pairAgain.setBackground(keySurface(10,RemoteUi.FLAT));pairAgain.setTextColor(MUTED);wrap.addView(pairAgain,new LinearLayout.LayoutParams(-1,dp(44)));pairAgain.setOnClickListener(v->{if(!ready&&!connecting)connect(true);else toast("Disconnect first.");});
+        gap(wrap,5);Button pairAgain=button("Pair again",false);pairAgain.setBackgroundResource(R.drawable.text_action);pairAgain.setTextColor(MUTED);wrap.addView(pairAgain,new LinearLayout.LayoutParams(-1,dp(44)));pairAgain.setOnClickListener(v->{if(!ready&&!connecting)connect(true);else toast("Disconnect first.");});
         AlertDialog d=new AlertDialog.Builder(this).setTitle("Your TV").setView(wrap).setNegativeButton("Close",null).create();
         connectionDialog=d;d.setOnDismissListener(v->{connectionDialog=null;maybeOpenIme();});d.show();styleDialog(d);d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);refreshConnection();
     }
@@ -436,8 +438,7 @@ public class RemoteActivity extends Activity {
         String action=live?"Hide":"Send text";
         if(force||!action.contentEquals(keyboardPrimary.getText())||keyboardPrimary.isEnabled()!=textAvailable){
             keyboardPrimary.setText(action);
-            keyboardPrimary.setBackground(keySurface(12,textAvailable&&!live?RemoteUi.ACTION:RemoteUi.KEY));
-            keyboardPrimary.setTextColor(textAvailable&&!live?BG:TEXT);
+            styleButton(keyboardPrimary,textAvailable&&!live);
         }
         keyboardInput.setEnabled(textAvailable);
         keyboardInput.setFocusableInTouchMode(textAvailable);
@@ -451,8 +452,10 @@ public class RemoteActivity extends Activity {
     }
 
     void renderKeyboard(){
-        content.addView(text("Keyboard",22,TEXT,true));gap(content,5);
-        keyboardStatus=text("",13,MUTED,false);content.addView(keyboardStatus);gap(content,10);
+        LinearLayout keyboardCard=vertical();keyboardCard.setBackgroundResource(R.drawable.card);keyboardCard.setPadding(dp(16),dp(16),dp(16),dp(16));
+        content.addView(keyboardCard,new LinearLayout.LayoutParams(-1,-2));
+        keyboardCard.addView(text("Keyboard",22,TEXT,true));gap(keyboardCard,5);
+        keyboardStatus=text("",13,MUTED,false);keyboardCard.addView(keyboardStatus);gap(keyboardCard,10);
         EditText input=field("Type here…",true);keyboardInput=input;
         input.setSaveEnabled(false);
         if(Build.VERSION.SDK_INT>=26)input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
@@ -477,9 +480,9 @@ public class RemoteActivity extends Activity {
                 if(liveEditor.live())enterLive();else if(!keyboardDraft.isEmpty())sendText(keyboardDraft);return true;
             }return false;
         });
-        content.addView(input,new LinearLayout.LayoutParams(-1,dp(132)));gap(content,10);
+        keyboardCard.addView(input,new LinearLayout.LayoutParams(-1,dp(132)));gap(keyboardCard,10);
         LinearLayout actions=horizontal();pasteButton=button("Paste",false);clearButton=button("Clear",false);keyboardPrimary=button("Send text",true);
-        addWeighted(actions,pasteButton,52);addWeighted(actions,clearButton,52);addWeighted(actions,keyboardPrimary,52);content.addView(actions);
+        addWeighted(actions,pasteButton,52);addWeighted(actions,clearButton,52);addWeighted(actions,keyboardPrimary,52);keyboardCard.addView(actions);
         pasteButton.setOnClickListener(v->pasteClipboard(input));clearButton.setOnClickListener(v->{if(!canTypeNow())return;feedback();input.setText("");});
         keyboardPrimary.setOnClickListener(v->{
             if(!canTypeNow())return;
@@ -489,10 +492,10 @@ public class RemoteActivity extends Activity {
             else if((remoteState.features&TvProtocol.IME)==0)toast("This TV does not offer remote keyboard support.");
             else{sendText(value);hideKeyboard();}
         });
-        gap(content,12);
+        gap(keyboardCard,12);
         LinearLayout edit=horizontal();
         backspaceButton=button("Backspace",false);spaceButton=button("Space",false);enterButton=button("Enter",false);
-        addWeighted(edit,backspaceButton,51);addWeighted(edit,spaceButton,51);addWeighted(edit,enterButton,51);content.addView(edit);
+        addWeighted(edit,backspaceButton,51);addWeighted(edit,spaceButton,51);addWeighted(edit,enterButton,51);keyboardCard.addView(edit);
         backspaceButton.setOnClickListener(v->{
             if(!canTypeNow())return;
             if(!liveEditor.live()){key(67);return;}feedback();
@@ -524,19 +527,22 @@ public class RemoteActivity extends Activity {
     }
     void styleDialog(AlertDialog dialog){
         Window w=dialog.getWindow();if(w==null)return;applyHapticPreference(w.getDecorView());
-        w.setBackgroundDrawable(new InsetDrawable(keySurface(17,RemoteUi.DIALOG),dp(4)));w.setDimAmount(.55f);
+        w.setDimAmount(.55f);
         for(int which:new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL}){
             Button b=dialog.getButton(which);if(b!=null){b.setTextColor(which==AlertDialog.BUTTON_POSITIVE?ACCENT:TEXT);b.setAllCaps(false);}
         }
     }
-    Drawable keySurface(int radius,int style){return new RemoteUi.KeySurface(dp(radius),Math.max(1,dp(1)),style);}
+    void styleButton(Button b,boolean active){
+        b.setBackgroundResource(active?R.drawable.primary:R.drawable.secondary);
+        b.setBackgroundTintList(null);b.setTextColor(getColorStateList(active?R.color.button_primary_text:R.color.button_secondary_text));
+    }
     Button button(String name,boolean active){
-        Button b=new Button(this);b.setText(name);b.setTextColor(active?BG:TEXT);b.setTextSize(14);b.setAllCaps(false);b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));b.setMinHeight(0);b.setMinimumHeight(0);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(6),0,dp(6),dp(2));
-        b.setStateListAnimator(null);b.setBackground(keySurface(12,active?RemoteUi.ACTION:RemoteUi.KEY));return b;
+        Button b=new Button(this);b.setText(name);b.setTextSize(14);b.setAllCaps(false);b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));b.setMinHeight(0);b.setMinimumHeight(0);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(6),0,dp(6),dp(2));
+        b.setStateListAnimator(null);styleButton(b,active);return b;
     }
     void addWeighted(LinearLayout row,View b,int height){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(height),1);if(row.getChildCount()>0)p.leftMargin=dp(9);row.addView(b,p);}
-    EditText field(String hint,boolean large){EditText e=new EditText(this);e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setHint(hint);e.setTextSize(large?17:15);e.setPadding(dp(14),dp(12),dp(14),dp(12));e.setBackground(keySurface(12,RemoteUi.FIELD));return e;}
-    TextView text(String value,int size,int color,boolean bold){TextView v=new TextView(this);v.setText(value);v.setTextSize(size);v.setTextColor(color);if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return v;}
+    EditText field(String hint,boolean large){EditText e=new EditText(this);e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setHint(hint);e.setTextSize(large?17:15);e.setPadding(dp(14),dp(12),dp(14),dp(12));e.setBackgroundResource(R.drawable.field);e.setBackgroundTintList(null);return e;}
+    TextView text(String value,int size,int color,boolean bold){TextView v=new TextView(this);v.setText(value);v.setTextSize(size);v.setTextColor(color);if(bold)v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return v;}
     LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     LinearLayout horizontal(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);return l;}
     void gap(LinearLayout parent,int amount){View v=new View(this);parent.addView(v,new LinearLayout.LayoutParams(-1,dp(amount)));}
