@@ -1,0 +1,4 @@
+<resources>
+    <color name="terminal_prompt_text">#91E9CA</color>
+    <color name="terminal_response_text">#F3D2A2</color>
+</resources>

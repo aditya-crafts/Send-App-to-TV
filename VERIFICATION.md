@@ -2,10 +2,10 @@
 
 - Resource compilation/linking with Android SDK 35: passed.
 - Java source compilation against SDK 35: passed (ECJ, Java 8 target).
-- JUnit 4 test execution: 66 passed, 0 failed. These tests cover retained protocol helpers, terminal transcript and rules, device discovery helpers, and adapted XAPK manifest/OBB validation. They do not exercise the rewritten ADB transport or UI on a TV.
+- JUnit 4 test execution: 68 passed, 0 failed. These tests cover retained protocol helpers, terminal transcript and rules, device discovery helpers, and adapted XAPK manifest/OBB validation. They do not exercise the rewritten ADB transport or UI on a TV.
 - DEX conversion and APK alignment: passed.
 - APK v2/v3 signature verification: passed.
-- APK ID: com.aditya.sendapptotv; version code 29; version name 3.0.3-preview.
+- APK ID: com.aditya.sendapptotv; version code 30; version name 3.0.4-preview.
 - Certificate SHA-256 matches the earlier local release signer: 907f4c155627842a387ea2899d8c76e997fb532442d54af77ba1edaf31d59b48.
 - Full Gradle build/lint and real Android/TV testing were not performed in this environment. The included GitHub workflow builds and runs the unit tests on push.
 
@@ -16,3 +16,5 @@ The ADB transport, transfer service, terminal panel and buffer, discovery, and W
 For 3.0.2-preview, XML structure checks confirmed that both connection help cards have their own background, icon and text children, and a mask-only ripple as foreground. All Java source matches 3.0.1-preview byte for byte. Device visual verification remains pending.
 
 For 3.0.3-preview, five new JVM tests verify byte progress vs actual completion, cancellation during commit, partial-batch failure, large files and independent progress phases. Existing terminal source is unchanged. Actual Airtel TV upload and visual UI progress still require device testing.
+
+For 3.0.4-preview, terminal tests validate that remote output is marked separately (even when it resembles a prompt), that streaming output spans coalesce, and that duplicate target headers are omitted. Transfer service, APK installation, and ADB transport remain unchanged. Physical-device contrast and rendering still require visual verification.

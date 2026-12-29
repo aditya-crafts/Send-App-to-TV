@@ -65,7 +65,8 @@ public class TerminalBufferTest {
         assertTrue(b.transcript().marks.isEmpty());
         assertFalse(b.hasOutput());
         b.append("new data\n");
-        assertEquals("TV OUTPUT\nnew data\n", b.snapshot());
+        assertEquals("new data\n", b.snapshot());
+        assertEquals(TerminalBuffer.Kind.OUTPUT,b.transcript().marks.get(0).kind);
         assertEquals("logcat", b.history().get(0));
         assertTrue(b.hasOutput());
     }
@@ -85,25 +86,25 @@ public class TerminalBufferTest {
         b.finish("Exit code 0");
         TerminalBuffer.Transcript t = b.transcript();
         assertEquals(b.snapshot(), t.text);
-        assertEquals(5, t.marks.size());
+        assertEquals(4, t.marks.size());
         assertEquals(TerminalBuffer.Kind.TARGET, t.marks.get(0).kind);
         assertEquals("TV", t.text.substring(t.marks.get(0).start, t.marks.get(0).end));
-        assertEquals(TerminalBuffer.Kind.PHONE_LABEL, t.marks.get(1).kind);
-        assertEquals("PHONE COMMAND", t.text.substring(t.marks.get(1).start, t.marks.get(1).end));
-        assertEquals(TerminalBuffer.Kind.COMMAND, t.marks.get(2).kind);
-        assertEquals("$ pm list packages", t.text.substring(t.marks.get(2).start, t.marks.get(2).end));
-        assertEquals(TerminalBuffer.Kind.TV_LABEL, t.marks.get(3).kind);
-        assertEquals("TV OUTPUT", t.text.substring(t.marks.get(3).start, t.marks.get(3).end));
-        assertEquals(TerminalBuffer.Kind.STATUS, t.marks.get(4).kind);
-        assertEquals("[Exit code 0]", t.text.substring(t.marks.get(4).start, t.marks.get(4).end));
+        assertEquals(TerminalBuffer.Kind.COMMAND, t.marks.get(1).kind);
+        assertEquals("$ pm list packages", t.text.substring(t.marks.get(1).start, t.marks.get(1).end));
+        assertEquals(TerminalBuffer.Kind.OUTPUT, t.marks.get(2).kind);
+        assertEquals("remote $ fake command\n", t.text.substring(t.marks.get(2).start, t.marks.get(2).end));
+        assertEquals(TerminalBuffer.Kind.STATUS, t.marks.get(3).kind);
+        assertEquals("[Exit code 0]", t.text.substring(t.marks.get(3).start, t.marks.get(3).end));
+        assertFalse(t.text.contains("PHONE COMMAND"));
+        assertFalse(t.text.contains("TV OUTPUT"));
     }
 
     @Test public void styledTranscriptKeepsValidOffsetsAfterTrimmingAndClearing() {
         TerminalBuffer b = new TerminalBuffer();
         b.start("TV", "echo hello");
         TerminalBuffer.Transcript original = b.transcript();
-        int trim = original.marks.get(2).end - 4;
-        int incoming = TerminalBuffer.LIMIT - original.text.length() - "TV OUTPUT\n".length() + trim;
+        int trim = original.marks.get(1).end - 4;
+        int incoming = TerminalBuffer.LIMIT - original.text.length() + trim;
         b.append(new String(new char[incoming]).replace('\0', 'x'));
         TerminalBuffer.Transcript t = b.transcript();
         assertTrue(t.text.startsWith("[Earlier output trimmed]"));
@@ -111,7 +112,7 @@ public class TerminalBufferTest {
         TerminalBuffer.Mark remaining = t.marks.get(0);
         assertEquals(TerminalBuffer.Kind.COMMAND, remaining.kind);
         assertEquals("ello", t.text.substring(remaining.start, remaining.end));
-        assertEquals(TerminalBuffer.Kind.TV_LABEL, t.marks.get(1).kind);
+        assertEquals(TerminalBuffer.Kind.OUTPUT, t.marks.get(1).kind);
         b.append("more output");
         b.finish("done");
         t = b.transcript();
@@ -133,7 +134,7 @@ public class TerminalBufferTest {
         buffer.finish("finished");
         buffer.start("Another TV", "echo two");
         buffer.finish("finished");
-        assertEquals("Airtel IPTV (192.168.50.161:5555)\nPHONE COMMAND\n$ echo one\nTV OUTPUT\none\n[finished]\n\nAnother TV\nPHONE COMMAND\n$ echo two\n[finished]\n", buffer.snapshot());
+        assertEquals("Airtel IPTV (192.168.50.161:5555)\n$ echo one\none\n[finished]\n\nAnother TV\n$ echo two\n[finished]\n", buffer.snapshot());
     }
     @Test public void interactiveInputAndTvEchoRemainDifferentSources() {
         TerminalBuffer buffer = new TerminalBuffer();
@@ -148,17 +149,17 @@ public class TerminalBufferTest {
         buffer.recordControl("Ctrl+C");
         buffer.append("^C\n");
         String transcript = buffer.snapshot();
-        assertTrue(transcript.contains("PHONE INPUT\n$ pwd\nTV OUTPUT\npwd\n/sdcard\n"));
-        assertTrue(transcript.contains("PHONE INPUT\n$ echo done\nTV OUTPUT\necho done\ndone\n"));
-        assertTrue(transcript.contains("PHONE INPUT\n$ Ctrl+C\nTV OUTPUT\n^C\n"));
+        assertTrue(transcript.contains("$ pwd\npwd\n/sdcard\n"));
+        assertTrue(transcript.contains("$ echo done\necho done\ndone\n"));
+        assertTrue(transcript.contains("$ Ctrl+C\n^C\n"));
         assertEquals(2, buffer.history().size());
-        int commandMarks = 0, outputLabels = 0;
+        int commandMarks = 0, outputMarks = 0;
         for (TerminalBuffer.Mark mark : buffer.transcript().marks) {
             if (mark.kind == TerminalBuffer.Kind.COMMAND) commandMarks++;
-            if (mark.kind == TerminalBuffer.Kind.TV_LABEL) outputLabels++;
+            if (mark.kind == TerminalBuffer.Kind.OUTPUT) outputMarks++;
         }
         assertEquals(3, commandMarks);
-        assertEquals(4, outputLabels);
+        assertEquals(4, outputMarks);
     }
 
     @Test public void outputThatLooksLikeALocalCommandNeverReceivesACommandMark() {
@@ -173,5 +174,24 @@ public class TerminalBufferTest {
             }
         }
         assertEquals(1, markedCommands);
+    }
+
+    @Test public void longStreamingOutputKeepsOneContiguousOutputMark() {
+        TerminalBuffer b=new TerminalBuffer();
+        b.start("TV","logcat");
+        for (int i=0;i<5000;i++) b.append("line\n");
+        TerminalBuffer.Transcript t=b.transcript();
+        assertEquals(3,t.marks.size());
+        assertEquals(TerminalBuffer.Kind.OUTPUT,t.marks.get(2).kind);
+        assertEquals(25000,t.marks.get(2).end-t.marks.get(2).start);
+    }
+
+    @Test public void sameDeviceHeaderIsNotRepeatedAndStatusRemainsTruthful() {
+        TerminalBuffer b=new TerminalBuffer();
+        b.start("TV","echo 1");b.append("1");b.finish("Command finished • exit status unavailable");
+        b.start("TV","echo 2");b.append("2");b.finish("Command finished • exit status unavailable");
+        assertEquals("TV\n$ echo 1\n1\n[Finished · exit code unknown]\n\n$ echo 2\n2\n[Finished · exit code unknown]\n",b.snapshot());
+        b.clearOutput();b.start("TV","id");
+        assertTrue(b.snapshot().startsWith("TV\n$ id"));
     }
 }

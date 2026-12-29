@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.4-preview
+- Removed repeated PHONE COMMAND, PHONE INPUT and TV OUTPUT labels from terminal transcripts and examples.
+- Mint/teal local prompts and warm amber TV responses, with contrast-adjusted colors for light and dark mode. Muted compact statuses; errors use the theme danger color.
+- Removed command background bands and repeated same-device header lines.
+- Keep streamed remote output spans coalesced and preserve command history, search, copy and export.
+- Added two tests for streaming span coalescence and compact device/status text; updated existing source-separation tests.
+
 ## 3.0.3-preview
 - Added live per-item progress for ADB uploads and installation, based on bytes acknowledged by the TV.
 - Show preparation, split APK upload/registration, installation-session commit, and OBB copy stages separately.
