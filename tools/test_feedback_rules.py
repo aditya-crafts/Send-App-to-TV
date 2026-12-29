@@ -16,7 +16,7 @@ def req(path, data=None, uid=None):
 def body(uid,collection='bug_reports',logs=False,limit=True,desc='Test only',other=False):
     id=str(uuid.uuid4())
     def fields(**kw): return {k:{'stringValue':v} for k,v in kw.items()}
-    f=fields(uid=uid,description=desc,appVersion='3.1.0-preview',androidVersion='16')
+    f=fields(uid=uid,description=desc,appVersion='3.1.1-preview',androidVersion='16')
     if logs:f.update(fields(logs='test log'))
     if other:f.update(fields(extra='forbidden'))
     writes=[{'update':{'name':f'{base}/{collection}/{id}','fields':f},'currentDocument':{'exists':False},'updateTransforms':[{'fieldPath':'createdAt','setToServerValue':'REQUEST_TIME'}]}]
@@ -34,6 +34,9 @@ check('authorized bug with logs',200,':commit',b,'anon-a')
 check('read own report forbidden',403,'/bug_reports/'+id,None,'anon-a')
 b,_=body('anon-a','feature_requests')
 check('second submission within cooldown rejected',403,':commit',b,'anon-a')
+time.sleep(11)
+b,_=body('anon-a','feature_requests')
+check('submission after cooldown accepted',200,':commit',b,'anon-a')
 b,_=body('anon-b','feature_requests')
 check('feature accepted',200,':commit',b,'anon-b')
 b,_=body('anon-c','feature_requests',logs=True)

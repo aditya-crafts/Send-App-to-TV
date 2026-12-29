@@ -70,7 +70,7 @@ final class FirebaseFeedbackClient {
                 // Do not expose raw server responses, tokens or request metadata.
                 if(authCall&&(message.contains("OPERATION_NOT_ALLOWED")||message.contains("ADMIN_ONLY_OPERATION")))throw new Failure(code,"","Feedback is not enabled yet. Please try later.");
                 if(authCall&&(message.contains("INVALID_REFRESH_TOKEN")||message.contains("TOKEN_EXPIRED")||message.contains("USER_NOT_FOUND")||message.contains("USER_DISABLED")||message.contains("INVALID_GRANT")))status="INVALID_SESSION";
-                throw new Failure(code,status,code==429?"Too many requests. Try again later.":code==403?"Feedback was rejected. Wait a minute and try again; if the problem persists, contact the developer.":"Feedback service unavailable. Please try again later.");
+                throw new Failure(code,status,code==429?"Too many requests. Try again later.":code==403?"Feedback was rejected. Wait at least 10 seconds and try again; if the problem persists, contact the developer.":"Feedback service unavailable. Please try again later.");
             }
             return json;
         }finally{c.disconnect();}

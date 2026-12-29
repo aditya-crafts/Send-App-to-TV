@@ -15,7 +15,7 @@ public final class MainActivity extends ThemedActivity {
     private boolean bound;
     private LinearLayout root,content,nearby,discoveryArea,manualFields,nav;
     private FrameLayout pages;
-    private final View[] panels=new View[4];
+    private final View[] panels=new View[5];
     private final ImageView[] tabIcons=new ImageView[2];
     private final TextView[] tabLabels=new TextView[2];
     private TextView subtitle,operation;
@@ -78,7 +78,7 @@ public final class MainActivity extends ThemedActivity {
         for(int i=0;i<panels.length;i++){
             content=column();panels[i]=content;pages.addView(content,new FrameLayout.LayoutParams(-1,-1));
             if(i==0)home();else if(i==1){View terminalView=getLayoutInflater().inflate(R.layout.terminal,content,false);terminalView.setVisibility(View.VISIBLE);content.addView(terminalView,new LinearLayout.LayoutParams(-1,-1));terminal=new TerminalPanel(this,cmd->needService().execute(cmd),()->needService().openShell(),()->needService().cancel());}
-            else if(i==2)logPage();else settingsPage();
+            else if(i==2)logPage();else if(i==3)settingsPage();else developerPage();
         }
         nav=row();nav.setBackgroundResource(R.drawable.nav_bar);nav.setPadding(dp(8),dp(4),dp(8),dp(4));
         String[] labels={"Home","Terminal"};int[] icons={R.drawable.ic_home,R.drawable.ic_terminal};
@@ -102,7 +102,7 @@ public final class MainActivity extends ThemedActivity {
         if(returningHome&&devices.isEmpty()&&!scanning&&(scanMessage.startsWith("Scan paused")||scanMessage.startsWith("Looking for"))&&(service==null||!service.connected()))scan();
     }
     @Override public void onBackPressed(){
-        if(page==2)makePage(3);
+        if(page==2||page==4)makePage(3);
         else if(page==3||page==1)makePage(0);
         else super.onBackPressed();
     }
@@ -186,7 +186,40 @@ public final class MainActivity extends ThemedActivity {
         transferRow(group,R.drawable.ic_report,"Report a problem","Send a bug report",()->showFeedback(true));
         divider(group);
         transferRow(group,R.drawable.ic_feature,"Suggest a feature","Send an idea for a future update",()->showFeedback(false));
+        LinearLayout developer=card(body,0);((LinearLayout.LayoutParams)developer.getLayoutParams()).topMargin=dp(16);
+        transferRow(developer,R.drawable.ic_person,"About developer","Aditya Raj",()->makePage(4));
         TextView version=text("Version "+appVersion(),12,R.color.muted);version.setGravity(Gravity.CENTER);add(body,version,16);
+    }
+    private void developerPage(){
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
+        content.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
+        LinearLayout body=column();body.setPadding(dp(16),0,dp(16),dp(20));scroll.addView(body);
+        LinearLayout heading=row();heading.setMinimumHeight(dp(56));
+        heading.addView(iconAction(R.drawable.ic_back,"Back to Settings",R.color.ink,()->makePage(3)),new LinearLayout.LayoutParams(dp(48),dp(48)));
+        heading.addView(title("About developer",22),new LinearLayout.LayoutParams(0,-2,1));body.addView(heading);
+
+        LinearLayout profile=card(body,20);
+        LinearLayout identity=row();
+        TextView avatar=title("AR",24);avatar.setTextColor(ThemePrefs.color(this,R.color.accent));avatar.setGravity(Gravity.CENTER);
+        avatar.setBackgroundResource(R.drawable.bg_soft);avatar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        identity.addView(avatar,new LinearLayout.LayoutParams(dp(64),dp(64)));
+        LinearLayout details=column();LinearLayout.LayoutParams detailsParams=new LinearLayout.LayoutParams(0,-2,1);detailsParams.leftMargin=dp(16);
+        identity.addView(details,detailsParams);details.addView(title("Aditya Raj",22));add(details,text("Developer & maintainer",14,R.color.muted),5);
+        profile.addView(identity);
+        TextView bio=text("Computer science student interested in Android development, networking and building practical software.",15,R.color.ink);bio.setLineSpacing(dp(3),1f);add(profile,bio,16);
+        Button github=action("GitHub · aditya-crafts",()->openDeveloperProfile(),false);add(profile,github,16);
+
+        LinearLayout app=card(body,16);((LinearLayout.LayoutParams)app.getLayoutParams()).topMargin=dp(16);
+        LinearLayout appIdentity=row();ImageView launcher=new ImageView(this);launcher.setImageResource(R.mipmap.ic_launcher);
+        launcher.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);appIdentity.addView(launcher,new LinearLayout.LayoutParams(dp(44),dp(44)));
+        LinearLayout appDetails=column();LinearLayout.LayoutParams appDetailParams=new LinearLayout.LayoutParams(0,-2,1);appDetailParams.leftMargin=dp(12);
+        appIdentity.addView(appDetails,appDetailParams);appDetails.addView(title("Send App to TV",17));add(appDetails,text("Version "+appVersion(),13,R.color.muted),4);
+        app.addView(appIdentity);
+        TextView purpose=text("Install apps, transfer files and manage your Android TV over Wi-Fi.",14,R.color.muted);purpose.setLineSpacing(dp(2),1f);add(app,purpose,12);
+    }
+    private void openDeveloperProfile(){
+        try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/aditya-crafts")));}
+        catch(ActivityNotFoundException e){Toast.makeText(this,"No browser available to open GitHub.",Toast.LENGTH_LONG).show();}
     }
     private boolean submittingFeedback;
     private void showFeedback(boolean bug){

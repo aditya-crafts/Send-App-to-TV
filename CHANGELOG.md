@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.1-preview
+- Add a dedicated About developer page in Settings with Aditya Raj, GitHub profile link and current app version.
+- Align included Firestore rules and feedback rejection guidance with a 10-second per-account cooldown. Existing Firebase deployment must be updated separately.
+- Preserve all transfer, terminal and appearance functionality.
+
 ## 3.1.0-preview
 - Add direct Firebase bug reporting and feature suggestions from Settings.
 - Anonymous authentication only on explicit submit; no manual sign-in or share sheet.

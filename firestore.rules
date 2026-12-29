@@ -41,7 +41,7 @@ service cloud.firestore {
           && d.lastSubmission == request.time;
       }
       allow create: if validLimit();
-      allow update: if validLimit() && request.time >= resource.data.lastSubmission + duration.value(60,'s');
+      allow update: if validLimit() && request.time >= resource.data.lastSubmission + duration.value(10,'s');
       allow read, delete: if false;
     }
     match /{document=**} { allow read, write: if false; }
