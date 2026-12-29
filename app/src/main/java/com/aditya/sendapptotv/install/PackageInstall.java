@@ -21,7 +21,15 @@ public final class PackageInstall {
     }
     public static void fromDocument(TransferService device,String name,InputStream input,long size,File cache)throws Exception{
         if(size<=0||size>MAX){input.close();throw new IOException("Invalid package size.");}
-        File file=File.createTempFile("satv-package-",".tmp",cache);
+        String lower=name.toLowerCase(Locale.ROOT);
+        if(lower.endsWith(".apk")){
+            // The file size is known; no need for a second copy in phone storage.
+            try(InputStream source=input){install(device,Collections.singletonList(new Part("base.apk",size,()->source)));}
+            return;
+        }
+        if(!lower.matches(".*\\.(xapk|apkm|apks)")){input.close();throw new IOException("Unsupported installation format.");}
+        File file;
+        try{file=File.createTempFile("satv-package-",".tmp",cache);}catch(IOException e){input.close();throw e;}
         try{
             try(InputStream in=input;OutputStream out=new FileOutputStream(file)){
                 device.installPhase("Preparing package on phone",0,size);
@@ -30,8 +38,6 @@ public final class PackageInstall {
                 if(n!=size)throw new IOException("Incomplete package.");
                 device.checkTransferCancelled();
             }
-            if(name.toLowerCase(Locale.ROOT).endsWith(".apk")){install(device,Collections.singletonList(new Part("base.apk",size,()->new FileInputStream(file))));return;}
-            if(!name.toLowerCase(Locale.ROOT).matches(".*\\.(xapk|apkm|apks)"))throw new IOException("Unsupported installation format.");
             device.installPhase("Reading package and selecting TV-compatible APKs",0,0);
             try(ZipFile zip=new ZipFile(file)){
                 List<ZipEntry> apks=new ArrayList<>();Enumeration<? extends ZipEntry> items=zip.entries();
@@ -77,18 +83,33 @@ public final class PackageInstall {
         String session=matcher.group(1);boolean committed=false;
         try{
             long uploaded=0;
+            boolean direct=true;
             for(int i=0;i<parts.size();i++){
                 d.checkTransferCancelled();
-                Part p=parts.get(i);String remote="/data/local/tmp/satv-"+UUID.randomUUID()+".apk";
+                Part p=parts.get(i);
                 String partLabel="APK "+(i+1)+"/"+parts.size();
-                d.installPhase("Uploading "+partLabel+" to TV",uploaded,total);
                 final long offset=uploaded;
-                try{
-                    try(InputStream in=p.opener.open()){d.pushForInstall(remote,in,p.size,n->d.installBytes(offset+n));}
-                    uploaded+=p.size;
-                    d.installPhase("Registering "+partLabel+" · upload progress",uploaded,total);
-                    success(d.runForInstall("pm install-write -S "+p.size+" "+session+" split"+i+" "+q(remote)));
-                }finally{try{d.runForInstall("rm -f "+q(remote));}catch(Exception ignored){}}
+                try(InputStream in=p.opener.open()){
+                    if(direct){
+                        d.installPhase("Streaming "+partLabel+" to TV installer",uploaded,total);
+                        String result=d.tryStreamInstall("pm install-write -S "+p.size+" "+session+" split"+i+" -",in,p.size,n->d.installBytes(offset+n));
+                        if(result!=null){
+                            success(result);
+                            uploaded+=p.size;
+                            continue;
+                        }
+                        // Unsupported before reading source. Keep the same stream for the old path.
+                        direct=false;
+                    }
+                    String remote="/data/local/tmp/satv-"+UUID.randomUUID()+".apk";
+                    d.installPhase("Uploading "+partLabel+" to TV (compatibility mode)",uploaded,total);
+                    try{
+                        d.pushForInstall(remote,in,p.size,n->d.installBytes(offset+n));
+                        uploaded+=p.size;
+                        d.installPhase("Registering "+partLabel+" · upload progress",uploaded,total);
+                        success(d.runForInstall("pm install-write -S "+p.size+" "+session+" split"+i+" "+q(remote)));
+                    }finally{try{d.runForInstall("rm -f "+q(remote));}catch(Exception ignored){}}
+                }
             }
             d.checkTransferCancelled();
             d.installPhase("Installing on TV · waiting for confirmation…",0,0);

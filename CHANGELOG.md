@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0.5-preview
+- Negotiate modern ADB frame sizes up to 1 MiB instead of forcing 4 KiB. Retain 4 KiB legacy limit for older peers.
+- Stream base and split APKs directly to package-manager install sessions when supported, avoiding a temporary file and separate write/delete commands for every split.
+- Fall back to the staged installation path only if direct streaming is unavailable before consuming source bytes. Never automatically replay a partially written package.
+- Avoid the extra phone-side cache copy for standalone APKs; archives still require local inspection.
+- Fill outgoing frames from short-reading ZIP streams and improve SYNC chunk packing for file uploads.
+- Allow up to three minutes for TV package-manager commit to return; actual installation still depends on the TV.
+- Add six deterministic transport/streaming tests.
+
 ## 3.0.4-preview
 - Removed repeated PHONE COMMAND, PHONE INPUT and TV OUTPUT labels from terminal transcripts and examples.
 - Mint/teal local prompts and warm amber TV responses, with contrast-adjusted colors for light and dark mode. Muted compact statuses; errors use the theme danger color.

@@ -16,7 +16,7 @@ import android.util.Base64;
 final class AdbLink implements Closeable {
     private static final int CNXN=0x4e584e43, AUTH=0x48545541, OPEN=0x4e45504f, OKAY=0x59414b4f, WRTE=0x45545257, CLSE=0x45534c43;
     private final Socket socket; private final InputStream in; private final OutputStream out;
-    private int limit=4096;
+    private int limit=AdbPayload.LEGACY_MAX;
     private int remote; private boolean opened;
     private volatile boolean closed;
     private final Semaphore ack=new Semaphore(0);
@@ -37,11 +37,11 @@ final class AdbLink implements Closeable {
                         .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1).build());gen.generateKeyPair();
                 }
             }
-            send(CNXN,0x01000000,4096,bytes("host::\0"));
+            send(CNXN,AdbPayload.MODERN_VERSION,AdbPayload.MAX,bytes("host::\0"));
             int attempts=0;
             while(true){
                 Packet packet=read();
-                if(packet.cmd==CNXN){limit=Math.max(1,Math.min(4096,packet.b));break;}
+                if(packet.cmd==CNXN){limit=AdbPayload.limit(packet.a,packet.b);break;}
                 if(packet.cmd!=AUTH||packet.a!=1||packet.data.length!=20||attempts>=2)throw new IOException("ADB authentication failed.");
                 if(attempts++==0){
                     Signature sign=Signature.getInstance("NONEwithRSA");sign.initSign((PrivateKey)store.getKey(ALIAS,null));
@@ -51,6 +51,10 @@ final class AdbLink implements Closeable {
             }
             socket.setSoTimeout(30000);
         }catch(Exception failure){try{socket.close();}catch(IOException ignored){}throw failure;}
+    }
+    // Stream-only constructor for deterministic protocol tests (no network or Android keystore).
+    AdbLink(InputStream input,OutputStream output,int packetLimit){
+        socket=null;store=null;in=input;out=output;limit=packetLimit;
     }
     static byte[] bytes(String s){return s.getBytes(StandardCharsets.UTF_8);}
     private static byte[] publicKey(RSAPublicKey key){
@@ -77,9 +81,44 @@ final class AdbLink implements Closeable {
     void open(String destination)throws IOException{
         if(opened)throw new IOException("Stream already opened.");
         send(OPEN,1,0,bytes(destination+"\0"));Packet p=read();
+        if(p.cmd==CLSE&&p.b==1)throw new StreamRejectedException();
         if(p.cmd!=OKAY||p.b!=1)throw new IOException("TV refused ADB stream.");remote=p.a;opened=true;
     }
+    static final class StreamRejectedException extends IOException {
+        StreamRejectedException(){super("TV refused ADB stream.");}
+    }
     void interactive()throws IOException{socket.setSoTimeout(0);}
+    void readTimeout(int milliseconds)throws IOException{socket.setSoTimeout(milliseconds);}
+    int packetLimit(){return limit;}
+    private void appendResponse(ByteArrayOutputStream response,byte[] data)throws IOException{
+        if(response.size()+data.length>1024*1024)throw new IOException("Install response exceeds limit.");
+        response.write(data);
+    }
+    String streamInstall(String command,InputStream source,long size,java.util.function.LongConsumer progress)throws IOException{
+        // The raw exec service reads exactly -S bytes; no terminal/PTY is involved.
+        open("exec:"+command);
+        ByteArrayOutputStream response=new ByteArrayOutputStream();
+        final boolean[] ended={false};
+        AdbStreamWriter.transfer(source,size,limit,(block,last)->{
+            send(WRTE,1,remote,block);
+            while(true){
+                Packet p=read();
+                if(p.a!=remote||p.b!=1)throw new IOException("Unexpected ADB install stream ID.");
+                if(p.cmd==OKAY)break;
+                if(p.cmd==WRTE){appendResponse(response,p.data);send(OKAY,1,remote,new byte[0]);continue;}
+                if(p.cmd==CLSE){
+                    send(CLSE,1,remote,new byte[0]);ended[0]=true;
+                    if(!last||!response.toString("UTF-8").trim().startsWith("Success"))throw new IOException("TV ended APK upload: "+response.toString("UTF-8").trim());
+                    break;
+                }
+                throw new IOException("Unexpected ADB install packet.");
+            }
+        },progress);
+        if(!ended[0]){
+            byte[] chunk;while((chunk=next())!=null)appendResponse(response,chunk);
+        }
+        return response.toString("UTF-8");
+    }
     byte[] next()throws IOException{
         while(!closed){Packet p=read();if(p.b!=1||p.a!=remote)throw new IOException("Unexpected ADB stream ID.");
             if(p.cmd==WRTE){send(OKAY,1,remote,new byte[0]);return p.data;}
@@ -105,13 +144,13 @@ final class AdbLink implements Closeable {
         syncWrite(ByteBuffer.allocate(8+data.length).order(ByteOrder.LITTLE_ENDIAN).put(bytes(command)).putInt(data.length).put(data).array());
     }
     void push(String target,InputStream source,long size,java.util.function.LongConsumer progress)throws IOException{
-        open("sync:");syncFrame("SEND",bytes(target+",33206"));long remaining=size;byte[] b=new byte[32768];
-        while(remaining>0){int n=source.read(b,0,(int)Math.min(b.length,remaining));if(n<0)throw new EOFException("File changed during send.");if(n==0)continue;syncFrame("DATA",Arrays.copyOf(b,n));remaining-=n;progress.accept(size-remaining);}
+        open("sync:");syncFrame("SEND",bytes(target+",33206"));
+        AdbStreamWriter.transfer(source,size,AdbPayload.syncChunk(limit),(block,last)->syncFrame("DATA",block),progress);
         syncWrite(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).put(bytes("DONE")).putInt((int)(System.currentTimeMillis()/1000)).array());
         ByteArrayOutputStream response=new ByteArrayOutputStream();
         while(response.size()<8){byte[] chunk=next();if(chunk==null)throw new EOFException("No transfer result.");response.write(chunk);}
         byte[] result=response.toByteArray();String status=new String(result,0,4,StandardCharsets.US_ASCII);
         if(!"OKAY".equals(status))throw new IOException("TV rejected file transfer: "+status);
     }
-    public void close(){closed=true;try{socket.close();}catch(IOException ignored){}}
+    public void close(){closed=true;try{if(socket!=null)socket.close();else{in.close();out.close();}}catch(IOException ignored){}}
 }

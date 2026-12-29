@@ -64,9 +64,11 @@ public final class TransferService extends Service {
         if(cancelled||endpoint==null)throw new IOException("Not connected.");
         AdbLink a=new AdbLink(this,endpoint);active=a;if(cancelled){a.close();throw new IOException("Cancelled");}online=true;return a;
     }
-    String command(String cmd)throws Exception{
+    String command(String cmd)throws Exception{return command(cmd,30000);}
+    private String command(String cmd,int timeout)throws Exception{
         LOG.add("$ adb shell "+cmd);
         try(AdbLink a=link()){
+            a.readTimeout(timeout);
             a.open("shell:"+cmd);ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] chunk;
             while((chunk=a.next())!=null){if(out.size()+chunk.length>1024*1024)throw new IOException("Shell output exceeds limit.");out.write(chunk);}
             String value=out.toString("UTF-8");return value;
@@ -148,7 +150,17 @@ public final class TransferService extends Service {
             }
         });
     }
-    public String runForInstall(String command)throws Exception{return command(command);}
+    public String runForInstall(String command)throws Exception{return command(command,command.startsWith("pm install-commit ")?180000:30000);}
+    /** Null means no direct stream was opened and no source bytes were consumed. */
+    public String tryStreamInstall(String command,InputStream source,long size,java.util.function.LongConsumer progress)throws Exception{
+        try(AdbLink a=link()){
+            if(a.packetLimit()<=AdbPayload.LEGACY_MAX)return null;
+            LOG.add("$ adb exec "+command+" · direct streaming ("+(a.packetLimit()/1024)+" KiB max packet)");
+            a.readTimeout(120000);
+            try{return a.streamInstall(command,source,size,progress);}
+            catch(AdbLink.StreamRejectedException unsupported){LOG.add("Direct APK stream unavailable; using compatible upload.");return null;}
+        }finally{active=null;}
+    }
     public void pushForInstall(String path,InputStream source,long size,java.util.function.LongConsumer progress)throws Exception{push(path,source,size,progress);}
     public static String shellQuote(String value){return quote(value);}
     @Override public void onDestroy(){cancel();work.shutdownNow();input.shutdownNow();super.onDestroy();}
