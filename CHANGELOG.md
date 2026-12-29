@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.5-preview
+- Open Android Files when selecting the phone receive or file manager start folder in Settings. Start the picker at the selected folder when available.
+- Validate local storage document IDs and preserve existing paths on cancellation or an invalid selection. Long-press a phone folder setting to reset it. The existing in-app transfer file browser and TV ADB path setting remain unchanged.
+- Add three JVM tests for local document ID resolution and invalid path rejection.
+
 ## 3.2.4-preview
 - Add TV architecture (supported ABIs) to common terminal commands using `getprop ro.product.cpu.abilist`.
 

@@ -2,59 +2,85 @@ package com.aditya.sendapptotv;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Environment;
+import android.provider.DocumentsContract;
 import android.widget.Toast;
 import java.io.File;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
+import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
-/** Folder-only picker using the same shared-storage restrictions as the file browser. */
+/** Native Android Files folder picker; the built-in file manager still uses local paths. */
 final class StorageFolderPicker {
+    static final int RECEIVE_REQUEST=53, BROWSER_REQUEST=54;
+    private static final String AUTHORITY="com.android.externalstorage.documents";
+
     static void choose(Activity a,String key,Runnable changed){
         if(!SharedStorage.hasAccess(a)){
             new AlertDialog.Builder(a).setTitle("Storage access needed")
-                .setMessage("Allow access to browse and choose a custom folder. You can keep the default without changing permissions.")
+                .setMessage("The built-in file manager needs shared-storage access for your chosen folder. Allow access, then choose the folder.")
                 .setNegativeButton("Cancel",null).setNeutralButton("Reset to default",(d,w)->reset(a,key,changed))
                 .setPositiveButton("Allow",(d,w)->SharedStorage.requestAccess(a,52)).show();
             return;
         }
-        File folder=StoragePrefs.selected(a,key);
-        try{folder=StoragePrefs.validate(a,folder,false);}catch(Exception e){folder=StoragePrefs.browserStart(a);}
-        show(a,key,folder,changed);
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        Uri initial=initialUri(a,key);
+        if(initial!=null)intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI,initial);
+        try{a.startActivityForResult(intent,StoragePrefs.RECEIVE.equals(key)?RECEIVE_REQUEST:BROWSER_REQUEST);}
+        catch(ActivityNotFoundException|SecurityException e){
+            Toast.makeText(a,"Android Files folder picker is unavailable.",Toast.LENGTH_LONG).show();
+        }
     }
-    private static void reset(Activity a,String key,Runnable changed){StoragePrefs.prefs(a).edit().remove(key).apply();changed.run();}
-    private static void show(Activity a,String key,File folder,Runnable changed){
-        if(a.isFinishing()||a.isDestroyed())return;
-        ArrayList<String> names=new ArrayList<>();ArrayList<File> locations=new ArrayList<>();
-        SharedStorage.Volume volume=SharedStorage.volumeFor(a,folder);
-        if(volume!=null&&!volume.root.equals(folder)){
-            names.add("↑ Parent folder");locations.add(folder.getParentFile());
+    static void confirmReset(Activity a,String key,Runnable changed){
+        new AlertDialog.Builder(a).setTitle("Reset folder?")
+            .setMessage("Restore "+(StoragePrefs.RECEIVE.equals(key)?ReceivedFiles.LOCATION:"Downloads")+" as the default?")
+            .setNegativeButton("Cancel",null).setPositiveButton("Reset",(d,w)->reset(a,key,changed)).show();
+    }
+    static boolean handles(int request){return request==RECEIVE_REQUEST||request==BROWSER_REQUEST;}
+    static void accept(Activity a,int request,Intent data,Runnable changed){
+        Uri tree=data.getData();
+        String key=request==RECEIVE_REQUEST?StoragePrefs.RECEIVE:StoragePrefs.BROWSER;
+        try{
+            if(tree==null||!"content".equals(tree.getScheme())||!AUTHORITY.equals(tree.getAuthority())||!DocumentsContract.isTreeUri(tree))
+                throw new IOException("Select a local folder: open Internal storage or SD card from the Files menu, not a cloud or Downloads provider.");
+            File chosen=LocalTreePaths.resolve(DocumentsContract.getTreeDocumentId(tree),volumes(a));
+            chosen=StoragePrefs.validate(a,chosen,StoragePrefs.RECEIVE.equals(key));
+            StoragePrefs.prefs(a).edit().putString(key,chosen.getAbsolutePath()).apply();
+            changed.run();
+        }catch(IOException|RuntimeException e){
+            new AlertDialog.Builder(a).setTitle("Folder not saved")
+                .setMessage(e.getMessage()==null?"Choose an accessible local shared-storage folder.":e.getMessage())
+                .setNegativeButton("Cancel",null).setPositiveButton("Choose another",(d,w)->choose(a,key,changed)).show();
         }
-        for(SharedStorage.Volume v:SharedStorage.volumes(a))if(!v.root.equals(folder)){
-            names.add(v.label);locations.add(v.root);
+    }
+    private static Map<String,File> volumes(Activity a)throws IOException{
+        Map<String,File> result=new LinkedHashMap<>();
+        File primary=Environment.getExternalStorageDirectory().getCanonicalFile();
+        for(SharedStorage.Volume volume:SharedStorage.volumes(a)){
+            String id=volume.root.equals(primary)?"primary":volume.root.getName();
+            result.put(id,volume.root);
         }
-        File[] children=folder.listFiles(File::isDirectory);
-        if(children!=null&&volume!=null){
-            Arrays.sort(children,Comparator.comparing(File::getName,String.CASE_INSENSITIVE_ORDER));
-            for(File child:children)try{
-                if(FileBrowserRules.visible(volume.root,child,false)&&child.canRead()){
-                    names.add("📁 "+child.getName());locations.add(child.getCanonicalFile());
-                }
-            }catch(Exception ignored){}
-        }
-        AlertDialog dialog=new AlertDialog.Builder(a).setTitle(StoragePrefs.RECEIVE.equals(key)?"Phone receive folder":"File manager start folder")
-            .setMessage(folder.getAbsolutePath()).setItems(names.toArray(new String[0]),(d,i)->show(a,key,locations.get(i),changed))
-            .setNegativeButton("Cancel",null).setNeutralButton("Reset",(d,w)->reset(a,key,changed))
-            .setPositiveButton("Use this folder",null).create();
-        // A list dialog's message and list cannot both be reliably shown by every OEM.
-        dialog.setTitle((StoragePrefs.RECEIVE.equals(key)?"Receive files in":"Open file manager in")+"\n"+folder.getAbsolutePath());
-        dialog.setMessage(null);dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-            try{
-                File chosen=StoragePrefs.validate(a,folder,StoragePrefs.RECEIVE.equals(key));
-                StoragePrefs.prefs(a).edit().putString(key,chosen.getAbsolutePath()).apply();changed.run();dialog.dismiss();
-            }catch(Exception e){Toast.makeText(a,e.getMessage(),Toast.LENGTH_LONG).show();}
-        });
+        return result;
+    }
+    private static Uri initialUri(Activity a,String key){
+        try{
+            File folder=StoragePrefs.selected(a,key).getCanonicalFile();
+            if(!folder.isDirectory())folder=StoragePrefs.downloads().getCanonicalFile();
+            for(Map.Entry<String,File> entry:volumes(a).entrySet()){
+                if(!FileBrowserRules.allowed(entry.getValue(),folder))continue;
+                String relative=folder.getCanonicalPath().substring(entry.getValue().getCanonicalPath().length());
+                if(relative.startsWith("/"))relative=relative.substring(1);
+                return DocumentsContract.buildDocumentUri(AUTHORITY,entry.getKey()+":"+relative);
+            }
+        }catch(IOException|RuntimeException ignored){}
+        return null;
+    }
+    private static void reset(Activity a,String key,Runnable changed){
+        StoragePrefs.prefs(a).edit().remove(key).apply();changed.run();
     }
     private StorageFolderPicker(){}
 }

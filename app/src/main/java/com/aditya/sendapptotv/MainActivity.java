@@ -194,9 +194,9 @@ public final class MainActivity extends ThemedActivity {
         transferRow(connectionHelp,R.drawable.ic_help,"Help","ADB setup, troubleshooting and TV Keyboard",()->ConnectionHelp.show(this));
         sectionHeading(body,"Storage & transfers");
         LinearLayout storage=card(body,0);
-        phoneFolderRow=transferRow(storage,R.drawable.ic_receive,"Phone receive folder",StoragePrefs.label(this,StoragePrefs.RECEIVE),()->StorageFolderPicker.choose(this,StoragePrefs.RECEIVE,this::refreshStorageLabels));divider(storage);
+        phoneFolderRow=transferRow(storage,R.drawable.ic_receive,"Phone receive folder",StoragePrefs.label(this,StoragePrefs.RECEIVE),()->StorageFolderPicker.choose(this,StoragePrefs.RECEIVE,this::refreshStorageLabels));phoneFolderRow.setOnLongClickListener(v->{StorageFolderPicker.confirmReset(this,StoragePrefs.RECEIVE,this::refreshStorageLabels);return true;});divider(storage);
         tvFolderRow=transferRow(storage,R.drawable.ic_folder,"TV transfer folder (ADB)",StoragePrefs.tv(this),this::editTvFolder);divider(storage);
-        browserFolderRow=transferRow(storage,R.drawable.ic_browse_folder,"File manager start folder",StoragePrefs.label(this,StoragePrefs.BROWSER),()->StorageFolderPicker.choose(this,StoragePrefs.BROWSER,this::refreshStorageLabels));divider(storage);
+        browserFolderRow=transferRow(storage,R.drawable.ic_browse_folder,"File manager start folder",StoragePrefs.label(this,StoragePrefs.BROWSER),()->StorageFolderPicker.choose(this,StoragePrefs.BROWSER,this::refreshStorageLabels));browserFolderRow.setOnLongClickListener(v->{StorageFolderPicker.confirmReset(this,StoragePrefs.BROWSER,this::refreshStorageLabels);return true;});divider(storage);
         LinearLayout notificationBox=column();notificationBox.setPadding(dp(16),dp(12),dp(16),dp(12));storage.addView(notificationBox);
         Switch notifications=new Switch(this);notifications.setText("Transfer notifications");notifications.setTextSize(16);notifications.setTextColor(ThemePrefs.color(this,R.color.ink));notifications.setMinHeight(dp(48));
         notifications.setChecked(StoragePrefs.notifyResults(this));notificationBox.addView(notifications,new LinearLayout.LayoutParams(-1,-2));
@@ -221,8 +221,8 @@ public final class MainActivity extends ThemedActivity {
     }
     private void rowSummary(View row,String label){if(row!=null&&row.getTag() instanceof TextView)((TextView)row.getTag()).setText(label);}
     private void refreshStorageLabels(){
-        rowSummary(phoneFolderRow,StoragePrefs.label(this,StoragePrefs.RECEIVE));
-        rowSummary(tvFolderRow,StoragePrefs.tv(this));rowSummary(browserFolderRow,StoragePrefs.label(this,StoragePrefs.BROWSER));
+        rowSummary(phoneFolderRow,StoragePrefs.label(this,StoragePrefs.RECEIVE)+(StoragePrefs.custom(this,StoragePrefs.RECEIVE).isEmpty()?"":" · Hold to reset"));
+        rowSummary(tvFolderRow,StoragePrefs.tv(this));rowSummary(browserFolderRow,StoragePrefs.label(this,StoragePrefs.BROWSER)+(StoragePrefs.custom(this,StoragePrefs.BROWSER).isEmpty()?"":" · Hold to reset"));
         rowSummary(adbRow,StoragePrefs.tv(this)+" · ADB connection");
         if(notificationHint!=null){
             NotificationManager nm=getSystemService(NotificationManager.class);
@@ -360,6 +360,7 @@ public final class MainActivity extends ThemedActivity {
     private void pick(int request){if(request!=PICK_WIFI&&!needService().connected())throw new IllegalArgumentException("Connect to a TV first.");startActivityForResult(new Intent(this,FileBrowserActivity.class).putExtra(FileBrowserActivity.PACKAGES_ONLY,request==PICK_INSTALL),request);}
     @Override protected void onActivityResult(int req,int result,Intent data){
         super.onActivityResult(req,result,data);if(result!=RESULT_OK||data==null)return;
+        if(StorageFolderPicker.handles(req)){StorageFolderPicker.accept(this,req,data,this::refreshStorageLabels);return;}
         if(req==TerminalPanel.EXPORT&&terminal!=null){terminal.export(data.getData());return;}
         if(req==EXPORT_LOG){try(java.io.OutputStream out=getContentResolver().openOutputStream(data.getData())){out.write(AdbLink.bytes(TransferService.LOG.text()));}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}return;}
         if(req!=PICK_ADB&&req!=PICK_INSTALL&&req!=PICK_WIFI)return;

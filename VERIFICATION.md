@@ -2,10 +2,10 @@
 
 - Resource compilation/linking with Android SDK 35: passed.
 - Java source compilation against SDK 35: passed (ECJ, Java 8 target).
-- JUnit 4 test execution: 92 passed, 0 failed. These tests cover retained protocol helpers, terminal transcript and rules, device discovery helpers, and adapted XAPK manifest/OBB validation. They do not exercise the rewritten ADB transport or UI on a TV.
+- JUnit 4 test execution: 95 passed, 0 failed. These tests cover retained protocol helpers, terminal transcript and rules, device discovery helpers, and adapted XAPK manifest/OBB validation. They do not exercise the rewritten ADB transport or UI on a TV.
 - DEX conversion and APK alignment: passed.
 - APK v2/v3 signature verification: passed.
-- APK ID: com.aditya.sendapptotv; version code 39; version name 3.2.4-preview.
+- APK ID: com.aditya.sendapptotv; version code 40; version name 3.2.5-preview.
 - Certificate SHA-256 matches the earlier local release signer: 907f4c155627842a387ea2899d8c76e997fb532442d54af77ba1edaf31d59b48.
 - Full Gradle build/lint and real Android/TV testing were not performed in this environment. The included GitHub workflow builds and runs the unit tests on push.
 
@@ -38,3 +38,5 @@ For 3.2.2-preview, SDK 35 resource and Java compilation, all 88 JVM tests, DEX c
 For 3.2.3-preview, SDK 35 linking, Java compilation, all 92 JVM tests, DEX conversion, APK alignment and existing signer verification passed. Four new tests cover valid and invalid shared-storage TV paths, mounted SD card destinations, spaces and shell quotation. Physical folder picker, Android scoped-storage and SD card writes, TV mkdir/writability, notification permission/channel and real completed transfers have not been device-tested. Full Gradle lint has not been run.
 
 For 3.2.4-preview, SDK 35 resource linking, Java compilation, all 92 JVM tests, DEX conversion, APK alignment and original signing certificate verified. The command and label arrays remain aligned, with the new architecture preset directly below Android version. Physical TV execution and full Gradle lint remain unverified.
+
+For 3.2.5-preview, 95 JVM tests, resource linking, Java compilation, DEX conversion, alignment and original signing certificate verification passed. Three new tests validate local document ID conversion for mounted internal and SD volumes, unsafe path rejection, and legitimate colon characters. System Files UI, folder permission, OEM provider behavior, and actual transfer writes on a phone are unverified. Full Gradle lint was not run.
