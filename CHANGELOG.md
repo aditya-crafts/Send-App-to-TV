@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.2-preview
+- Fixed invisible Connection help card text and icons caused by the opaque foreground drawable. Use a mask-only touch ripple instead.
+- Restored the complete standard Android TV setup instructions.
+- All Java source, including the home screen, terminal, and ADB implementation, is unchanged from 3.0.1-preview.
+
 ## 3.0.1-preview
 - Restored the v2.1.1-style home header, connection and device rows, transfer list, icon navigation, and glass palette.
 - Restored log panel and colored ADB commands.

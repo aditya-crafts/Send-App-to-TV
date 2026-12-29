@@ -3,7 +3,7 @@
 Independent-edition migration preview • Android Studio project
 
 Package/application ID: `com.aditya.sendapptotv`  
-Version: `3.0.1-preview` (version code 27)  
+Version: `3.0.2-preview` (version code 28)  
 Owner: Aditya Raj • `aditya-crafts`
 
 ## Open and build
