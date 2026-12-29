@@ -74,6 +74,31 @@ public final class TransferService extends Service {
             String value=out.toString("UTF-8");return value;
         }finally{active=null;}
     }
+    interface FolderResult {void done(RemoteFolders.Listing listing,String error);}
+    void browseTvFolder(String path,FolderResult result){
+        if(endpoint==null)throw new IllegalArgumentException("Connect to your TV using ADB first.");
+        if(running)throw new IllegalArgumentException("Wait for the current operation.");
+        final String cmd=RemoteFolders.command(path);
+        final Endpoint target=endpoint;
+        running=true;cancelled=false;stage="Browsing TV folders";foreground(stage);
+        work.submit(()->{
+            RemoteFolders.Listing listing=null;String error=null;
+            try{
+                listing=RemoteFolders.parse(path,command(cmd,15000));
+                if(cancelled||endpoint!=target)throw new IOException("TV connection changed.");
+            }catch(Exception e){listing=null;error=message(e);}
+            finally{
+                closeActive();running=false;
+                stage=connected()?"Ready":"Disconnected";
+                if(connected())foreground(model+" • "+stage);
+            }
+            final RemoteFolders.Listing response=listing;final String failure=error;
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
+                if(endpoint!=target)result.done(null,"TV connection changed.");
+                else result.done(response,failure);
+            });
+        });
+    }
     void push(String target,InputStream source,long size,java.util.function.LongConsumer progress)throws Exception{
         try(AdbLink a=link()){a.push(target,source,size,progress);}finally{active=null;}
     }

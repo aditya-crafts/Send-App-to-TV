@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.5-preview (revision 2, version code 41)
+- Persist the read/write URI permissions returned by Android Files for local phone folder selections, and release replaced/reset grants if neither setting still uses them. Preserve existing broad shared-storage access and local paths.
+- Add a TV ADB directory browser with writable-folder selection, parent and internal storage navigation, and manual/reset fallback. Folder listing is read-only and serialized with existing ADB jobs.
+- Add four remote folder navigation, framing, quoting and restricted-path tests.
+
 ## 3.2.5-preview
 - Open Android Files when selecting the phone receive or file manager start folder in Settings. Start the picker at the selected folder when available.
 - Validate local storage document IDs and preserve existing paths on cancellation or an invalid selection. Long-press a phone folder setting to reset it. The existing in-app transfer file browser and TV ADB path setting remain unchanged.

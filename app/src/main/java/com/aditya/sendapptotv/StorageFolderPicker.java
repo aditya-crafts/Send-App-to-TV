@@ -27,7 +27,7 @@ final class StorageFolderPicker {
             return;
         }
         Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         Uri initial=initialUri(a,key);
         if(initial!=null)intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI,initial);
         try{a.startActivityForResult(intent,StoragePrefs.RECEIVE.equals(key)?RECEIVE_REQUEST:BROWSER_REQUEST);}
@@ -49,7 +49,13 @@ final class StorageFolderPicker {
                 throw new IOException("Select a local folder: open Internal storage or SD card from the Files menu, not a cloud or Downloads provider.");
             File chosen=LocalTreePaths.resolve(DocumentsContract.getTreeDocumentId(tree),volumes(a));
             chosen=StoragePrefs.validate(a,chosen,StoragePrefs.RECEIVE.equals(key));
-            StoragePrefs.prefs(a).edit().putString(key,chosen.getAbsolutePath()).apply();
+            int modes=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            int required=Intent.FLAG_GRANT_READ_URI_PERMISSION|(StoragePrefs.RECEIVE.equals(key)?Intent.FLAG_GRANT_WRITE_URI_PERMISSION:0);
+            if((modes&required)!=required)throw new IOException("Android Files did not grant the required folder access.");
+            Uri previous=storedUri(a,key);
+            a.getContentResolver().takePersistableUriPermission(tree,modes);
+            StoragePrefs.prefs(a).edit().putString(key,chosen.getAbsolutePath()).putString(key+"_tree",tree.toString()).apply();
+            if(previous!=null&&!previous.equals(tree))releaseUnused(a,previous);
             changed.run();
         }catch(IOException|RuntimeException e){
             new AlertDialog.Builder(a).setTitle("Folder not saved")
@@ -80,7 +86,24 @@ final class StorageFolderPicker {
         return null;
     }
     private static void reset(Activity a,String key,Runnable changed){
-        StoragePrefs.prefs(a).edit().remove(key).apply();changed.run();
+        Uri previous=storedUri(a,key);
+        StoragePrefs.prefs(a).edit().remove(key).remove(key+"_tree").apply();
+        if(previous!=null)releaseUnused(a,previous);
+        changed.run();
+    }
+    private static Uri storedUri(Activity a,String key){
+        String value=StoragePrefs.prefs(a).getString(key+"_tree","");
+        return value.isEmpty()?null:Uri.parse(value);
+    }
+    private static void releaseUnused(Activity a,Uri uri){
+        if(uri.equals(storedUri(a,StoragePrefs.RECEIVE))||uri.equals(storedUri(a,StoragePrefs.BROWSER)))return;
+        try{
+            for(android.content.UriPermission grant:a.getContentResolver().getPersistedUriPermissions()){
+                if(!uri.equals(grant.getUri()))continue;
+                int flags=(grant.isReadPermission()?Intent.FLAG_GRANT_READ_URI_PERMISSION:0)|(grant.isWritePermission()?Intent.FLAG_GRANT_WRITE_URI_PERMISSION:0);
+                if(flags!=0)a.getContentResolver().releasePersistableUriPermission(uri,flags);
+            }
+        }catch(RuntimeException ignored){}
     }
     private StorageFolderPicker(){}
 }

@@ -239,8 +239,13 @@ public final class MainActivity extends ThemedActivity {
         try{startActivity(intent);}catch(ActivityNotFoundException e){Toast.makeText(this,"Open Android Settings → Apps → Send App to TV → Notifications.",Toast.LENGTH_LONG).show();}
     }
     private void editTvFolder(){
+        if(service!=null&&service.connected()&&!service.busy()){
+            new TvFolderBrowser(this,service,this::refreshStorageLabels,this::editTvFolderManual).show();
+        }else editTvFolderManual();
+    }
+    private void editTvFolderManual(){
         LinearLayout wrap=column();wrap.setPadding(dp(24),dp(8),dp(24),dp(8));
-        TextView hint=text("ADB files only. The TV folder will be created if needed. Wi-Fi sends use the receiving app's destination.",13,R.color.muted);wrap.addView(hint);
+        TextView hint=text("ADB files only. Connect to the TV and open this setting to browse folders. The TV folder will be created if needed. Wi-Fi sends use the receiving app's destination.",13,R.color.muted);wrap.addView(hint);
         EditText field=new EditText(this);field.setSingleLine(true);field.setText(StoragePrefs.tv(this));field.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);add(wrap,field,10);
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle("TV transfer folder (ADB)").setView(wrap)
             .setNegativeButton("Cancel",null).setNeutralButton("Reset",(d,w)->{StoragePrefs.prefs(this).edit().remove(StoragePrefs.TV).apply();refreshStorageLabels();})
