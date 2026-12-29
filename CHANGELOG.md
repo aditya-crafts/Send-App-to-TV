@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.0-preview
+- Integrate the owner’s TV Keyboard v3.0.3 as a Keyboard destination in the main app, with separate secure Wi-Fi pairing and no ADB requirement.
+- Retain the exact keyboard-only behavior, text-field gating and automatic keyboard opening; offer the last ADB TV IP as a manual-address hint.
+- Move connection help into Settings, including the keyboard connection guide; present a troubleshooting link when an ADB scan finds no devices.
+- Add four imported test harnesses (keyboard policy, live editor, TLS 1.2 and TLS 1.3) to the existing test suite.
+
 ## 3.1.1-preview
 - Add a dedicated About developer page in Settings with Aditya Raj, GitHub profile link and current app version.
 - Align included Firestore rules and feedback rejection guidance with a 10-second per-account cooldown. Existing Firebase deployment must be updated separately.

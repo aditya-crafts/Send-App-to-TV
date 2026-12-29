@@ -49,5 +49,27 @@
                 android:src="@drawable/ic_chevron_right" android:tint="?attr/relay_accent"
                 android:importantForAccessibility="no" />
         </LinearLayout>
+        <LinearLayout android:id="@+id/remote_guide_card"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:background="@drawable/card" android:foreground="@drawable/tile_ripple"
+            android:padding="13dp" android:layout_marginTop="12dp"
+            android:clickable="true" android:focusable="true">
+            <ImageView android:layout_width="45dp" android:layout_height="45dp"
+                android:background="@drawable/bg_soft" android:padding="10dp"
+                android:src="@drawable/ic_remote" android:tint="?attr/relay_accent"
+                android:importantForAccessibility="no" />
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:orientation="vertical"
+                android:layout_marginStart="12dp">
+                <TextView style="@style/Title" android:textSize="16sp"
+                    android:text="TV Keyboard over Wi-Fi" />
+                <TextView style="@style/Body" android:textSize="13sp" android:layout_marginTop="4dp"
+                    android:text="Pair with your TV · no ADB" />
+            </LinearLayout>
+            <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                android:src="@drawable/ic_chevron_right" android:tint="?attr/relay_accent"
+                android:importantForAccessibility="no" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

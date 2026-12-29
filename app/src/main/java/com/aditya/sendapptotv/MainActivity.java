@@ -16,8 +16,8 @@ public final class MainActivity extends ThemedActivity {
     private LinearLayout root,content,nearby,discoveryArea,manualFields,nav;
     private FrameLayout pages;
     private final View[] panels=new View[5];
-    private final ImageView[] tabIcons=new ImageView[2];
-    private final TextView[] tabLabels=new TextView[2];
+    private final ImageView[] tabIcons=new ImageView[3];
+    private final TextView[] tabLabels=new TextView[3];
     private TextView subtitle,operation;
     private LinearLayout transferStatus;
     private TextView transferTitle,transferName,transferPhase,transferBytes;
@@ -26,7 +26,7 @@ public final class MainActivity extends ThemedActivity {
     private String lastTransferState="";
     private LinearLayout emptyLogs;
     private ImageView hero;
-    private Button disconnect,scanButton,manualButton,recent;
+    private Button disconnect,scanButton,manualButton,recent,scanHelp;
     private EditText manualIp,manualPort;
     private ProgressBar scanProgress;
     private View installRow,adbRow;
@@ -81,8 +81,8 @@ public final class MainActivity extends ThemedActivity {
             else if(i==2)logPage();else if(i==3)settingsPage();else developerPage();
         }
         nav=row();nav.setBackgroundResource(R.drawable.nav_bar);nav.setPadding(dp(8),dp(4),dp(8),dp(4));
-        String[] labels={"Home","Terminal"};int[] icons={R.drawable.ic_home,R.drawable.ic_terminal};
-        for(int i=0;i<labels.length;i++){final int tab=i;LinearLayout item=column();item.setGravity(Gravity.CENTER);item.setMinimumHeight(dp(64));item.setBackgroundResource(R.drawable.text_action);item.setClickable(true);item.setFocusable(true);item.setContentDescription(labels[i]);item.setOnClickListener(v->makePage(tab));
+        String[] labels={"Home","Keyboard","Terminal"};int[] icons={R.drawable.ic_home,R.drawable.ic_remote,R.drawable.ic_terminal};
+        for(int i=0;i<labels.length;i++){final int tab=i;LinearLayout item=column();item.setGravity(Gravity.CENTER);item.setMinimumHeight(dp(64));item.setBackgroundResource(R.drawable.text_action);item.setClickable(true);item.setFocusable(true);item.setContentDescription(labels[i]);item.setOnClickListener(v->{if(tab==1)openRemote();else makePage(tab==0?0:1);});
             ImageView image=icon(icons[i],R.color.muted);image.setPadding(dp(4),dp(4),dp(4),dp(4));tabIcons[i]=image;item.addView(image,new LinearLayout.LayoutParams(dp(56),dp(30)));
             TextView label=text(labels[i],12,R.color.muted);label.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));tabLabels[i]=label;LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.topMargin=dp(3);item.addView(label,lp);
             nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));
@@ -97,7 +97,7 @@ public final class MainActivity extends ThemedActivity {
         boolean returningHome=page!=0&&p==0;
         page=p;for(int i=0;i<panels.length;i++)panels[i].setVisibility(i==p?View.VISIBLE:View.GONE);
         nav.setVisibility(p<2?View.VISIBLE:View.GONE);
-        for(int i=0;i<tabIcons.length;i++){tabIcons[i].setBackgroundResource(i==p?R.drawable.tab_indicator:0);tabIcons[i].setColorFilter(ThemePrefs.color(this,i==p?R.color.accent:R.color.muted));tabLabels[i].setTextColor(ThemePrefs.color(this,i==p?R.color.accent:R.color.muted));((View)tabIcons[i].getParent()).setSelected(i==p);}
+        for(int i=0;i<tabIcons.length;i++){boolean selected=(p==0&&i==0)||(p==1&&i==2);tabIcons[i].setBackgroundResource(selected?R.drawable.tab_indicator:0);tabIcons[i].setColorFilter(ThemePrefs.color(this,selected?R.color.accent:R.color.muted));tabLabels[i].setTextColor(ThemePrefs.color(this,selected?R.color.accent:R.color.muted));((View)tabIcons[i].getParent()).setSelected(selected);}
         refresh();
         if(returningHome&&devices.isEmpty()&&!scanning&&(scanMessage.startsWith("Scan paused")||scanMessage.startsWith("Looking for"))&&(service==null||!service.connected()))scan();
     }
@@ -106,17 +106,24 @@ public final class MainActivity extends ThemedActivity {
         else if(page==3||page==1)makePage(0);
         else super.onBackPressed();
     }
+    private void openRemote(){
+        Intent intent=new Intent(this,com.aditya.sendapptotv.remote.RemoteActivity.class);
+        String last=getPreferences(0).getString("last_ip","");
+        if(!last.isEmpty())intent.putExtra("suggested_host",last);
+        startActivity(intent);
+    }
     private TransferService needService(){if(service==null)throw new IllegalArgumentException("Connection service is starting.");return service;}
     private void home(){
         ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.setClipToPadding(false);content.addView(scroll,new LinearLayout.LayoutParams(-1,-1));LinearLayout body=column();body.setPadding(dp(16),0,dp(16),dp(16));scroll.addView(body);
         LinearLayout heading=row();heading.setMinimumHeight(dp(56));TextView appName=title("Send App to TV",20);heading.addView(appName,new LinearLayout.LayoutParams(0,-2,1));
         heading.addView(iconAction(R.drawable.ic_settings,"Settings",R.color.accent,()->makePage(3)),new LinearLayout.LayoutParams(dp(48),dp(48)));
-        heading.addView(iconAction(R.drawable.ic_help,"Connection help",R.color.muted,()->ConnectionHelp.show(this)),new LinearLayout.LayoutParams(dp(48),dp(48)));body.addView(heading);
+        body.addView(heading);
         LinearLayout panel=card(body,16);LinearLayout heroRow=row();hero=icon(R.drawable.ic_radar,R.color.accent);hero.setBackgroundResource(R.drawable.bg_soft);hero.setPadding(dp(8),dp(8),dp(8),dp(8));heroRow.addView(hero,new LinearLayout.LayoutParams(dp(40),dp(40)));
         LinearLayout info=column();LinearLayout.LayoutParams inf=new LinearLayout.LayoutParams(0,-2,1);inf.leftMargin=dp(12);heroRow.addView(info,inf);connection=title("Find your TV",20);info.addView(connection);subtitle=text("Connect both devices to the same Wi-Fi.",14,R.color.muted);add(info,subtitle,3);panel.addView(heroRow);
         discoveryArea=column();add(panel,discoveryArea,8);LinearLayout scanRow=row();TextView nearbyTitle=title("Nearby devices",16);scanRow.addView(nearbyTitle,new LinearLayout.LayoutParams(0,-2,1));scanButton=action("Scan again",this::scan,true);scanRow.addView(scanButton,new LinearLayout.LayoutParams(-2,-2));discoveryArea.addView(scanRow);
         scanStatus=text(scanMessage,14,R.color.muted);discoveryArea.addView(scanStatus);scanProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);scanProgress.setIndeterminate(true);scanProgress.setVisibility(View.GONE);LinearLayout.LayoutParams progressParams=new LinearLayout.LayoutParams(-1,dp(8));progressParams.topMargin=dp(8);discoveryArea.addView(scanProgress,progressParams);
         nearby=column();discoveryArea.addView(nearby);
+        scanHelp=action("Open Settings → Help",()->{makePage(3);ConnectionHelp.show(this);},true);scanHelp.setVisibility(View.GONE);add(discoveryArea,scanHelp,4);
         recent=action("",()->{String ip=getPreferences(0).getString("last_ip","");String port=getPreferences(0).getString("last_port","5555");connect(new Endpoint(ip,port),getPreferences(0).getString("last_name","Android TV"));},false);recent.setVisibility(View.GONE);add(discoveryArea,recent,6);
         manualButton=action("Manual connection",()->{showManual=!showManual;manualFields.setVisibility(showManual?View.VISIBLE:View.GONE);manualButton.setText(showManual?"Hide manual connection":"Manual connection");},true);add(discoveryArea,manualButton,4);
         manualFields=column();add(discoveryArea,manualFields,8);manualFields.setVisibility(View.GONE);
@@ -182,6 +189,8 @@ public final class MainActivity extends ThemedActivity {
         transferRow(group,R.drawable.ic_appearance,"Appearance","Theme, colors and app icon",()->startActivity(new Intent(this,AppearanceActivity.class)));
         divider(group);
         transferRow(group,R.drawable.ic_logs,"Logs","View, copy or export activity logs",()->makePage(2));
+        divider(group);
+        transferRow(group,R.drawable.ic_help,"Help","ADB setup, troubleshooting and TV Keyboard",()->ConnectionHelp.show(this));
         divider(group);
         transferRow(group,R.drawable.ic_report,"Report a problem","Send a bug report",()->showFeedback(true));
         divider(group);
@@ -282,10 +291,10 @@ public final class MainActivity extends ThemedActivity {
         if(discovery!=null)discovery.stop();devices.clear();names.clear();renderDevices();scanning=true;scanMessage="Looking for ADB-enabled TVs on Wi-Fi…";updateScan();
         discovery=new TvDiscovery(this,new TvDiscovery.Listener(){
             public void found(Endpoint e,String n,String identity){devices.put(e.toString(),e);names.put(e.toString(),n);renderDevices();}
-            public void finished(String status){scanning=false;scanMessage=devices.isEmpty()?"No ADB-enabled TVs found. Check debugging or use manual connection.":"Scan complete. Tap a device to connect.";if(!status.startsWith("Scan complete"))scanMessage=status;updateScan();}
+            public void finished(String status){scanning=false;scanMessage=devices.isEmpty()?"No ADB-enabled TVs found. Go to Settings → Help to troubleshoot, or try manual connection.":"Scan complete. Tap a device to connect.";if(!status.startsWith("Scan complete"))scanMessage=status+(devices.isEmpty()?" Check Settings → Help.":"");updateScan();}
         });discovery.start();
     }
-    private void updateScan(){scanStatus.setText(scanMessage);scanProgress.setVisibility(scanning?View.VISIBLE:View.GONE);scanButton.setEnabled(!scanning);}
+    private void updateScan(){scanStatus.setText(scanMessage);scanProgress.setVisibility(scanning?View.VISIBLE:View.GONE);scanButton.setEnabled(!scanning);if(scanHelp!=null)scanHelp.setVisibility(!scanning&&devices.isEmpty()&&scanMessage.contains("Help")?View.VISIBLE:View.GONE);}
     private void renderDevices(){if(nearby==null)return;nearby.removeAllViews();for(Map.Entry<String,Endpoint> item:devices.entrySet()){
         String name=names.get(item.getKey());LinearLayout r=row();r.setBackgroundResource(R.drawable.device_row);r.setMinimumHeight(dp(60));r.setPadding(dp(12),dp(10),dp(12),dp(10));r.addView(icon(R.drawable.ic_display,R.color.accent),new LinearLayout.LayoutParams(dp(24),dp(24)));LinearLayout labels=column();LinearLayout.LayoutParams labelParams=new LinearLayout.LayoutParams(0,-2,1);labelParams.leftMargin=dp(12);r.addView(labels,labelParams);labels.addView(title(name,16));add(labels,text(item.getKey(),13,R.color.muted),3);r.addView(icon(R.drawable.ic_chevron_right,R.color.accent),new LinearLayout.LayoutParams(dp(20),dp(20)));r.setOnClickListener(v->guard(()->connect(item.getValue(),name)));r.setClickable(true);r.setFocusable(true);add(nearby,r,8);
     }}

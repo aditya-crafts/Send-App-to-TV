@@ -3,7 +3,7 @@
 Independent-edition migration preview • Android Studio project
 
 Package/application ID: `com.aditya.sendapptotv`  
-Version: `3.1.1-preview` (version code 34)  
+Version: `3.2.0-preview` (version code 35)  
 Owner: Aditya Raj • `aditya-crafts`
 
 ## Open and build
@@ -20,6 +20,8 @@ Owner: Aditya Raj • `aditya-crafts`
 - ADB file sending and APK/archive installation; local app and storage browser. Live stage, byte and split-upload progress; explicit TV-confirmed success or unconfirmed failure. Negotiated larger ADB packets and direct package-manager streaming for supported TVs, with staged-file fallback before source bytes are consumed.
 - Wi-Fi send/receive with file timestamps including last_modified.
 - Shell terminal with color-coded phone commands and TV output, history, search, clear and interactive controls.
+- Integrated TV Keyboard from the owner’s TV Keyboard v3.0.3 project. Open the Keyboard tab to discover Android TVs, pair without ADB, and type into a focused TV text field. The original standalone keyboard-only design and encrypted local protocol are retained. A separate new PIN pairing is required because the Android package owns a new private client identity.
+- Connection help lives under Settings, with Standard Android TV, Airtel Xstream ADB and TV Keyboard guides. An empty ADB scan offers a Settings → Help shortcut.
 - Material-inspired glass palette, appearance modes, built-in connection help, and Settings with Appearance, Logs, About developer and local problem reports. Bug reports and feature suggestions submit directly to the owner’s Firebase project; diagnostic logs are optional for bug reports only.
 
 ## Firebase feedback setup
@@ -29,6 +31,10 @@ Owner: Aditya Raj • `aditya-crafts`
 4. After rules propagate, install the preview and submit a test report/suggestion. Check the `bug_reports` and `feature_requests` collections under Data. Wait at least 10 seconds between submissions from the same anonymous account.
    
 The lightweight HTTPS client uses the public Firebase client configuration in `app/src/main/res/values/firebase_feedback.xml` and Firebase Auth ID tokens, not an admin key or the Google Services Gradle plugin. It signs in only on explicit feedback submission. The feedback data comprises a description, app version, Android version, a pseudonymous Firebase UID and server timestamp; optional recent logs (up to 20,000 characters) may include local device names, IP addresses and filenames. Feature requests never contain logs. Only an authorized console operator can read reports under the included rules; the app cannot read, edit or delete reports. The per-account cooldown is basic spam mitigation, not bot-proof protection. Cloud configuration and rules must be deployed by the owner; no production probe or submission was made during development.
+
+## Keyboard connection
+
+Use the **Keyboard** tab, tap **Connect TV**, choose Find TVs or enter an IP address, and confirm the six-character pairing code displayed on the TV. The phone and TV must be on the same local network, and Android TV Remote Service v5+ must be available. ADB is not required for this feature. The last ADB TV address is offered only as an initial hint; it does not authorize a remote session. The focus-sensitive input, paste, clear, backspace, space and enter actions are retained exactly as in TV Keyboard 3.0.3, alongside opt-in reconnect. Use the TV’s usual remote to open a text field; keyboard controls stay disabled until the TV reports focus. This version intentionally does not restore the older full D-pad/touchpad remote, since the requested 3.0.3 edition was keyboard-only. The keyboard page retains its original matte dark design; other pages retain the current appearance theme. Returning from the keyboard page closes its separate remote connection; the main ADB service is unaffected.
 
 ## Preview limitations
 

@@ -1,0 +1,12 @@
+<resources>
+    <style name="RemoteTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#272925</item>
+        <item name="android:navigationBarColor">#272925</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowBackground">#272925</item>
+        <item name="android:colorAccent">#75E2CE</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>
