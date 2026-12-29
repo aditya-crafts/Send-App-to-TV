@@ -1,14 +1,14 @@
 # Send App to TV
 
-Independent-edition migration preview • Android Studio project
+Open-source Android TV transfer and keyboard app • Android Studio project
 
 Package/application ID: `com.aditya.sendapptotv`  
-Version: `3.2.5-preview` (revision 2, version code 41)  
+Version: `3.2.6-preview` (version code 42)  
 Owner: Aditya Raj • `aditya-crafts`
 
 ## Open and build
 
-1. Extract this project into a new folder, separate from the old repository.
+1. Extract this project or clone the repository.
 2. In Android Studio, choose **Open** and select the folder containing `settings.gradle`.
 3. Install Android SDK 35 and use JDK 17. Allow Gradle sync to complete.
 4. Run `gradlew.bat testDebugUnitTest assembleDebug` on Windows.
@@ -47,4 +47,4 @@ The newly written classic ADB transport and installation sessions require real-d
 
 ## License
 
-See LICENSE (MIT for original contributions) and notices/THIRD-PARTY.md for applicable scope and third-party provenance. Do not apply this license retroactively to prior releases. Keep the original private repository and its 25 historical tags/releases intact.
+Copyright © 2026 Aditya Raj (aditya-crafts). Original contributions are licensed under the MIT License; see LICENSE and notices/THIRD-PARTY.md for scope and third-party provenance. The app includes these notices under Settings → About Developer → Copyright & license. Historical releases retain their original terms and provenance; the MIT license is not applied retroactively. Repository visibility is a separate owner decision.

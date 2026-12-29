@@ -278,6 +278,20 @@ public final class MainActivity extends ThemedActivity {
         sectionHeading(body,"Contact developer");
         LinearLayout contact=card(body,0);
         transferRow(contact,R.drawable.ic_mail,"Email",getString(R.string.developer_email),this::openDeveloperEmail);
+        sectionHeading(body,"Copyright & license");
+        LinearLayout legal=card(body,0);
+        transferRow(legal,R.drawable.ic_help,"MIT License","© 2026 Aditya Raj · Original contributions",()->showLegalNotice("MIT License","license/MIT.txt"));
+        transferRow(legal,R.drawable.ic_help,"Third-party notices","Licenses and historical provenance",()->showLegalNotice("Third-party notices","license/THIRD-PARTY.md"));
+        transferRow(legal,R.drawable.ic_help,"Apache License 2.0","Gradle wrapper license",()->showLegalNotice("Apache License 2.0","license/Apache-2.0.txt"));
+    }
+    private void showLegalNotice(String heading,String asset){
+        try(java.io.InputStream in=getAssets().open(asset); java.util.Scanner scanner=new java.util.Scanner(in,"UTF-8")){
+            scanner.useDelimiter("\\A");
+            String notice=scanner.hasNext()?scanner.next():"";
+            new AlertDialog.Builder(this).setTitle(heading).setMessage(notice).setPositiveButton("Done",null).show();
+        }catch(java.io.IOException e){
+            Toast.makeText(this,"License notice unavailable. See the repository notices.",Toast.LENGTH_LONG).show();
+        }
     }
     private void openDeveloperEmail(){
         String email=getString(R.string.developer_email);

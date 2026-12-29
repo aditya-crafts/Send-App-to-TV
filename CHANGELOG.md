@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.2.6-preview
+- Add copyright, MIT license text and third-party notices under About Developer.
+- Preserve existing licenses, historical provenance and all transfer and keyboard features.
+
 ## 3.2.5-preview (revision 2, version code 41)
 - Persist the read/write URI permissions returned by Android Files for local phone folder selections, and release replaced/reset grants if neither setting still uses them. Preserve existing broad shared-storage access and local paths.
 - Add a TV ADB directory browser with writable-folder selection, parent and internal storage navigation, and manual/reset fallback. Folder listing is read-only and serialized with existing ADB jobs.
