@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.6-preview
+- Replace the Home appearance shortcut with a Settings gear.
+- Move Appearance and Logs into Settings, with Home and Terminal as the only bottom tabs.
+- Add local problem reports with optional diagnostic logs, copy and Android share sheet. No automatic submission.
+- Preserve connection help, existing theme controls, terminal, transfer behavior, and app installer.
+- Add four report-formatting and privacy tests.
+
 ## 3.0.5-preview
 - Negotiate modern ADB frame sizes up to 1 MiB instead of forcing 4 KiB. Retain 4 KiB legacy limit for older peers.
 - Stream base and split APKs directly to package-manager install sessions when supported, avoiding a temporary file and separate write/delete commands for every split.

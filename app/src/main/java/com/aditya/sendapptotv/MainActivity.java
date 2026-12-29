@@ -15,9 +15,9 @@ public final class MainActivity extends ThemedActivity {
     private boolean bound;
     private LinearLayout root,content,nearby,discoveryArea,manualFields,nav;
     private FrameLayout pages;
-    private final View[] panels=new View[3];
-    private final ImageView[] tabIcons=new ImageView[3];
-    private final TextView[] tabLabels=new TextView[3];
+    private final View[] panels=new View[4];
+    private final ImageView[] tabIcons=new ImageView[2];
+    private final TextView[] tabLabels=new TextView[2];
     private TextView subtitle,operation;
     private LinearLayout transferStatus;
     private TextView transferTitle,transferName,transferPhase,transferBytes;
@@ -75,14 +75,14 @@ public final class MainActivity extends ThemedActivity {
         root=column();root.setBackgroundResource(R.drawable.glass_canvas);root.setFocusableInTouchMode(true);
         root.setOnApplyWindowInsetsListener((v,inset)->{v.setPadding(inset.getSystemWindowInsetLeft(),inset.getSystemWindowInsetTop(),inset.getSystemWindowInsetRight(),0);return inset;});
         setContentView(root);pages=new FrameLayout(this);root.addView(pages,new LinearLayout.LayoutParams(-1,0,1));
-        for(int i=0;i<3;i++){
+        for(int i=0;i<panels.length;i++){
             content=column();panels[i]=content;pages.addView(content,new FrameLayout.LayoutParams(-1,-1));
             if(i==0)home();else if(i==1){View terminalView=getLayoutInflater().inflate(R.layout.terminal,content,false);terminalView.setVisibility(View.VISIBLE);content.addView(terminalView,new LinearLayout.LayoutParams(-1,-1));terminal=new TerminalPanel(this,cmd->needService().execute(cmd),()->needService().openShell(),()->needService().cancel());}
-            else logPage();
+            else if(i==2)logPage();else settingsPage();
         }
         nav=row();nav.setBackgroundResource(R.drawable.nav_bar);nav.setPadding(dp(8),dp(4),dp(8),dp(4));
-        String[] labels={"Home","Terminal","Logs"};int[] icons={R.drawable.ic_home,R.drawable.ic_terminal,R.drawable.ic_logs};
-        for(int i=0;i<3;i++){final int tab=i;LinearLayout item=column();item.setGravity(Gravity.CENTER);item.setMinimumHeight(dp(64));item.setBackgroundResource(R.drawable.text_action);item.setClickable(true);item.setFocusable(true);item.setContentDescription(labels[i]);item.setOnClickListener(v->makePage(tab));
+        String[] labels={"Home","Terminal"};int[] icons={R.drawable.ic_home,R.drawable.ic_terminal};
+        for(int i=0;i<labels.length;i++){final int tab=i;LinearLayout item=column();item.setGravity(Gravity.CENTER);item.setMinimumHeight(dp(64));item.setBackgroundResource(R.drawable.text_action);item.setClickable(true);item.setFocusable(true);item.setContentDescription(labels[i]);item.setOnClickListener(v->makePage(tab));
             ImageView image=icon(icons[i],R.color.muted);image.setPadding(dp(4),dp(4),dp(4),dp(4));tabIcons[i]=image;item.addView(image,new LinearLayout.LayoutParams(dp(56),dp(30)));
             TextView label=text(labels[i],12,R.color.muted);label.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));tabLabels[i]=label;LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.topMargin=dp(3);item.addView(label,lp);
             nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));
@@ -93,14 +93,24 @@ public final class MainActivity extends ThemedActivity {
         root.requestApplyInsets();
     }
     private void makePage(int p){
-        page=p;for(int i=0;i<3;i++){panels[i].setVisibility(i==p?View.VISIBLE:View.GONE);tabIcons[i].setBackgroundResource(i==p?R.drawable.tab_indicator:0);tabIcons[i].setColorFilter(ThemePrefs.color(this,i==p?R.color.accent:R.color.muted));tabLabels[i].setTextColor(ThemePrefs.color(this,i==p?R.color.accent:R.color.muted));((View)tabIcons[i].getParent()).setSelected(i==p);}
+        if(p<0||p>=panels.length)p=0;
+        boolean returningHome=page!=0&&p==0;
+        page=p;for(int i=0;i<panels.length;i++)panels[i].setVisibility(i==p?View.VISIBLE:View.GONE);
+        nav.setVisibility(p<2?View.VISIBLE:View.GONE);
+        for(int i=0;i<tabIcons.length;i++){tabIcons[i].setBackgroundResource(i==p?R.drawable.tab_indicator:0);tabIcons[i].setColorFilter(ThemePrefs.color(this,i==p?R.color.accent:R.color.muted));tabLabels[i].setTextColor(ThemePrefs.color(this,i==p?R.color.accent:R.color.muted));((View)tabIcons[i].getParent()).setSelected(i==p);}
         refresh();
+        if(returningHome&&devices.isEmpty()&&!scanning&&(scanMessage.startsWith("Scan paused")||scanMessage.startsWith("Looking for"))&&(service==null||!service.connected()))scan();
+    }
+    @Override public void onBackPressed(){
+        if(page==2)makePage(3);
+        else if(page==3||page==1)makePage(0);
+        else super.onBackPressed();
     }
     private TransferService needService(){if(service==null)throw new IllegalArgumentException("Connection service is starting.");return service;}
     private void home(){
         ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.setClipToPadding(false);content.addView(scroll,new LinearLayout.LayoutParams(-1,-1));LinearLayout body=column();body.setPadding(dp(16),0,dp(16),dp(16));scroll.addView(body);
         LinearLayout heading=row();heading.setMinimumHeight(dp(56));TextView appName=title("Send App to TV",20);heading.addView(appName,new LinearLayout.LayoutParams(0,-2,1));
-        heading.addView(iconAction(R.drawable.ic_appearance,"Appearance settings",R.color.accent,()->startActivity(new Intent(this,AppearanceActivity.class))),new LinearLayout.LayoutParams(dp(48),dp(48)));
+        heading.addView(iconAction(R.drawable.ic_settings,"Settings",R.color.accent,()->makePage(3)),new LinearLayout.LayoutParams(dp(48),dp(48)));
         heading.addView(iconAction(R.drawable.ic_help,"Connection help",R.color.muted,()->ConnectionHelp.show(this)),new LinearLayout.LayoutParams(dp(48),dp(48)));body.addView(heading);
         LinearLayout panel=card(body,16);LinearLayout heroRow=row();hero=icon(R.drawable.ic_radar,R.color.accent);hero.setBackgroundResource(R.drawable.bg_soft);hero.setPadding(dp(8),dp(8),dp(8),dp(8));heroRow.addView(hero,new LinearLayout.LayoutParams(dp(40),dp(40)));
         LinearLayout info=column();LinearLayout.LayoutParams inf=new LinearLayout.LayoutParams(0,-2,1);inf.leftMargin=dp(12);heroRow.addView(info,inf);connection=title("Find your TV",20);info.addView(connection);subtitle=text("Connect both devices to the same Wi-Fi.",14,R.color.muted);add(info,subtitle,3);panel.addView(heroRow);
@@ -157,8 +167,60 @@ public final class MainActivity extends ThemedActivity {
         r.addView(icon(drawable,R.color.accent),new LinearLayout.LayoutParams(dp(24),dp(24)));LinearLayout labels=column();LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);params.leftMargin=dp(16);r.addView(labels,params);labels.addView(title(heading,16));add(labels,text(body,13,R.color.muted),3);r.addView(icon(R.drawable.ic_chevron_right,R.color.hint),new LinearLayout.LayoutParams(dp(20),dp(20)));parent.addView(r,new LinearLayout.LayoutParams(-1,-2));return r;
     }
     private void divider(LinearLayout container){View v=new View(this);v.setBackgroundColor(ThemePrefs.color(this,R.color.divider));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.leftMargin=dp(56);lp.rightMargin=dp(16);container.addView(v,lp);}
+    private String appVersion(){
+        try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
+        catch(PackageManager.NameNotFoundException e){return "Unknown";}
+    }
+    private void settingsPage(){
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
+        content.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
+        LinearLayout body=column();body.setPadding(dp(16),0,dp(16),dp(20));scroll.addView(body);
+        LinearLayout heading=row();heading.setMinimumHeight(dp(56));
+        heading.addView(iconAction(R.drawable.ic_back,"Back to Home",R.color.ink,()->makePage(0)),new LinearLayout.LayoutParams(dp(48),dp(48)));
+        heading.addView(title("Settings",22),new LinearLayout.LayoutParams(0,-2,1));body.addView(heading);
+        LinearLayout group=card(body,0);
+        transferRow(group,R.drawable.ic_appearance,"Appearance","Theme, colors and app icon",()->startActivity(new Intent(this,AppearanceActivity.class)));
+        divider(group);
+        transferRow(group,R.drawable.ic_logs,"Logs","View, copy or export activity logs",()->makePage(2));
+        divider(group);
+        transferRow(group,R.drawable.ic_report,"Report a problem","Describe an issue and share a report",this::showProblemReport);
+        TextView version=text("Version "+appVersion(),12,R.color.muted);version.setGravity(Gravity.CENTER);add(body,version,16);
+    }
+    private void showProblemReport(){
+        LinearLayout form=column();form.setPadding(dp(24),dp(8),dp(24),dp(8));
+        EditText description=new EditText(this);description.setHint("What happened?");
+        description.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        description.setGravity(Gravity.TOP);description.setMinLines(3);description.setMaxLines(6);
+        description.setBackgroundResource(R.drawable.field);description.setPadding(dp(12),dp(12),dp(12),dp(12));
+        form.addView(description,new LinearLayout.LayoutParams(-1,-2));
+        CheckBox include=new CheckBox(this);include.setText("Include diagnostic logs");include.setChecked(false);add(form,include,8);
+        add(form,text("Logs may contain device names, IP addresses and filenames. Nothing is sent automatically.",12,R.color.muted),4);
+        ScrollView scroll=new ScrollView(this);scroll.addView(form);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Report a problem").setView(scroll)
+                .setNegativeButton("Cancel",null).setNeutralButton("Copy",null).setPositiveButton("Share",null).create();
+        dialog.setOnShowListener(v->{
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(x->finishReport(dialog,description,include.isChecked(),false));
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->finishReport(dialog,description,include.isChecked(),true));
+        });
+        dialog.show();
+    }
+    private void finishReport(AlertDialog dialog,EditText description,boolean includeLogs,boolean share){
+        String details=description.getText().toString().trim();
+        if(details.isEmpty()){description.setError("Describe the problem first.");description.requestFocus();return;}
+        String report=ProblemReport.build(details,appVersion(),Build.VERSION.RELEASE,includeLogs,includeLogs?TransferService.LOG.text():"");
+        guard(()->{
+            if(share){
+                Intent intent=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"Send App to TV problem report").putExtra(Intent.EXTRA_TEXT,report);
+                startActivity(Intent.createChooser(intent,"Share problem report"));
+            }else{
+                ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Problem report",report));
+                Toast.makeText(this,"Report copied",Toast.LENGTH_SHORT).show();
+            }
+            dialog.dismiss();
+        });
+    }
     private void logPage(){
-        content.setPadding(dp(16),0,dp(16),dp(18));LinearLayout heading=row();heading.setMinimumHeight(dp(56));heading.addView(title("Logs",22),new LinearLayout.LayoutParams(0,-2,1));heading.addView(iconAction(R.drawable.ic_trash,"Clear logs",R.color.muted,()->TransferService.LOG.clear()),new LinearLayout.LayoutParams(dp(48),dp(48)));content.addView(heading);
+        content.setPadding(dp(16),0,dp(16),dp(18));LinearLayout heading=row();heading.setMinimumHeight(dp(56));heading.addView(iconAction(R.drawable.ic_back,"Back to Settings",R.color.ink,()->makePage(3)),new LinearLayout.LayoutParams(dp(48),dp(48)));heading.addView(title("Logs",22),new LinearLayout.LayoutParams(0,-2,1));heading.addView(iconAction(R.drawable.ic_trash,"Clear logs",R.color.muted,()->TransferService.LOG.clear()),new LinearLayout.LayoutParams(dp(48),dp(48)));content.addView(heading);
         FrameLayout pane=new FrameLayout(this);pane.setBackgroundResource(R.drawable.console_surface);content.addView(pane,new LinearLayout.LayoutParams(-1,0,1));ScrollView sc=new ScrollView(this);logs=text("",13,R.color.ink);logs.setTypeface(Typeface.MONOSPACE);logs.setLineSpacing(dp(4),1);logs.setTextIsSelectable(true);logs.setPadding(dp(16),dp(10),dp(16),dp(10));sc.addView(logs);pane.addView(sc,new FrameLayout.LayoutParams(-1,-1));emptyLogs=column();emptyLogs.setGravity(Gravity.CENTER);emptyLogs.setPadding(dp(32),0,dp(32),0);ImageView placeholder=icon(R.drawable.ic_logs,R.color.accent);placeholder.setPadding(dp(15),dp(15),dp(15),dp(15));placeholder.setBackgroundResource(R.drawable.bg_soft);emptyLogs.addView(placeholder,new LinearLayout.LayoutParams(dp(58),dp(58)));TextView emptyHeading=title("No logs yet",19);LinearLayout.LayoutParams emptyHeadingParams=new LinearLayout.LayoutParams(-2,-2);emptyHeadingParams.topMargin=dp(18);emptyLogs.addView(emptyHeading,emptyHeadingParams);TextView emptyText=text("Connection and transfer activity will appear here.",14,R.color.muted);emptyText.setGravity(Gravity.CENTER);add(emptyLogs,emptyText,8);pane.addView(emptyLogs,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout tools=row();Button copy=action("Copy logs",()->((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Transfer log",TransferService.LOG.text())),false);copy.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_copy,0,0,0);copy.setCompoundDrawablePadding(dp(8));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.rightMargin=dp(7);tools.addView(copy,cp);Button export=action("Export",()->startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain").putExtra(Intent.EXTRA_TITLE,"send-app-to-tv-log.txt"),EXPORT_LOG),false);export.setBackgroundResource(R.drawable.primary);export.setTextColor(getColorStateList(R.color.button_primary_text));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1);ep.leftMargin=dp(7);tools.addView(export,ep);add(content,tools,16);
     }
