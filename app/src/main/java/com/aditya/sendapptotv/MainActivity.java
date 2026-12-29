@@ -29,7 +29,8 @@ public final class MainActivity extends ThemedActivity {
     private Button disconnect,scanButton,manualButton,recent,scanHelp;
     private EditText manualIp,manualPort;
     private ProgressBar scanProgress;
-    private View installRow,adbRow;
+    private View installRow,adbRow,phoneFolderRow,tvFolderRow,browserFolderRow;
+    private TextView notificationHint;
     private String scanMessage="Looking for ADB-enabled TVs on Wi-Fi…";
     private boolean scanning,showManual;
     private String lastLog="";
@@ -57,6 +58,7 @@ public final class MainActivity extends ThemedActivity {
         }
     }
     @Override protected void onSaveInstanceState(Bundle state){state.putInt("page",page);super.onSaveInstanceState(state);}
+    @Override protected void onResume(){super.onResume();refreshStorageLabels();}
     @Override protected void onStart(){super.onStart();if(!bound)bound=bindService(new Intent(this,TransferService.class),binding,BIND_AUTO_CREATE);ui.post(update);if(page==0&&devices.isEmpty()&&(service==null||!service.connected()))scan();}
     @Override protected void onStop(){ui.removeCallbacks(update);if(discovery!=null){discovery.stop();discovery=null;}if(scanning){scanning=false;scanMessage="Scan paused. Tap Scan again.";}updateScan();super.onStop();}
     @Override protected void onDestroy(){if(bound){unbindService(binding);bound=false;}super.onDestroy();}
@@ -132,7 +134,7 @@ public final class MainActivity extends ThemedActivity {
         Button manualConnect=action("Connect",()->connect(new Endpoint(manualIp.getText().toString(),manualPort.getText().toString()),"Android TV"),false);manualConnect.setBackgroundResource(R.drawable.primary);manualConnect.setTextColor(getColorStateList(R.color.button_primary_text));add(manualFields,manualConnect,12);
         operation=text("",14,R.color.muted);operation.setGravity(Gravity.CENTER);operation.setVisibility(View.GONE);add(panel,operation,8);createTransferStatus(panel);disconnect=action("Disconnect",()->{TransferService t=needService();if(t.busy())t.cancel();else t.disconnect();},false);disconnect.setVisibility(View.GONE);add(panel,disconnect,16);
         TextView section=title("Transfer",14);section.setTextColor(ThemePrefs.color(this,R.color.muted));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(20);sp.bottomMargin=dp(8);body.addView(section,sp);
-        LinearLayout transfer=card(body,0);installRow=transferRow(transfer,R.drawable.ic_package,"Install apps","Phone apps · APK, APKM, XAPK",()->pick(PICK_INSTALL));divider(transfer);adbRow=transferRow(transfer,R.drawable.ic_folder,"Send via ADB","To TV Downloads · ADB connection",()->pick(PICK_ADB));divider(transfer);transferRow(transfer,R.drawable.ic_wifi_send,"Send via Wi-Fi","To a file receiver · no ADB",()->pick(PICK_WIFI));divider(transfer);transferRow(transfer,R.drawable.ic_receive,"Receive files","From TV via Wi-Fi · no ADB",()->new ReceivePanel(this));
+        LinearLayout transfer=card(body,0);installRow=transferRow(transfer,R.drawable.ic_package,"Install apps","Phone apps · APK, APKM, XAPK",()->pick(PICK_INSTALL));divider(transfer);adbRow=transferRow(transfer,R.drawable.ic_folder,"Send via ADB",StoragePrefs.tv(this)+" · ADB connection",()->pick(PICK_ADB));divider(transfer);transferRow(transfer,R.drawable.ic_wifi_send,"Send via Wi-Fi","To a file receiver · no ADB",()->pick(PICK_WIFI));divider(transfer);transferRow(transfer,R.drawable.ic_receive,"Receive files","From TV via Wi-Fi · no ADB",()->new ReceivePanel(this));
     }
     private void createTransferStatus(LinearLayout panel){
         transferStatus=column();transferStatus.setVisibility(View.GONE);add(panel,transferStatus,14);
@@ -171,7 +173,7 @@ public final class MainActivity extends ThemedActivity {
     }
     private View transferRow(LinearLayout parent,int drawable,String heading,String body,Runnable callback){
         LinearLayout r=row();r.setMinimumHeight(dp(70));r.setPadding(dp(16),dp(12),dp(16),dp(12));r.setBackgroundResource(R.drawable.text_action);r.setClickable(true);r.setFocusable(true);r.setOnClickListener(v->guard(callback));
-        r.addView(icon(drawable,R.color.accent),new LinearLayout.LayoutParams(dp(24),dp(24)));LinearLayout labels=column();LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);params.leftMargin=dp(16);r.addView(labels,params);labels.addView(title(heading,16));add(labels,text(body,13,R.color.muted),3);r.addView(icon(R.drawable.ic_chevron_right,R.color.hint),new LinearLayout.LayoutParams(dp(20),dp(20)));parent.addView(r,new LinearLayout.LayoutParams(-1,-2));return r;
+        r.addView(icon(drawable,R.color.accent),new LinearLayout.LayoutParams(dp(24),dp(24)));LinearLayout labels=column();LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);params.leftMargin=dp(16);r.addView(labels,params);labels.addView(title(heading,16));TextView summary=text(body,13,R.color.muted);r.setTag(summary);add(labels,summary,3);r.addView(icon(R.drawable.ic_chevron_right,R.color.hint),new LinearLayout.LayoutParams(dp(20),dp(20)));parent.addView(r,new LinearLayout.LayoutParams(-1,-2));return r;
     }
     private void divider(LinearLayout container){View v=new View(this);v.setBackgroundColor(ThemePrefs.color(this,R.color.divider));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.leftMargin=dp(56);lp.rightMargin=dp(16);container.addView(v,lp);}
     private String appVersion(){
@@ -190,6 +192,22 @@ public final class MainActivity extends ThemedActivity {
         sectionHeading(body,"Connection");
         LinearLayout connectionHelp=card(body,0);
         transferRow(connectionHelp,R.drawable.ic_help,"Help","ADB setup, troubleshooting and TV Keyboard",()->ConnectionHelp.show(this));
+        sectionHeading(body,"Storage & transfers");
+        LinearLayout storage=card(body,0);
+        phoneFolderRow=transferRow(storage,R.drawable.ic_receive,"Phone receive folder",StoragePrefs.label(this,StoragePrefs.RECEIVE),()->StorageFolderPicker.choose(this,StoragePrefs.RECEIVE,this::refreshStorageLabels));divider(storage);
+        tvFolderRow=transferRow(storage,R.drawable.ic_folder,"TV transfer folder (ADB)",StoragePrefs.tv(this),this::editTvFolder);divider(storage);
+        browserFolderRow=transferRow(storage,R.drawable.ic_browse_folder,"File manager start folder",StoragePrefs.label(this,StoragePrefs.BROWSER),()->StorageFolderPicker.choose(this,StoragePrefs.BROWSER,this::refreshStorageLabels));divider(storage);
+        LinearLayout notificationBox=column();notificationBox.setPadding(dp(16),dp(12),dp(16),dp(12));storage.addView(notificationBox);
+        Switch notifications=new Switch(this);notifications.setText("Transfer notifications");notifications.setTextSize(16);notifications.setTextColor(ThemePrefs.color(this,R.color.ink));notifications.setMinHeight(dp(48));
+        notifications.setChecked(StoragePrefs.notifyResults(this));notificationBox.addView(notifications,new LinearLayout.LayoutParams(-1,-2));
+        notificationHint=text("",13,R.color.muted);notificationHint.setPadding(0,0,0,dp(4));notificationBox.addView(notificationHint);
+        notificationHint.setOnClickListener(v->notificationSettings());
+        notifications.setOnCheckedChangeListener((v,checked)->{
+            StoragePrefs.prefs(this).edit().putBoolean(StoragePrefs.NOTIFY,checked).apply();refreshStorageLabels();
+            if(checked&&Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},49);
+        });
+        TransferNotifications.channel(this);refreshStorageLabels();
         sectionHeading(body,"Support");
         LinearLayout support=card(body,0);
         transferRow(support,R.drawable.ic_report,"Report a problem","Send a bug report",()->showFeedback(true));
@@ -201,6 +219,39 @@ public final class MainActivity extends ThemedActivity {
         transferRow(developer,R.drawable.ic_person,"About Developer","Aditya Raj",()->makePage(4));
         TextView version=text("Version "+appVersion(),12,R.color.muted);version.setGravity(Gravity.CENTER);add(body,version,16);
     }
+    private void rowSummary(View row,String label){if(row!=null&&row.getTag() instanceof TextView)((TextView)row.getTag()).setText(label);}
+    private void refreshStorageLabels(){
+        rowSummary(phoneFolderRow,StoragePrefs.label(this,StoragePrefs.RECEIVE));
+        rowSummary(tvFolderRow,StoragePrefs.tv(this));rowSummary(browserFolderRow,StoragePrefs.label(this,StoragePrefs.BROWSER));
+        rowSummary(adbRow,StoragePrefs.tv(this)+" · ADB connection");
+        if(notificationHint!=null){
+            NotificationManager nm=getSystemService(NotificationManager.class);
+            boolean allowed=nm!=null&&nm.areNotificationsEnabled()&&(nm.getNotificationChannel(TransferNotifications.CHANNEL)==null||nm.getNotificationChannel(TransferNotifications.CHANNEL).getImportance()!=NotificationManager.IMPORTANCE_NONE);
+            notificationHint.setText(!StoragePrefs.notifyResults(this)?"Off":allowed?"Notify when a transfer or installation finishes":"Blocked by Android. Tap to enable.");
+            notificationHint.setClickable(StoragePrefs.notifyResults(this)&&!allowed);
+        }
+    }
+    private void notificationSettings(){
+        Intent intent=new Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()).putExtra(android.provider.Settings.EXTRA_CHANNEL_ID,TransferNotifications.CHANNEL);
+        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
+            intent=new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName());
+        try{startActivity(intent);}catch(ActivityNotFoundException e){Toast.makeText(this,"Open Android Settings → Apps → Send App to TV → Notifications.",Toast.LENGTH_LONG).show();}
+    }
+    private void editTvFolder(){
+        LinearLayout wrap=column();wrap.setPadding(dp(24),dp(8),dp(24),dp(8));
+        TextView hint=text("ADB files only. The TV folder will be created if needed. Wi-Fi sends use the receiving app's destination.",13,R.color.muted);wrap.addView(hint);
+        EditText field=new EditText(this);field.setSingleLine(true);field.setText(StoragePrefs.tv(this));field.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);add(wrap,field,10);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("TV transfer folder (ADB)").setView(wrap)
+            .setNegativeButton("Cancel",null).setNeutralButton("Reset",(d,w)->{StoragePrefs.prefs(this).edit().remove(StoragePrefs.TV).apply();refreshStorageLabels();})
+            .setPositiveButton("Save",null).create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            try{String value=TransferPaths.tvPath(field.getText().toString());StoragePrefs.prefs(this).edit().putString(StoragePrefs.TV,value).apply();refreshStorageLabels();dialog.dismiss();}
+            catch(IllegalArgumentException e){field.setError(e.getMessage());}
+        });
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);refreshStorageLabels();}
     private void sectionHeading(LinearLayout body,String label){
         TextView heading=title(label,14);heading.setTextColor(ThemePrefs.color(this,R.color.muted));
         LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.topMargin=dp(20);params.bottomMargin=dp(8);body.addView(heading,params);
@@ -316,7 +367,7 @@ public final class MainActivity extends ThemedActivity {
         String[] apps=data.getStringArrayExtra(TransferService.APPS);
         if(req==PICK_WIFI){Intent i=new Intent(this,WifiSendActivity.class);if(clip!=null)i.setClipData(clip);else if(!uris.isEmpty())i.setClipData(ClipData.newRawUri("File",uris.get(0)));startActivity(i);return;}
         int count=uris.size()+(apps==null?0:apps.length);
-        if(count>0)new AlertDialog.Builder(this).setTitle(req==PICK_INSTALL?"Install selected apps?":"Send selected files?").setMessage(count+" item(s) → "+(service==null?"TV":service.model)).setNegativeButton("Cancel",null).setPositiveButton("Proceed",(d,w)->guard(()->needService().send(uris,req==PICK_INSTALL,apps))).show();
+        if(count>0)new AlertDialog.Builder(this).setTitle(req==PICK_INSTALL?"Install selected apps?":"Send selected files?").setMessage(count+" item(s) → "+(service==null?"TV":service.model)+(req==PICK_ADB?"\nFolder: "+StoragePrefs.tv(this):"")).setNegativeButton("Cancel",null).setPositiveButton("Proceed",(d,w)->guard(()->needService().send(uris,req==PICK_INSTALL,apps))).show();
     }
     private CharSequence styledLog(String value){
         android.text.SpannableString result=new android.text.SpannableString(value);

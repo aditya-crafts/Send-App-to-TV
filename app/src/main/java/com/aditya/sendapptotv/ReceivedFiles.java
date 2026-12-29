@@ -17,18 +17,24 @@ final class ReceivedFiles implements ReceiveProtocol.Destination {
     static final String FOLDER = "Send App to TV";
     static final String LOCATION = "Downloads/" + FOLDER;
     private final Context context;
-    ReceivedFiles(Context context) { this.context = context.getApplicationContext(); }
+    private final File customFolder;
+    ReceivedFiles(Context context) throws IOException {
+        this.context = context.getApplicationContext();
+        customFolder=StoragePrefs.custom(context,StoragePrefs.RECEIVE).isEmpty()?null:
+            StoragePrefs.validate(context,StoragePrefs.selected(context,StoragePrefs.RECEIVE),true);
+    }
+    String location(){return customFolder==null?LOCATION:customFolder.getAbsolutePath();}
 
     @Override public long available() throws IOException {
         try {
-            return Math.max(0, new StatFs(Environment.getExternalStorageDirectory().getAbsolutePath())
+            return Math.max(0, new StatFs(customFolder==null?Environment.getExternalStorageDirectory().getAbsolutePath():StoragePrefs.validate(context,customFolder,true).getAbsolutePath())
                     .getAvailableBytes() - 16L * 1024 * 1024);
         } catch (RuntimeException e) { throw new IOException("Phone storage not available", e); }
     }
 
     @Override public ReceiveProtocol.FileTarget open(String filename) throws IOException {
-        if (Build.VERSION.SDK_INT >= 29) return media(filename);
-        File folder = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), FOLDER);
+        if (customFolder==null && Build.VERSION.SDK_INT >= 29) return media(filename);
+        File folder = customFolder==null?StoragePrefs.defaultReceive():StoragePrefs.validate(context,customFolder,true);
         if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("Cannot create download folder");
         File pending = File.createTempFile(".receiving-", ".part", folder);
         final FileOutputStream output;
@@ -52,6 +58,7 @@ final class ReceivedFiles implements ReceiveProtocol.Destination {
                     throw new IOException("Could not save file");
                 }
                 done = true;
+                try { android.media.MediaScannerConnection.scanFile(context,new String[]{result.getAbsolutePath()},null,null); } catch(RuntimeException ignored) {}
             }
             public void close() throws IOException {
                 try { output.close(); } finally { if (!done) pending.delete(); }

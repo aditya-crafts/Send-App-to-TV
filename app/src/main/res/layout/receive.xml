@@ -21,6 +21,6 @@
         android:max="100" />
     <TextView android:id="@+id/receive_detail" style="@style/Body" android:layout_width="match_parent"
         android:layout_marginTop="12dp" android:text="Connect both devices to the same Wi-Fi." />
-    <TextView style="@style/Body" android:layout_width="match_parent" android:textSize="13sp"
-        android:layout_marginTop="16dp" android:text="Files from local devices are automatically accepted while this screen is open. Use trusted Wi-Fi only.\n\nSaved to Downloads/Send App to TV. No ADB connection required." />
+    <TextView android:id="@+id/receive_location" style="@style/Body" android:layout_width="match_parent" android:textSize="13sp"
+        android:layout_marginTop="16dp" android:text="Files from local devices are automatically accepted while this screen is open. Use trusted Wi-Fi only.\n\nNo ADB connection required." />
 </LinearLayout>

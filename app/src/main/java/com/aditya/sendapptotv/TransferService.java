@@ -107,6 +107,8 @@ public final class TransferService extends Service {
     void send(List<Uri> uris,boolean install,String[] apps){
         if(endpoint==null)throw new IllegalArgumentException("Connect to a TV first.");
         if(running)throw new IllegalArgumentException("Another operation is active.");
+        final String destination=install?null:TransferPaths.tvPath(StoragePrefs.tv(this));
+        final String targetName=model;
         final TransferProgress batch=new TransferProgress(install,uris.size()+(apps==null?0:apps.length));
         transfer=batch;
         launch(install?"Installing apps":"Sending files",false,false,()->{
@@ -125,11 +127,12 @@ public final class TransferService extends Service {
                         LOG.add("Installed "+doc.name+" • TV confirmed");
                     }else{
                         String name=doc.name.replace('/', '_').replace((char)92,'_').replaceAll("[\\p{Cntrl}]","_");if(name.equals(".")||name.equals("..")||name.isEmpty())name="file";
-                        String path="/sdcard/Download/"+name;
+                        String path=destination+"/"+name;
                         batch.phase("Preparing TV destination",0,0);
                         String exists=command("if [ -e "+quote(path)+" ]; then echo yes; fi").trim();
-                        if(exists.equals("yes"))path="/sdcard/Download/"+System.currentTimeMillis()+"-"+name;
-                        command("mkdir -p /sdcard/Download");
+                        if(exists.equals("yes"))path=destination+"/"+System.currentTimeMillis()+"-"+name;
+                        String prepared=command("mkdir -p "+quote(destination)+" && [ -d "+quote(destination)+" ] && [ -w "+quote(destination)+" ] && echo READY").trim();
+                        if(!prepared.equals("READY"))throw new IOException("TV folder is not writable: "+destination);
                         batch.phase("Sending file to TV",0,doc.size);
                         try(InputStream in=doc.open()){
                             push(path,in,doc.size,n->{
@@ -147,6 +150,12 @@ public final class TransferService extends Service {
                 String reason=message(e);
                 batch.failed(cancelled||Thread.currentThread().isInterrupted(),reason);
                 throw e;
+            }finally{
+                TransferProgress.Snapshot result=batch.snapshot();
+                if(result.result==TransferProgress.Result.SUCCESS || result.result==TransferProgress.Result.FAILED)
+                    TransferNotifications.post(this,result.result==TransferProgress.Result.SUCCESS,result.resultTitle(),
+                        result.completed+"/"+result.count+" item(s) confirmed • "+targetName+
+                        (result.result==TransferProgress.Result.FAILED?" • "+result.phase:""));
             }
         });
     }

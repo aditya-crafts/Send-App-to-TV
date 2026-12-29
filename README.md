@@ -3,7 +3,7 @@
 Independent-edition migration preview • Android Studio project
 
 Package/application ID: `com.aditya.sendapptotv`  
-Version: `3.2.2-preview` (version code 37)  
+Version: `3.2.3-preview` (version code 38)  
 Owner: Aditya Raj • `aditya-crafts`
 
 ## Open and build
@@ -23,6 +23,11 @@ Owner: Aditya Raj • `aditya-crafts`
 - Integrated TV Keyboard from the owner’s TV Keyboard v3.0.3 project. Open the Keyboard tab to discover Android TVs, pair without ADB, and type into a focused TV text field. The original standalone keyboard-only design and encrypted local protocol are retained. A separate new PIN pairing is required because the Android package owns a new private client identity.
 - Connection help lives under Settings, with Standard Android TV, Airtel Xstream ADB and TV Keyboard guides. An empty ADB scan offers a Settings → Help shortcut.
 - Material-inspired glass palette and grouped Settings: Appearance, Connection help, Support (Report a problem, Suggest a feature, Logs), and About Developer. About Developer shows Aditya Raj, GitHub and the public support email sendapptotv@gmail.com; tapping Email opens a mail composer or copies the address when no mail app is available. Bug reports and feature suggestions submit directly to the owner’s Firebase project; diagnostic logs are optional for bug reports only.
+
+## Storage & transfers
+Open Settings → Storage & transfers. Choose separate destinations for files received on the phone (default Downloads/Send App to TV) and ADB files sent to the TV (default /sdcard/Download). For phone folders, the in-app picker lists existing accessible shared-storage directories; custom receive destinations require write access and permission. Default reception continues using MediaStore on Android 10+. If a custom receive folder is unavailable, the receiver stops with an error instead of silently saving elsewhere. The file manager start folder is independent, applies on a fresh opening with storage access, and falls back to Downloads/internal storage if unavailable. With scoped storage, the browser lists default app-owned received files only. Reset each setting to its original default. ADB destinations are validated public shared-storage subfolders; missing writable folders are created on the TV. Wi-Fi sends use the receiver's chosen folder, and APK installs still use Android's package manager.
+
+Transfer notifications are enabled by default and can be switched off under Storage & transfers. Notifications report confirmed ADB sends, installations, Wi-Fi sends and receives; failed/unconfirmed transfers are distinguished from success, and intentional cancellations do not trigger result alerts. Android notification permissions and channel settings apply. Wi-Fi send retains its foreground-only lifetime; leaving the screen during sending can cancel it. Notification delivery and actual storage behavior require real-device testing.
 
 ## Firebase feedback setup
 1. In Firebase Console, open project `send-app-to-tv`, enable Anonymous Authentication under Authentication > Sign-in method.

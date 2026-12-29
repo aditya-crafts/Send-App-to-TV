@@ -39,6 +39,8 @@ final class ReceivePanel implements AutoCloseable {
     private volatile Socket client;
     private boolean registered;
     private int saved;
+    private boolean approved;
+    private String location;
     private long lastUpdate;
     private String phoneName;
     private final NsdManager.RegistrationListener registration = new NsdManager.RegistrationListener() {
@@ -61,12 +63,14 @@ final class ReceivePanel implements AutoCloseable {
 
     ReceivePanel(Activity activity) {
         this.activity = activity;
+        location=StoragePrefs.label(activity,StoragePrefs.RECEIVE);
         nsd = (NsdManager) activity.getSystemService(Context.NSD_SERVICE);
         View view = LayoutInflater.from(activity).inflate(R.layout.receive, null, false);
         name = view.findViewById(R.id.receive_name);
         status = view.findViewById(R.id.receive_status);
         detail = view.findViewById(R.id.receive_detail);
         progress = view.findViewById(R.id.receive_progress);
+        ((TextView)view.findViewById(R.id.receive_location)).setText("Files are automatically accepted while receiving. Use trusted Wi-Fi only.\n\nSave to: "+location);
         phoneName = deviceName(activity);
         name.setText(phoneName);
         dialog = new AlertDialog.Builder(activity).setTitle("Receive files").setView(view)
@@ -113,6 +117,8 @@ final class ReceivePanel implements AutoCloseable {
 
     private void listen() {
         try {
+            ReceivedFiles storage=new ReceivedFiles(activity);
+            location=storage.location();
             LinkAddress address = wifiAddress();
             if (closed) return;
             ServerSocket listener = new ServerSocket();
@@ -136,20 +142,26 @@ final class ReceivePanel implements AutoCloseable {
                 try (Socket socket = incoming) {
                     if (!localPeer(address, socket.getInetAddress())) continue;
                     socket.setSoTimeout(30000);
-                    lastUpdate = 0;
+                    lastUpdate = 0; saved=0; approved=false;
                     ReceiveProtocol.receive(socket.getInputStream(), socket.getOutputStream(),
-                            ReceivePanel::decode, new ReceivedFiles(activity), observer(socket));
+                            ReceivePanel::decode, storage, observer(socket));
+                    final int confirmed=saved;
+                    TransferNotifications.post(activity,true,"Files received",confirmed+" file(s) saved to "+location);
                     post(() -> {
                         progress.setProgress(100);
                         status.setText("Received successfully");
-                        detail.setText(saved + " file(s) saved to " + ReceivedFiles.LOCATION +
+                        detail.setText(confirmed + " file(s) saved to " + location +
                                 ". Ready for another transfer.");
                     });
                 } catch (IOException | RuntimeException error) {
-                    if (!closed) post(() -> {
-                        status.setText("Transfer interrupted");
-                        detail.setText(message(error) + "\n" + saved + " completed file(s) saved. You can try again.");
-                    });
+                    final int partial=saved;
+                    if (!closed) {
+                        if(approved)TransferNotifications.post(activity,false,"Receive interrupted",partial+" file(s) saved. "+message(error));
+                        post(() -> {
+                            status.setText("Transfer interrupted");
+                            detail.setText(message(error) + "\n" + partial + " completed file(s) saved. You can try again.");
+                        });
+                    }
                 } finally { client = null; }
             }
         } catch (SocketTimeoutException e) {
@@ -189,6 +201,7 @@ final class ReceivePanel implements AutoCloseable {
             private String senderLabel;
             @Override public void approve(String sender, int count, long bytes) throws IOException {
                 if (closed || socket.isClosed()) throw new IOException("Receiving stopped");
+                approved=true;
                 // Opening Receive files is consent to accept transfers during this
                 // local, foreground-only receiving session. No per-batch dialog.
                 String safe = sender.replaceAll("[\\p{Cntrl}\\p{Cf}]", "").trim();

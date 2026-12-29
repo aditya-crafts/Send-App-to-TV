@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.3-preview
+- Add Storage & transfers settings with separate phone receive, TV ADB destination and file manager start folders; reset each independently.
+- Validate public TV paths, quote shell arguments, check/create writable TV destination, and use the chosen phone volume for free-space checks.
+- Add optional notifications for confirmed file transfers and installations, with distinct failures; honor Android notification permissions and channel settings.
+- Add four JVM tests for TV destination validation and shell quoting.
+
 ## 3.2.2-preview
 - Apply the shared appearance theme to the Keyboard screen, including dialogs, system bars, interface scaling and all existing palette choices.
 - Use shared glass cards, buttons and text fields instead of the standalone matte palette. Keep the keyboard protocol and controls unchanged.

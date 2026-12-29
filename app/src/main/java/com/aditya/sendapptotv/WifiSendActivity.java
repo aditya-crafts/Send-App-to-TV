@@ -292,6 +292,8 @@ public final class WifiSendActivity extends ThemedActivity {
             } catch(IOException|RuntimeException e) { failure=message(e); }
             finally { socket=null; }
             final String error=failure;
+            if(error==null)TransferNotifications.post(this,true,"Wi-Fi transfer complete",files.size()+" file(s) confirmed by "+target.name);
+            else if(!cancelled)TransferNotifications.post(this,false,"Wi-Fi transfer not confirmed",error);
             ui.post(()->finished(target,error));
         });
     }

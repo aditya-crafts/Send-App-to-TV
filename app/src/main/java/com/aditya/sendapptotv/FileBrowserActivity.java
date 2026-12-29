@@ -161,11 +161,11 @@ public final class FileBrowserActivity extends ThemedActivity {
             selected.removeIf(uri -> (getPackageName() + ".localfiles").equals(uri.getAuthority()));
         } else if ((!firstResume && !access) || directory == null && !receivedOnly) {
             receivedOnly = false;
-            directory = downloads();
+            directory = StoragePrefs.browserStart(this);
         } else if (firstResume && directory == null && receivedOnly) {
             // A permission grant may have recreated this activity.
             receivedOnly = false;
-            directory = downloads();
+            directory = StoragePrefs.browserStart(this);
         }
         access = granted;
         firstResume = false;
@@ -217,7 +217,7 @@ public final class FileBrowserActivity extends ThemedActivity {
         super.onRequestPermissionsResult(request, permissions, results);
         if (request == STORAGE) {
             access = SharedStorage.hasAccess(this);
-            if (access) { permission.setVisibility(View.GONE); navigate(downloads(), false); }
+            if (access) { permission.setVisibility(View.GONE); navigate(StoragePrefs.browserStart(this), false); }
             else Toast.makeText(this, "Storage access was not granted.", Toast.LENGTH_SHORT).show();
         }
     }
@@ -227,7 +227,7 @@ public final class FileBrowserActivity extends ThemedActivity {
         List<File> paths = new ArrayList<>();
         if (access) {
             labels.add("Downloads"); paths.add(downloads());
-            labels.add("Received files"); paths.add(new File(downloads(), ReceivedFiles.FOLDER));
+            labels.add("Received files"); paths.add(StoragePrefs.selected(this,StoragePrefs.RECEIVE));
             for (SharedStorage.Volume volume : SharedStorage.volumes(this)) {
                 labels.add(volume.label); paths.add(volume.root);
             }
