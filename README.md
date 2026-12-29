@@ -1,0 +1,31 @@
+# Send App to TV
+
+Independent-edition migration preview • Android Studio project
+
+Package/application ID: `com.aditya.sendapptotv`  
+Version: `3.0.0-preview` (version code 26)  
+Owner: Aditya Raj • `aditya-crafts`
+
+## Open and build
+
+1. Extract this project into a new folder, separate from the old repository.
+2. In Android Studio, choose **Open** and select the folder containing `settings.gradle`.
+3. Install Android SDK 35 and use JDK 17. Allow Gradle sync to complete.
+4. Run `gradlew.bat testDebugUnitTest assembleDebug` on Windows.
+5. For an upgrade of the previously released APK, use the same signing certificate. This source archive deliberately contains no private signing key. A new debug signature may require a separate test device or uninstalling the old APK (which removes its data).
+
+## Features in the preview
+
+- TV discovery and friendly names; classic ADB over local Wi-Fi, with TV-side authorization.
+- ADB file sending and APK/archive installation; local app and storage browser.
+- Wi-Fi send/receive with file timestamps including last_modified.
+- Shell terminal with labeled phone commands and TV output, history, search, clear and interactive controls.
+- Material-inspired glass palette, appearance modes, built-in connection help, logs.
+
+## Preview limitations
+
+The newly written classic ADB transport and installation sessions require real-device testing; TLS pairing by code is not supported. Reauthorization may be required on the TV because this version creates a new ADB authentication key. Archive selection filters unsupported CPU architectures but does not yet reproduce all previous density/language split selection rules. OBB transfer and cancellation/cleanup behavior require validation. The home screen is newly implemented rather than a pixel-identical copy of the old version. This preview should not replace a known-working production release until those checks pass.
+
+## License
+
+See LICENSE (MIT for original contributions) and notices/THIRD-PARTY.md for applicable scope and third-party provenance. Do not apply this license retroactively to prior releases. Keep the original private repository and its 25 historical tags/releases intact.

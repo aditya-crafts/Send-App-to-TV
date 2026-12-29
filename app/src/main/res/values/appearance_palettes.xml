@@ -1,0 +1,48 @@
+<resources>
+<style name="RelayMonochrome">
+        <item name="relay_canvas">#E8E9EB</item>
+        <item name="relay_surface">#FAFAFB</item>
+        <item name="relay_surface_variant">#E8EAED</item>
+        <item name="relay_nav_surface">#E5E7EA</item>
+        <item name="relay_primary">#42464D</item>
+        <item name="relay_on_primary">#FFFFFF</item>
+        <item name="relay_accent">#424B55</item>
+        <item name="relay_ink">#202124</item>
+        <item name="relay_muted">#4E535A</item>
+        <item name="relay_hint">#555B63</item>
+        <item name="relay_stroke">#888E96</item>
+        <item name="relay_divider">#40888E96</item>
+        <item name="relay_soft">#D6DADF</item>
+        <item name="relay_mint">#E2E7E4</item>
+        <item name="relay_ripple">#2442464D</item>
+        <item name="relay_disabled_fill">#DDE0E4</item>
+        <item name="relay_backdrop_start">#E6E8EB</item>
+        <item name="relay_backdrop_center">#F1F2F4</item>
+        <item name="relay_backdrop_end">#D9DDE3</item>
+        <item name="relay_glass_surface">#D8FFFFFF</item>
+        <item name="relay_glass_border">#E5FFFFFF</item>
+        <item name="relay_glass_control">#B0FFFFFF</item>
+        <item name="relay_glass_nav">#E1F1F2F4</item>
+        <item name="relay_glass_nav_edge">#DDFFFFFF</item>
+        <item name="relay_terminal_command_ink">#333E49</item>
+        <item name="relay_terminal_command_surface">#DEE3E8</item>
+    </style>
+<style name="RelayDynamic">
+    </style>
+<style name="RelayPureBlack">
+        <item name="relay_canvas">#000000</item>
+        <item name="relay_surface">#121212</item>
+        <item name="relay_surface_variant">#1A1A1A</item>
+        <item name="relay_nav_surface">#000000</item>
+        <item name="relay_backdrop_start">#000000</item>
+        <item name="relay_backdrop_center">#000000</item>
+        <item name="relay_backdrop_end">#000000</item>
+        <item name="relay_glass_surface">#151515</item>
+        <item name="relay_glass_border">#505050</item>
+        <item name="relay_glass_control">#1D1D1D</item>
+        <item name="relay_glass_nav">#101010</item>
+        <item name="relay_glass_nav_edge">#404040</item>
+        <item name="relay_disabled_fill">#282828</item>
+    </style>
+
+</resources>

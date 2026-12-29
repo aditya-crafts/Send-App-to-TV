@@ -1,0 +1,31 @@
+<resources>
+<color name="canvas">#10242B</color>
+<color name="surface">#20323A</color>
+<color name="surface_variant">#29404A</color>
+<color name="nav_surface">#26363E</color>
+<color name="primary">#83D5C8</color>
+<color name="on_primary">#083C38</color>
+<color name="accent">#8CD8D1</color>
+<color name="ink">#EAF5F6</color>
+<color name="muted">#B5CDD0</color>
+<color name="hint">#91AEB2</color>
+<color name="stroke">#48636B</color>
+<color name="divider">#405861</color>
+<color name="soft">#29484D</color>
+<color name="mint">#23554F</color>
+<color name="teal">#8DDECE</color>
+<color name="danger">#FF9DB0</color>
+<color name="ripple">#337DDBD1</color>
+<color name="disabled_fill">#2B3A42</color>
+<color name="backdrop_start">#102D35</color>
+<color name="backdrop_center">#172A34</color>
+<color name="backdrop_end">#25293B</color>
+<color name="glass_surface">#B82A4149</color>
+<color name="glass_border">#694D6B75</color>
+<color name="glass_control">#324650</color>
+<color name="glass_nav">#24333D</color>
+<color name="glass_nav_edge">#49616C</color>
+<color name="terminal_command_ink">#94E4D4</color>
+<color name="terminal_command_surface">#244C49</color>
+<color name="terminal_output_label">#A6CDD9</color>
+</resources>

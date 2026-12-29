@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.aditya.sendapptotv'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.aditya.sendapptotv'
+        minSdk 26
+        targetSdk 35
+        versionCode 26
+        versionName '3.0.0-preview'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    testOptions { unitTests.includeAndroidResources = true }
+}
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}

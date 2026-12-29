@@ -1,0 +1,5 @@
+# Third-party notices and provenance
+
+MIT applies only to original code and documentation for which the project owner can grant permission. The Gradle wrapper scripts and binary are distributed as part of Gradle under Apache License 2.0; see Apache-2.0.txt. Android SDK, Android Gradle Plugin and test dependencies are obtained separately and retain their respective licenses.
+
+This edition replaces the inherited components of the earlier private project with newly written implementations. Original feature additions to the earlier project were carried forward under the new namespace. The historical application was based on DropTV by tanishdt (https://github.com/tanishdt/DropTV); the historical archive remains separate and this MIT notice does not relicense upstream material or those old releases. This migration is a file-origin audit, not a legal or clean-room certification. Before distributing publicly, independently review the retained additions for upstream expression or other third-party material and obtain any necessary permissions. No upstream application source files classified as inherited in the original checkout were imported into this edition.

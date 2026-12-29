@@ -1,0 +1,30 @@
+<resources><style name="AppTheme" parent="android:style/Theme.Material.NoActionBar"><item name="relay_canvas">@color/canvas</item>
+<item name="relay_surface">@color/surface</item>
+<item name="relay_surface_variant">@color/surface_variant</item>
+<item name="relay_nav_surface">@color/nav_surface</item>
+<item name="relay_primary">@color/primary</item>
+<item name="relay_on_primary">@color/on_primary</item>
+<item name="relay_accent">@color/accent</item>
+<item name="relay_ink">@color/ink</item>
+<item name="relay_muted">@color/muted</item>
+<item name="relay_hint">@color/hint</item>
+<item name="relay_stroke">@color/stroke</item>
+<item name="relay_divider">@color/divider</item>
+<item name="relay_soft">@color/soft</item>
+<item name="relay_mint">@color/mint</item>
+<item name="relay_teal">@color/teal</item>
+<item name="relay_danger">@color/danger</item>
+<item name="relay_ripple">@color/ripple</item>
+<item name="relay_disabled_fill">@color/disabled_fill</item>
+<item name="relay_backdrop_start">@color/backdrop_start</item>
+<item name="relay_backdrop_center">@color/backdrop_center</item>
+<item name="relay_backdrop_end">@color/backdrop_end</item>
+<item name="relay_glass_surface">@color/glass_surface</item>
+<item name="relay_glass_border">@color/glass_border</item>
+<item name="relay_glass_control">@color/glass_control</item>
+<item name="relay_glass_nav">@color/glass_nav</item>
+<item name="relay_glass_nav_edge">@color/glass_nav_edge</item>
+<item name="relay_terminal_command_ink">@color/terminal_command_ink</item>
+<item name="relay_terminal_command_surface">@color/terminal_command_surface</item>
+<item name="relay_terminal_output_label">@color/terminal_output_label</item>
+<item name="android:colorAccent">?attr/relay_accent</item><item name="android:windowBackground">@drawable/glass_canvas</item><item name="android:fontFamily">sans</item><item name="android:windowLightStatusBar">false</item></style></resources>

@@ -1,0 +1,123 @@
+package com.aditya.sendapptotv;
+import android.app.*;
+import android.content.*;
+import android.os.*;
+import android.net.Uri;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.*;
+import com.aditya.sendapptotv.install.PackageInstall;
+public final class TransferService extends Service {
+    static final String APPS="selected_apps";
+    static final EventLog LOG=new EventLog();
+    static final TerminalBuffer TERMINAL_OUTPUT=new TerminalBuffer();
+    private static final int NOTIFICATION=10;
+    private final ExecutorService work=Executors.newSingleThreadExecutor();
+    private final ExecutorService input=Executors.newSingleThreadExecutor();
+    private volatile Endpoint endpoint;
+    private volatile AdbLink active;
+    private volatile boolean running,terminal,interactive,ready,cancelled;
+    volatile String model="",address="",stage="";volatile boolean online;
+    final class LocalBinder extends Binder {TransferService get(){return TransferService.this;}}
+    @Override public IBinder onBind(Intent i){return new LocalBinder();}
+    @Override public int onStartCommand(Intent i,int flags,int startId){foreground("Ready for TV connection");return START_NOT_STICKY;}
+    private void foreground(String text){
+        NotificationManager nm=getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel("tv_link","TV connection",NotificationManager.IMPORTANCE_LOW));
+        PendingIntent pi=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        startForeground(NOTIFICATION,new Notification.Builder(this,"tv_link").setContentTitle("Send App to TV").setContentText(text).setSmallIcon(android.R.drawable.stat_sys_upload).setContentIntent(pi).setOngoing(true).build());
+    }
+    boolean connected(){return endpoint!=null;}
+    boolean busy(){return running;}
+    boolean terminalBusy(){return terminal&&running;}
+    boolean shellSession(){return interactive;}
+    boolean shellReady(){return ready;}
+    interface Job{void run()throws Exception;}
+    private void launch(String label,boolean isTerminal,boolean isInteractive,Job job){
+        if(running)throw new IllegalArgumentException("Another operation is active.");
+        running=true;terminal=isTerminal;interactive=isInteractive;cancelled=false;stage=label;foreground(label);
+        work.submit(()->{try{job.run();if(!cancelled)stage="Completed";}catch(Exception e){stage=cancelled?"Cancelled":"Error: "+message(e);online=false;LOG.add(stage);if(isTerminal)TERMINAL_OUTPUT.finish(stage);}finally{ready=false;interactive=false;terminal=false;running=false;closeActive();foreground(connected()?model+" • "+stage:stage);}});
+    }
+    private static String message(Exception e){return e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();}
+    void connect(Endpoint target,String name){
+        if(running)throw new IllegalArgumentException("Wait for the current operation.");
+        model=name;address=target.toString();endpoint=null;online=false;
+        launch("Connecting — approve ADB on the TV",false,false,()->{
+            endpoint=target;
+            try{
+                String device=command("settings get global device_name").trim();
+                if(device.isEmpty()||device.equals("null"))device=command("getprop ro.product.model").trim();
+                if(!device.isEmpty()&&!device.equals("null"))model=device;
+                if(cancelled)throw new IOException("Cancelled");
+                online=true;LOG.add("Connected to "+model+" at "+address);
+            }catch(Exception e){endpoint=null;throw e;}
+        });
+    }
+    void disconnect(){cancel();endpoint=null;online=false;address="";model="";stage="Disconnected";stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
+    void cancel(){cancelled=true;stage="Cancelling…";closeActive();}
+    private void closeActive(){AdbLink a=active;if(a!=null)a.close();}
+    private AdbLink link()throws Exception{
+        if(cancelled||endpoint==null)throw new IOException("Not connected.");
+        AdbLink a=new AdbLink(this,endpoint);active=a;if(cancelled){a.close();throw new IOException("Cancelled");}online=true;return a;
+    }
+    String command(String cmd)throws Exception{
+        LOG.add("$ adb shell "+cmd);
+        try(AdbLink a=link()){
+            a.open("shell:"+cmd);ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] chunk;
+            while((chunk=a.next())!=null){if(out.size()+chunk.length>1024*1024)throw new IOException("Shell output exceeds limit.");out.write(chunk);}
+            String value=out.toString("UTF-8");return value;
+        }finally{active=null;}
+    }
+    void push(String target,InputStream source,long size)throws Exception{
+        try(AdbLink a=link()){a.push(target,source,size);}finally{active=null;}
+    }
+    static String quote(String s){return "'"+s.replace("'","'\\''")+"'";}
+    void execute(String raw){
+        if(interactive&&ready){String cmd=TerminalBuffer.normalize(raw);TERMINAL_OUTPUT.recordInput(cmd);sendInput(cmd+"\n");return;}
+        String cmd=TerminalBuffer.normalize(raw);
+        launch("Running command",true,false,()->{
+            TERMINAL_OUTPUT.start(model+" ("+address+")",cmd);
+            try(AdbLink a=link()){a.open("shell:"+cmd);byte[] b;while((b=a.next())!=null)TERMINAL_OUTPUT.append(new String(b,StandardCharsets.UTF_8));}
+            TERMINAL_OUTPUT.finish("Command finished • exit status unavailable");
+        });
+    }
+    void openShell(){
+        launch("Interactive shell",true,true,()->{
+            TERMINAL_OUTPUT.startSession(model+" ("+address+")");
+            try(AdbLink a=link()){
+                a.open("shell:");a.interactive();ready=true;byte[] b;while((b=a.next())!=null)TERMINAL_OUTPUT.append(new String(b,StandardCharsets.UTF_8));
+            }
+            TERMINAL_OUTPUT.finish("Shell closed");
+        });
+    }
+    private void sendInput(String value){AdbLink a=active;if(a!=null)input.submit(()->{try{a.output(AdbLink.bytes(value));}catch(Exception e){TERMINAL_OUTPUT.finish("Input error: "+message(e));a.close();}});}
+    void shellControl(char control){if(ready){TERMINAL_OUTPUT.recordControl(control==3?"Ctrl-C":"Ctrl-D");sendInput(String.valueOf(control));}}
+    void send(List<Uri> uris,boolean install,String[] apps){
+        if(endpoint==null)throw new IllegalArgumentException("Connect to a TV first.");
+        launch(install?"Installing apps":"Sending files",false,false,()->{
+            int number=0;
+            if(apps!=null)for(String app:apps){
+                stage="Installing "+app;PackageInstall.fromFiles(this,PhoneApps.packages(getPackageManager(),app));number++;
+            }
+            for(Uri uri:uris){
+                Documents doc=new Documents(getContentResolver(),uri);stage=(install?"Installing ":"Sending ")+doc.name;
+                if(install)PackageInstall.fromDocument(this,doc.name,doc.open(),doc.size,getCacheDir());
+                else{
+                    String name=doc.name.replaceAll("[/\\\\\\p{Cntrl}]","_");if(name.equals(".")||name.equals("..")||name.isEmpty())name="file";
+                    String path="/sdcard/Download/"+name;
+                    String exists=command("if [ -e "+quote(path)+" ]; then echo yes; fi").trim();
+                    if(exists.equals("yes"))path="/sdcard/Download/"+System.currentTimeMillis()+"-"+name;
+                    command("mkdir -p /sdcard/Download");
+                    try(InputStream in=doc.open()){push(path,in,doc.size);}
+                    LOG.add("Sent "+name+" → "+path);
+                }number++;
+            }
+            LOG.add("Completed "+number+" item(s).");
+        });
+    }
+    public String runForInstall(String command)throws Exception{return command(command);}
+    public void pushForInstall(String path,InputStream source,long size)throws Exception{push(path,source,size);}
+    public static String shellQuote(String value){return quote(value);}
+    @Override public void onDestroy(){cancel();work.shutdownNow();input.shutdownNow();super.onDestroy();}
+}
