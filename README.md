@@ -8,11 +8,43 @@ Owner: Aditya Raj • `aditya-crafts`
 
 ## Open and build
 
-1. Extract this project or clone the repository.
-2. In Android Studio, choose **Open** and select the folder containing `settings.gradle`.
-3. Install Android SDK 35 and use JDK 17. Allow Gradle sync to complete.
-4. Run `gradlew.bat testDebugUnitTest assembleDebug` on Windows.
-5. For an upgrade of the previously released APK, use the same signing certificate. This source archive deliberately contains no private signing key. A new debug signature may require a separate test device or uninstalling the old APK (which removes its data).
+### Required software
+
+| Software | Compatible version | Official download / instructions |
+| --- | --- | --- |
+| Android Studio | Meerkat 2024.3.1 Patch 2 or another release supporting AGP 8.9.2 | [Download Android Studio](https://developer.android.com/studio) · [Older versions](https://developer.android.com/studio/archive) |
+| Java Development Kit (JDK) | 17 (recommended) or 21 | [Temurin JDK 17](https://adoptium.net/temurin/releases/?version=17) · [Temurin JDK 21](https://adoptium.net/temurin/releases/?version=21) |
+| Android SDK | Android 15 (API 35), SDK Build-Tools 35.x | [SDK setup guide](https://developer.android.com/about/versions/15/setup-sdk) |
+| Gradle | 8.11.1 (included wrapper downloads it automatically) | [Official binary ZIP](https://downloads.gradle.org/distributions/gradle-8.11.1-bin.zip) · [Java compatibility](https://docs.gradle.org/current/userguide/compatibility.html) |
+| Git (optional, for cloning) | Current Git for your OS | [Download Git](https://git-scm.com/downloads) |
+
+The project uses Android Gradle Plugin **8.9.2**. You do not need to install Gradle separately. Java 25 is not compatible with the project's Gradle 8.11.1; choose JDK 17 or 21 for Gradle.
+
+### Build in Android Studio
+
+1. Download and extract the repository ZIP or clone the repository.
+2. Open Android Studio, choose **Open**, and select the folder containing `settings.gradle`.
+3. Open **Tools → SDK Manager**, install Android SDK Platform 35 and Build-Tools 35.x. Accept the SDK licenses.
+4. In **Settings → Build, Execution, Deployment → Build Tools → Gradle**, select JDK 17 or JDK 21 as the Gradle JVM. If prompted to use JVM 21 when importing the project, accept.
+5. Allow Gradle sync to complete; then choose **Build → Generate App Bundles or APKs → Generate APKs** (menu names may vary slightly between Studio versions).
+
+### Build using the terminal
+
+From the project folder on Windows:
+
+```cmd
+gradlew.bat testDebugUnitTest assembleDebug
+```
+
+On Linux or macOS:
+
+```bash
+./gradlew testDebugUnitTest assembleDebug
+```
+
+The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`. The first build requires internet access to download Gradle and dependencies. If the default Gradle download times out, try the direct official ZIP link above or change the local `distributionUrl` in `gradle/wrapper/gradle-wrapper.properties` to `https\://downloads.gradle.org/distributions/gradle-8.11.1-bin.zip` and set `networkTimeout=120000`. Keep the existing SHA-256 checksum; do not commit personal, machine-specific configuration.
+
+**Signing:** To upgrade a previously released APK, use the same signing certificate. The repository does not contain a private signing key. Android Studio signs debug builds with its local debug key, which may require a separate test device or uninstalling the old app (which removes its data).
 
 ## Features in the preview
 
