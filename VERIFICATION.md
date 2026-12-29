@@ -2,10 +2,10 @@
 
 - Resource compilation/linking with Android SDK 35: passed.
 - Java source compilation against SDK 35: passed (ECJ, Java 8 target).
-- JUnit 4 test execution: 99 passed, 0 failed. These tests cover retained protocol helpers, terminal transcript and rules, device discovery helpers, and adapted XAPK manifest/OBB validation. They do not exercise the rewritten ADB transport or UI on a TV.
+- JUnit 4 test execution: 102 passed, 0 failed. These tests cover retained protocol helpers, terminal transcript and rules, device discovery helpers, and adapted XAPK manifest/OBB validation. They do not exercise the rewritten ADB transport or UI on a TV.
 - DEX conversion and APK alignment: passed.
 - APK v2/v3 signature verification: passed.
-- APK ID: com.aditya.sendapptotv; version code 42; version name 3.2.6-preview.
+- APK ID: com.aditya.sendapptotv; version code 43; version name 3.2.7-preview.
 - Certificate SHA-256 matches the earlier local release signer: 907f4c155627842a387ea2899d8c76e997fb532442d54af77ba1edaf31d59b48.
 - Full Gradle build/lint and real Android/TV testing were not performed in this environment. The included GitHub workflow builds and runs the unit tests on push.
 
@@ -44,3 +44,5 @@ For 3.2.5-preview, 95 JVM tests, resource linking, Java compilation, DEX convers
 For 3.2.5-preview revision 2, four additional JVM tests cover remote directory path navigation, NUL-framed listing parsing, unsafe paths and shell quoting. Resource linking, Java compilation, all 99 JVM tests, DEX conversion, APK alignment and signing verification passed. Persistent URI grants are recorded and retained, but shared-storage operations continue to use validated paths and existing storage access. Actual picker permission persistence, TV directory listing and transfers on physical devices, and full Gradle lint remain unverified.
 
 For 3.2.6-preview: Android SDK 35 resource linking and Java compilation passed; 99 JVM tests passed; DEX, APK alignment and same signing certificate verified. All three license assets were verified inside the signed APK. The new About Developer dialog has not been visually tested on a phone. Full Gradle lint and physical TV testing remain pending.
+
+For 3.2.7-preview: 102 JVM tests passed, including three notice formatting tests. APK compiled, aligned and verified with the original signer; all three bundled notice assets match v3.2.6-preview byte-for-byte. Actual mobile dialog rendering and full Gradle lint remain unverified.

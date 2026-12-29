@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.7-preview
+- Reflow fixed-width legal notices into left-aligned, naturally wrapped paragraphs, with separate header lines, readable text and scrolling.
+- Preserve original MIT, Apache and third-party notice assets byte-for-byte.
+- Add three formatter regression tests.
+
 ## 3.2.6-preview
 - Add copyright, MIT license text and third-party notices under About Developer.
 - Preserve existing licenses, historical provenance and all transfer and keyboard features.

@@ -288,7 +288,17 @@ public final class MainActivity extends ThemedActivity {
         try(java.io.InputStream in=getAssets().open(asset); java.util.Scanner scanner=new java.util.Scanner(in,"UTF-8")){
             scanner.useDelimiter("\\A");
             String notice=scanner.hasNext()?scanner.next():"";
-            new AlertDialog.Builder(this).setTitle(heading).setMessage(notice).setPositiveButton("Done",null).show();
+            ScrollView scroll=new ScrollView(this);
+            scroll.setFillViewport(false);
+            TextView body=text(NoticeFormatting.forDisplay(notice),14,R.color.ink);
+            body.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
+            body.setGravity(Gravity.START|Gravity.TOP);
+            body.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            body.setLineSpacing(dp(3),1f);
+            body.setTextIsSelectable(true);
+            body.setPadding(dp(24),dp(8),dp(24),dp(16));
+            scroll.addView(body,new ScrollView.LayoutParams(-1,-2));
+            new AlertDialog.Builder(this).setTitle(heading).setView(scroll).setPositiveButton("Done",null).show();
         }catch(java.io.IOException e){
             Toast.makeText(this,"License notice unavailable. See the repository notices.",Toast.LENGTH_LONG).show();
         }
