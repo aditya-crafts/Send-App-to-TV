@@ -3,7 +3,7 @@
 Independent-edition migration preview • Android Studio project
 
 Package/application ID: `com.aditya.sendapptotv`  
-Version: `3.2.0-preview` (version code 35)  
+Version: `3.2.1-preview` (version code 36)  
 Owner: Aditya Raj • `aditya-crafts`
 
 ## Open and build
@@ -22,7 +22,7 @@ Owner: Aditya Raj • `aditya-crafts`
 - Shell terminal with color-coded phone commands and TV output, history, search, clear and interactive controls.
 - Integrated TV Keyboard from the owner’s TV Keyboard v3.0.3 project. Open the Keyboard tab to discover Android TVs, pair without ADB, and type into a focused TV text field. The original standalone keyboard-only design and encrypted local protocol are retained. A separate new PIN pairing is required because the Android package owns a new private client identity.
 - Connection help lives under Settings, with Standard Android TV, Airtel Xstream ADB and TV Keyboard guides. An empty ADB scan offers a Settings → Help shortcut.
-- Material-inspired glass palette, appearance modes, built-in connection help, and Settings with Appearance, Logs, About developer and local problem reports. Bug reports and feature suggestions submit directly to the owner’s Firebase project; diagnostic logs are optional for bug reports only.
+- Material-inspired glass palette and grouped Settings: Appearance, Connection help, Support (Report a problem, Suggest a feature, Logs), and About Developer. About Developer shows Aditya Raj, GitHub and the public support email sendapptotv@gmail.com; tapping Email opens a mail composer or copies the address when no mail app is available. Bug reports and feature suggestions submit directly to the owner’s Firebase project; diagnostic logs are optional for bug reports only.
 
 ## Firebase feedback setup
 1. In Firebase Console, open project `send-app-to-tv`, enable Anonymous Authentication under Authentication > Sign-in method.

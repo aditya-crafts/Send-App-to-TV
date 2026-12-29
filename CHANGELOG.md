@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.1-preview
+- Group Settings into Appearance, Connection, Support and About Developer in that order.
+- Simplify About Developer to Aditya Raj, GitHub, and Contact developer with the public support address sendapptotv@gmail.com.
+- Open the email composer on tap; copy the address if none is available. No automatic email submission.
+- Keep TV Keyboard, ADB, transfers, terminal and Firebase feedback unchanged.
+
 ## 3.2.0-preview
 - Integrate the owner’s TV Keyboard v3.0.3 as a Keyboard destination in the main app, with separate secure Wi-Fi pairing and no ADB requirement.
 - Retain the exact keyboard-only behavior, text-field gating and automatic keyboard opening; offer the last ADB TV IP as a manual-address hint.

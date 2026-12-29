@@ -185,19 +185,25 @@ public final class MainActivity extends ThemedActivity {
         LinearLayout heading=row();heading.setMinimumHeight(dp(56));
         heading.addView(iconAction(R.drawable.ic_back,"Back to Home",R.color.ink,()->makePage(0)),new LinearLayout.LayoutParams(dp(48),dp(48)));
         heading.addView(title("Settings",22),new LinearLayout.LayoutParams(0,-2,1));body.addView(heading);
-        LinearLayout group=card(body,0);
-        transferRow(group,R.drawable.ic_appearance,"Appearance","Theme, colors and app icon",()->startActivity(new Intent(this,AppearanceActivity.class)));
-        divider(group);
-        transferRow(group,R.drawable.ic_logs,"Logs","View, copy or export activity logs",()->makePage(2));
-        divider(group);
-        transferRow(group,R.drawable.ic_help,"Help","ADB setup, troubleshooting and TV Keyboard",()->ConnectionHelp.show(this));
-        divider(group);
-        transferRow(group,R.drawable.ic_report,"Report a problem","Send a bug report",()->showFeedback(true));
-        divider(group);
-        transferRow(group,R.drawable.ic_feature,"Suggest a feature","Send an idea for a future update",()->showFeedback(false));
-        LinearLayout developer=card(body,0);((LinearLayout.LayoutParams)developer.getLayoutParams()).topMargin=dp(16);
-        transferRow(developer,R.drawable.ic_person,"About developer","Aditya Raj",()->makePage(4));
+        LinearLayout appearance=card(body,0);
+        transferRow(appearance,R.drawable.ic_appearance,"Appearance","Theme, colors and app icon",()->startActivity(new Intent(this,AppearanceActivity.class)));
+        sectionHeading(body,"Connection");
+        LinearLayout connectionHelp=card(body,0);
+        transferRow(connectionHelp,R.drawable.ic_help,"Help","ADB setup, troubleshooting and TV Keyboard",()->ConnectionHelp.show(this));
+        sectionHeading(body,"Support");
+        LinearLayout support=card(body,0);
+        transferRow(support,R.drawable.ic_report,"Report a problem","Send a bug report",()->showFeedback(true));
+        divider(support);
+        transferRow(support,R.drawable.ic_feature,"Suggest a feature","Send an idea for a future update",()->showFeedback(false));
+        divider(support);
+        transferRow(support,R.drawable.ic_logs,"Logs","View, copy or export activity logs",()->makePage(2));
+        LinearLayout developer=card(body,0);((LinearLayout.LayoutParams)developer.getLayoutParams()).topMargin=dp(20);
+        transferRow(developer,R.drawable.ic_person,"About Developer","Aditya Raj",()->makePage(4));
         TextView version=text("Version "+appVersion(),12,R.color.muted);version.setGravity(Gravity.CENTER);add(body,version,16);
+    }
+    private void sectionHeading(LinearLayout body,String label){
+        TextView heading=title(label,14);heading.setTextColor(ThemePrefs.color(this,R.color.muted));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.topMargin=dp(20);params.bottomMargin=dp(8);body.addView(heading,params);
     }
     private void developerPage(){
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
@@ -205,26 +211,26 @@ public final class MainActivity extends ThemedActivity {
         LinearLayout body=column();body.setPadding(dp(16),0,dp(16),dp(20));scroll.addView(body);
         LinearLayout heading=row();heading.setMinimumHeight(dp(56));
         heading.addView(iconAction(R.drawable.ic_back,"Back to Settings",R.color.ink,()->makePage(3)),new LinearLayout.LayoutParams(dp(48),dp(48)));
-        heading.addView(title("About developer",22),new LinearLayout.LayoutParams(0,-2,1));body.addView(heading);
+        heading.addView(title("About Developer",22),new LinearLayout.LayoutParams(0,-2,1));body.addView(heading);
 
-        LinearLayout profile=card(body,20);
-        LinearLayout identity=row();
-        TextView avatar=title("AR",24);avatar.setTextColor(ThemePrefs.color(this,R.color.accent));avatar.setGravity(Gravity.CENTER);
-        avatar.setBackgroundResource(R.drawable.bg_soft);avatar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        identity.addView(avatar,new LinearLayout.LayoutParams(dp(64),dp(64)));
-        LinearLayout details=column();LinearLayout.LayoutParams detailsParams=new LinearLayout.LayoutParams(0,-2,1);detailsParams.leftMargin=dp(16);
-        identity.addView(details,detailsParams);details.addView(title("Aditya Raj",22));add(details,text("Developer & maintainer",14,R.color.muted),5);
-        profile.addView(identity);
-        TextView bio=text("Computer science student interested in Android development, networking and building practical software.",15,R.color.ink);bio.setLineSpacing(dp(3),1f);add(profile,bio,16);
-        Button github=action("GitHub · aditya-crafts",()->openDeveloperProfile(),false);add(profile,github,16);
-
-        LinearLayout app=card(body,16);((LinearLayout.LayoutParams)app.getLayoutParams()).topMargin=dp(16);
-        LinearLayout appIdentity=row();ImageView launcher=new ImageView(this);launcher.setImageResource(R.mipmap.ic_launcher);
-        launcher.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);appIdentity.addView(launcher,new LinearLayout.LayoutParams(dp(44),dp(44)));
-        LinearLayout appDetails=column();LinearLayout.LayoutParams appDetailParams=new LinearLayout.LayoutParams(0,-2,1);appDetailParams.leftMargin=dp(12);
-        appIdentity.addView(appDetails,appDetailParams);appDetails.addView(title("Send App to TV",17));add(appDetails,text("Version "+appVersion(),13,R.color.muted),4);
-        app.addView(appIdentity);
-        TextView purpose=text("Install apps, transfer files and manage your Android TV over Wi-Fi.",14,R.color.muted);purpose.setLineSpacing(dp(2),1f);add(app,purpose,12);
+        LinearLayout profile=card(body,16);
+        LinearLayout identity=row();ImageView avatar=icon(R.drawable.ic_person,R.color.accent);avatar.setBackgroundResource(R.drawable.bg_soft);
+        avatar.setPadding(dp(13),dp(13),dp(13),dp(13));identity.addView(avatar,new LinearLayout.LayoutParams(dp(56),dp(56)));
+        TextView name=title("Aditya Raj",22);LinearLayout.LayoutParams nameParams=new LinearLayout.LayoutParams(0,-2,1);nameParams.leftMargin=dp(16);
+        identity.addView(name,nameParams);profile.addView(identity);
+        Button github=action("GitHub · aditya-crafts",this::openDeveloperProfile,false);add(profile,github,16);
+        sectionHeading(body,"Contact developer");
+        LinearLayout contact=card(body,0);
+        transferRow(contact,R.drawable.ic_mail,"Email",getString(R.string.developer_email),this::openDeveloperEmail);
+    }
+    private void openDeveloperEmail(){
+        String email=getString(R.string.developer_email);
+        Intent intent=new Intent(Intent.ACTION_SENDTO,Uri.fromParts("mailto",email,null));
+        intent.putExtra(Intent.EXTRA_SUBJECT,"Send App to TV");
+        try{startActivity(intent);}catch(ActivityNotFoundException e){
+            ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Developer email",email));
+            Toast.makeText(this,"No email app available. Address copied.",Toast.LENGTH_LONG).show();
+        }
     }
     private void openDeveloperProfile(){
         try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/aditya-crafts")));}
