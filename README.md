@@ -3,7 +3,7 @@
 Independent-edition migration preview • Android Studio project
 
 Package/application ID: `com.aditya.sendapptotv`  
-Version: `3.0.2-preview` (version code 28)  
+Version: `3.0.3-preview` (version code 29)  
 Owner: Aditya Raj • `aditya-crafts`
 
 ## Open and build
@@ -17,7 +17,7 @@ Owner: Aditya Raj • `aditya-crafts`
 ## Features in the preview
 
 - TV discovery and friendly names; classic ADB over local Wi-Fi, with TV-side authorization.
-- ADB file sending and APK/archive installation; local app and storage browser.
+- ADB file sending and APK/archive installation; local app and storage browser. Live stage, byte and split-upload progress; explicit TV-confirmed success or unconfirmed failure.
 - Wi-Fi send/receive with file timestamps including last_modified.
 - Shell terminal with labeled phone commands and TV output, history, search, clear and interactive controls.
 - Material-inspired glass palette, appearance modes, built-in connection help, logs.

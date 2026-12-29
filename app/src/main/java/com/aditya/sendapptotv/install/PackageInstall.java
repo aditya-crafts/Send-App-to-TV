@@ -24,10 +24,15 @@ public final class PackageInstall {
         File file=File.createTempFile("satv-package-",".tmp",cache);
         try{
             try(InputStream in=input;OutputStream out=new FileOutputStream(file)){
-                byte[] b=new byte[65536];long n=0;int len;while((len=in.read(b))!=-1){n+=len;if(n>size)throw new IOException("File changed.");out.write(b,0,len);}if(n!=size)throw new IOException("Incomplete package.");
+                device.installPhase("Preparing package on phone",0,size);
+                byte[] b=new byte[65536];long n=0;int len;
+                while((len=in.read(b))!=-1){device.checkTransferCancelled();n+=len;if(n>size)throw new IOException("File changed.");out.write(b,0,len);device.installBytes(n);}
+                if(n!=size)throw new IOException("Incomplete package.");
+                device.checkTransferCancelled();
             }
             if(name.toLowerCase(Locale.ROOT).endsWith(".apk")){install(device,Collections.singletonList(new Part("base.apk",size,()->new FileInputStream(file))));return;}
             if(!name.toLowerCase(Locale.ROOT).matches(".*\\.(xapk|apkm|apks)"))throw new IOException("Unsupported installation format.");
+            device.installPhase("Reading package and selecting TV-compatible APKs",0,0);
             try(ZipFile zip=new ZipFile(file)){
                 List<ZipEntry> apks=new ArrayList<>();Enumeration<? extends ZipEntry> items=zip.entries();
                 while(items.hasMoreElements()){ZipEntry e=items.nextElement();if(!e.isDirectory()&&e.getName().toLowerCase(Locale.ROOT).endsWith(".apk"))apks.add(e);}
@@ -38,6 +43,7 @@ public final class PackageInstall {
                 List<String> supported=Arrays.asList(abis.split(","));
                 List<Part> parts=new ArrayList<>();
                 for(ZipEntry e:apks){
+                    device.checkTransferCancelled();
                     ApkManifest m=ApkManifest.read(zip,e);if(!m.packageName.equals(root.packageName))throw new IOException("Mixed APK packages.");
                     String split=m.split;String abi=null;
                     for(String a:new String[]{"arm64_v8a","armeabi_v7a","x86_64","x86","armeabi","riscv64"})if(split.endsWith("."+a)){abi=a.replace("arm64_v8a","arm64-v8a").replace("armeabi_v7a","armeabi-v7a");break;}
@@ -46,27 +52,46 @@ public final class PackageInstall {
                 }
                 List<Xapk.Expansion> obb=Xapk.expansions(zip,base);
                 install(device,parts);
-                for(Xapk.Expansion e:obb){
-                    device.runForInstall("mkdir -p "+q(e.directory));
-                    try(InputStream in=zip.getInputStream(e.entry)){device.pushForInstall(e.directory+"/"+e.filename,in,e.entry.getSize());}
-                }
+                try{
+                    long expansionTotal=0;for(Xapk.Expansion e:obb)expansionTotal+=e.entry.getSize();
+                    long expansionSent=0;
+                    for(Xapk.Expansion e:obb){
+                        device.checkTransferCancelled();
+                        device.installPhase("App installed · copying expansion data",expansionSent,expansionTotal);
+                        device.runForInstall("mkdir -p "+q(e.directory));
+                        final long offset=expansionSent;
+                        try(InputStream in=zip.getInputStream(e.entry)){device.pushForInstall(e.directory+"/"+e.filename,in,e.entry.getSize(),n->device.installBytes(offset+n));}
+                        expansionSent+=e.entry.getSize();
+                    }
+                }catch(Exception e){throw new IOException("APK installed, but expansion data did not complete: "+e.getMessage(),e);}
             }
         }finally{file.delete();}
     }
     private static void install(TransferService d,List<Part> parts)throws Exception{
         long total=0;for(Part p:parts){if(p.size<=0||p.size>MAX-total)throw new IOException("Invalid package size.");total+=p.size;}
+        d.checkTransferCancelled();
+        d.installPhase("Creating installation session on TV",0,0);
         String create=d.runForInstall("pm install-create -r -S "+total);
         Matcher matcher=Pattern.compile("Success: created install session \\[([0-9]+)\\]").matcher(create);
         if(!matcher.find())throw new IOException("Cannot create install session: "+create);
         String session=matcher.group(1);boolean committed=false;
         try{
+            long uploaded=0;
             for(int i=0;i<parts.size();i++){
+                d.checkTransferCancelled();
                 Part p=parts.get(i);String remote="/data/local/tmp/satv-"+UUID.randomUUID()+".apk";
+                String partLabel="APK "+(i+1)+"/"+parts.size();
+                d.installPhase("Uploading "+partLabel+" to TV",uploaded,total);
+                final long offset=uploaded;
                 try{
-                    try(InputStream in=p.opener.open()){d.pushForInstall(remote,in,p.size);}
+                    try(InputStream in=p.opener.open()){d.pushForInstall(remote,in,p.size,n->d.installBytes(offset+n));}
+                    uploaded+=p.size;
+                    d.installPhase("Registering "+partLabel+" · upload progress",uploaded,total);
                     success(d.runForInstall("pm install-write -S "+p.size+" "+session+" split"+i+" "+q(remote)));
                 }finally{try{d.runForInstall("rm -f "+q(remote));}catch(Exception ignored){}}
             }
+            d.checkTransferCancelled();
+            d.installPhase("Installing on TV · waiting for confirmation…",0,0);
             success(d.runForInstall("pm install-commit "+session));committed=true;
         }finally{if(!committed)try{d.runForInstall("pm install-abandon "+session);}catch(Exception ignored){}}
     }

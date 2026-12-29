@@ -17,6 +17,9 @@ public final class TransferService extends Service {
     private final ExecutorService input=Executors.newSingleThreadExecutor();
     private volatile Endpoint endpoint;
     private volatile AdbLink active;
+    private volatile TransferProgress transfer;
+    TransferProgress.Snapshot transferSnapshot(){TransferProgress t=transfer;return t==null?null:t.snapshot();}
+    void clearTransferResult(){TransferProgress t=transfer;if(t!=null&&!t.snapshot().active())transfer=null;}
     private volatile boolean running,terminal,interactive,ready,cancelled;
     volatile String model="",address="",stage="";volatile boolean online;
     final class LocalBinder extends Binder {TransferService get(){return TransferService.this;}}
@@ -42,7 +45,7 @@ public final class TransferService extends Service {
     private static String message(Exception e){return e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();}
     void connect(Endpoint target,String name){
         if(running)throw new IllegalArgumentException("Wait for the current operation.");
-        model=name;address=target.toString();endpoint=null;online=false;
+        transfer=null;model=name;address=target.toString();endpoint=null;online=false;
         launch("Connecting — approve ADB on the TV",false,false,()->{
             endpoint=target;
             try{
@@ -54,7 +57,7 @@ public final class TransferService extends Service {
             }catch(Exception e){endpoint=null;throw e;}
         });
     }
-    void disconnect(){cancel();endpoint=null;online=false;address="";model="";stage="Disconnected";stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
+    void disconnect(){cancel();transfer=null;endpoint=null;online=false;address="";model="";stage="Disconnected";stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
     void cancel(){cancelled=true;stage="Cancelling…";closeActive();}
     private void closeActive(){AdbLink a=active;if(a!=null)a.close();}
     private AdbLink link()throws Exception{
@@ -69,9 +72,15 @@ public final class TransferService extends Service {
             String value=out.toString("UTF-8");return value;
         }finally{active=null;}
     }
-    void push(String target,InputStream source,long size)throws Exception{
-        try(AdbLink a=link()){a.push(target,source,size);}finally{active=null;}
+    void push(String target,InputStream source,long size,java.util.function.LongConsumer progress)throws Exception{
+        try(AdbLink a=link()){a.push(target,source,size,progress);}finally{active=null;}
     }
+    public void checkTransferCancelled()throws IOException{if(cancelled)throw new IOException("Cancelled");}
+    public void installPhase(String phase,long bytes,long total){
+        TransferProgress t=transfer;if(t!=null)t.phase(phase,bytes,total);
+    }
+    public void installBytes(long bytes){TransferProgress t=transfer;if(t!=null)t.bytes(bytes);}
+
     static String quote(String s){return "'"+s.replace("'","'\\''")+"'";}
     void execute(String raw){
         if(interactive&&ready){String cmd=TerminalBuffer.normalize(raw);TERMINAL_OUTPUT.recordInput(cmd);sendInput(cmd+"\n");return;}
@@ -95,29 +104,52 @@ public final class TransferService extends Service {
     void shellControl(char control){if(ready){TERMINAL_OUTPUT.recordControl(control==3?"Ctrl-C":"Ctrl-D");sendInput(String.valueOf(control));}}
     void send(List<Uri> uris,boolean install,String[] apps){
         if(endpoint==null)throw new IllegalArgumentException("Connect to a TV first.");
+        if(running)throw new IllegalArgumentException("Another operation is active.");
+        final TransferProgress batch=new TransferProgress(install,uris.size()+(apps==null?0:apps.length));
+        transfer=batch;
         launch(install?"Installing apps":"Sending files",false,false,()->{
-            int number=0;
-            if(apps!=null)for(String app:apps){
-                stage="Installing "+app;PackageInstall.fromFiles(this,PhoneApps.packages(getPackageManager(),app));number++;
+            try{
+                if(apps!=null)for(String app:apps){
+                    checkTransferCancelled();batch.item(app);stage="Installing "+app;
+                    PackageInstall.fromFiles(this,PhoneApps.packages(getPackageManager(),app));
+                    batch.itemDone();LOG.add("Installed "+app+" • TV confirmed");
+                }
+                for(Uri uri:uris){
+                    checkTransferCancelled();
+                    Documents doc=new Documents(getContentResolver(),uri);
+                    batch.item(doc.name);stage=(install?"Installing ":"Sending ")+doc.name;
+                    if(install){
+                        PackageInstall.fromDocument(this,doc.name,doc.open(),doc.size,getCacheDir());
+                        LOG.add("Installed "+doc.name+" • TV confirmed");
+                    }else{
+                        String name=doc.name.replace('/', '_').replace((char)92,'_').replaceAll("[\\p{Cntrl}]","_");if(name.equals(".")||name.equals("..")||name.isEmpty())name="file";
+                        String path="/sdcard/Download/"+name;
+                        batch.phase("Preparing TV destination",0,0);
+                        String exists=command("if [ -e "+quote(path)+" ]; then echo yes; fi").trim();
+                        if(exists.equals("yes"))path="/sdcard/Download/"+System.currentTimeMillis()+"-"+name;
+                        command("mkdir -p /sdcard/Download");
+                        batch.phase("Sending file to TV",0,doc.size);
+                        try(InputStream in=doc.open()){
+                            push(path,in,doc.size,n->{
+                                batch.bytes(n);
+                                if(n==doc.size)batch.phase("Waiting for TV confirmation…",0,0);
+                            });
+                        }
+                        LOG.add("Sent "+name+" → "+path+" • TV confirmed");
+                    }
+                    batch.itemDone();
+                }
+                batch.success();
+                LOG.add((install?"Installation":"File transfer")+" successful • "+batch.snapshot().count+" item(s).");
+            }catch(Exception e){
+                String reason=message(e);
+                batch.failed(cancelled||Thread.currentThread().isInterrupted(),reason);
+                throw e;
             }
-            for(Uri uri:uris){
-                Documents doc=new Documents(getContentResolver(),uri);stage=(install?"Installing ":"Sending ")+doc.name;
-                if(install)PackageInstall.fromDocument(this,doc.name,doc.open(),doc.size,getCacheDir());
-                else{
-                    String name=doc.name.replaceAll("[/\\\\\\p{Cntrl}]","_");if(name.equals(".")||name.equals("..")||name.isEmpty())name="file";
-                    String path="/sdcard/Download/"+name;
-                    String exists=command("if [ -e "+quote(path)+" ]; then echo yes; fi").trim();
-                    if(exists.equals("yes"))path="/sdcard/Download/"+System.currentTimeMillis()+"-"+name;
-                    command("mkdir -p /sdcard/Download");
-                    try(InputStream in=doc.open()){push(path,in,doc.size);}
-                    LOG.add("Sent "+name+" → "+path);
-                }number++;
-            }
-            LOG.add("Completed "+number+" item(s).");
         });
     }
     public String runForInstall(String command)throws Exception{return command(command);}
-    public void pushForInstall(String path,InputStream source,long size)throws Exception{push(path,source,size);}
+    public void pushForInstall(String path,InputStream source,long size,java.util.function.LongConsumer progress)throws Exception{push(path,source,size,progress);}
     public static String shellQuote(String value){return quote(value);}
     @Override public void onDestroy(){cancel();work.shutdownNow();input.shutdownNow();super.onDestroy();}
 }

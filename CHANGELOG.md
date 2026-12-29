@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.3-preview
+- Added live per-item progress for ADB uploads and installation, based on bytes acknowledged by the TV.
+- Show preparation, split APK upload/registration, installation-session commit, and OBB copy stages separately.
+- Show an indeterminate bar during package-manager commit, not a fake percentage.
+- Keep success/failure/cancellation and confirmed item totals visible until dismissed or replaced. A successful APK commit is required before reporting installation success.
+- Added five progress-state regression tests.
+
 ## 3.0.2-preview
 - Fixed invisible Connection help card text and icons caused by the opaque foreground drawable. Use a mask-only touch ripple instead.
 - Restored the complete standard Android TV setup instructions.

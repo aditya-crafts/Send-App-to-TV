@@ -104,9 +104,9 @@ final class AdbLink implements Closeable {
     void syncFrame(String command,byte[] data)throws IOException{
         syncWrite(ByteBuffer.allocate(8+data.length).order(ByteOrder.LITTLE_ENDIAN).put(bytes(command)).putInt(data.length).put(data).array());
     }
-    void push(String target,InputStream source,long size)throws IOException{
+    void push(String target,InputStream source,long size,java.util.function.LongConsumer progress)throws IOException{
         open("sync:");syncFrame("SEND",bytes(target+",33206"));long remaining=size;byte[] b=new byte[32768];
-        while(remaining>0){int n=source.read(b,0,(int)Math.min(b.length,remaining));if(n<0)throw new EOFException("File changed during send.");if(n==0)continue;syncFrame("DATA",Arrays.copyOf(b,n));remaining-=n;}
+        while(remaining>0){int n=source.read(b,0,(int)Math.min(b.length,remaining));if(n<0)throw new EOFException("File changed during send.");if(n==0)continue;syncFrame("DATA",Arrays.copyOf(b,n));remaining-=n;progress.accept(size-remaining);}
         syncWrite(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).put(bytes("DONE")).putInt((int)(System.currentTimeMillis()/1000)).array());
         ByteArrayOutputStream response=new ByteArrayOutputStream();
         while(response.size()<8){byte[] chunk=next();if(chunk==null)throw new EOFException("No transfer result.");response.write(chunk);}

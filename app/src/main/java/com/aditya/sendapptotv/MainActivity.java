@@ -19,6 +19,11 @@ public final class MainActivity extends ThemedActivity {
     private final ImageView[] tabIcons=new ImageView[3];
     private final TextView[] tabLabels=new TextView[3];
     private TextView subtitle,operation;
+    private LinearLayout transferStatus;
+    private TextView transferTitle,transferName,transferPhase,transferBytes;
+    private ProgressBar transferBar;
+    private Button dismissTransfer;
+    private String lastTransferState="";
     private LinearLayout emptyLogs;
     private ImageView hero;
     private Button disconnect,scanButton,manualButton,recent;
@@ -108,9 +113,44 @@ public final class MainActivity extends ThemedActivity {
         LinearLayout form=row();LinearLayout ipBox=column(),portBox=column();form.addView(ipBox,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams portParams=new LinearLayout.LayoutParams(dp(91),-2);portParams.leftMargin=dp(12);form.addView(portBox,portParams);
         ipBox.addView(text("IP address",13,R.color.ink));portBox.addView(text("Port",13,R.color.ink));manualIp=new EditText(this);manualIp.setSingleLine();manualIp.setInputType(android.text.InputType.TYPE_CLASS_PHONE);manualIp.setHint("192.168.1.10");manualIp.setText(getPreferences(0).getString("last_ip",""));manualPort=new EditText(this);manualPort.setInputType(2);manualPort.setSingleLine();manualPort.setText(getPreferences(0).getString("last_port","5555"));for(EditText field:new EditText[]{manualIp,manualPort}){field.setBackgroundResource(R.drawable.field);field.setPadding(dp(12),0,dp(12),0);field.setMinHeight(dp(50));field.setTextSize(16);}add(ipBox,manualIp,5);add(portBox,manualPort,5);manualFields.addView(form);
         Button manualConnect=action("Connect",()->connect(new Endpoint(manualIp.getText().toString(),manualPort.getText().toString()),"Android TV"),false);manualConnect.setBackgroundResource(R.drawable.primary);manualConnect.setTextColor(getColorStateList(R.color.button_primary_text));add(manualFields,manualConnect,12);
-        operation=text("",14,R.color.muted);operation.setGravity(Gravity.CENTER);operation.setVisibility(View.GONE);add(panel,operation,8);disconnect=action("Disconnect",()->{TransferService t=needService();if(t.busy())t.cancel();else t.disconnect();},false);disconnect.setVisibility(View.GONE);add(panel,disconnect,16);
+        operation=text("",14,R.color.muted);operation.setGravity(Gravity.CENTER);operation.setVisibility(View.GONE);add(panel,operation,8);createTransferStatus(panel);disconnect=action("Disconnect",()->{TransferService t=needService();if(t.busy())t.cancel();else t.disconnect();},false);disconnect.setVisibility(View.GONE);add(panel,disconnect,16);
         TextView section=title("Transfer",14);section.setTextColor(ThemePrefs.color(this,R.color.muted));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(20);sp.bottomMargin=dp(8);body.addView(section,sp);
         LinearLayout transfer=card(body,0);installRow=transferRow(transfer,R.drawable.ic_package,"Install apps","Phone apps · APK, APKM, XAPK",()->pick(PICK_INSTALL));divider(transfer);adbRow=transferRow(transfer,R.drawable.ic_folder,"Send via ADB","To TV Downloads · ADB connection",()->pick(PICK_ADB));divider(transfer);transferRow(transfer,R.drawable.ic_wifi_send,"Send via Wi-Fi","To a file receiver · no ADB",()->pick(PICK_WIFI));divider(transfer);transferRow(transfer,R.drawable.ic_receive,"Receive files","From TV via Wi-Fi · no ADB",()->new ReceivePanel(this));
+    }
+    private void createTransferStatus(LinearLayout panel){
+        transferStatus=column();transferStatus.setVisibility(View.GONE);add(panel,transferStatus,14);
+        transferTitle=title("",16);transferTitle.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);transferStatus.addView(transferTitle);
+        transferName=text("",13,R.color.ink);transferName.setMaxLines(2);transferName.setEllipsize(android.text.TextUtils.TruncateAt.END);add(transferStatus,transferName,6);
+        transferPhase=text("",13,R.color.muted);add(transferStatus,transferPhase,8);
+        transferBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        transferBar.setMax(100);transferBar.setIndeterminate(true);
+        android.content.res.ColorStateList accent=android.content.res.ColorStateList.valueOf(ThemePrefs.color(this,R.color.accent));
+        transferBar.setProgressTintList(accent);transferBar.setIndeterminateTintList(accent);
+        LinearLayout.LayoutParams progress=new LinearLayout.LayoutParams(-1,dp(10));progress.topMargin=dp(9);transferStatus.addView(transferBar,progress);
+        transferBytes=text("",12,R.color.muted);transferBytes.setGravity(Gravity.END);add(transferStatus,transferBytes,4);
+        dismissTransfer=action("Dismiss message",()->{needService().clearTransferResult();refresh();},true);add(transferStatus,dismissTransfer,5);
+    }
+    private void renderTransfer(TransferProgress.Snapshot t,boolean cancelling){
+        if(t==null){transferStatus.setVisibility(View.GONE);lastTransferState="";return;}
+        transferStatus.setVisibility(View.VISIBLE);
+        String state=t.result+"|"+t.item+"|"+t.completed+"|"+t.name+"|"+t.phase+"|"+t.bytes+"|"+t.total+"|"+cancelling;
+        if(state.equals(lastTransferState))return;
+        lastTransferState=state;
+        boolean active=t.active();
+        transferTitle.setText(active?(t.install?"Installing":"Sending")+" "+Math.max(1,t.item)+"/"+t.count:t.resultTitle());
+        transferTitle.setTextColor(ThemePrefs.color(this,active?R.color.ink:t.result==TransferProgress.Result.SUCCESS?R.color.teal:t.result==TransferProgress.Result.CANCELLED?R.color.muted:R.color.danger));
+        transferName.setVisibility(t.name.isEmpty()?View.GONE:View.VISIBLE);transferName.setText(t.name);
+        String details=cancelling&&active?"Cancelling…":t.phase;
+        if(!active&&t.result!=TransferProgress.Result.SUCCESS)details=t.completed+"/"+t.count+" item(s) confirmed. "+details+(t.install?" Check the TV if installation was interrupted.":"");
+        transferPhase.setText(details);
+        transferBar.setVisibility(active||t.result==TransferProgress.Result.SUCCESS?View.VISIBLE:View.GONE);
+        boolean measurable=t.measurable()&&!cancelling;
+        boolean indeterminate=active&&!measurable;
+        if(transferBar.isIndeterminate()!=indeterminate)transferBar.setIndeterminate(indeterminate);
+        if(!indeterminate)transferBar.setProgress(t.result==TransferProgress.Result.SUCCESS?100:t.percent());
+        transferBytes.setVisibility(measurable?View.VISIBLE:View.GONE);
+        transferBytes.setText(measurable?android.text.format.Formatter.formatShortFileSize(this,t.bytes)+" / "+android.text.format.Formatter.formatShortFileSize(this,t.total)+"  ·  "+t.percent()+"%":"");
+        dismissTransfer.setVisibility(active?View.GONE:View.VISIBLE);
     }
     private View transferRow(LinearLayout parent,int drawable,String heading,String body,Runnable callback){
         LinearLayout r=row();r.setMinimumHeight(dp(70));r.setPadding(dp(16),dp(12),dp(16),dp(12));r.setBackgroundResource(R.drawable.text_action);r.setClickable(true);r.setFocusable(true);r.setOnClickListener(v->guard(callback));
@@ -167,13 +207,15 @@ public final class MainActivity extends ThemedActivity {
         String name=chosen?service.model:"Find your TV";
         if(connecting)name="Connecting…";
         String desc=online?"Connected · "+service.address:chosen?"Reconnecting · "+service.address:connecting?"Approve ADB on your TV when prompted.":"Connect both devices to the same Wi-Fi.";
-        String snapshot=name+"|"+desc+"|"+state+"|"+busy+"|"+chosen;
+        TransferProgress.Snapshot task=service==null?null:service.transferSnapshot();
+        renderTransfer(task,state.equals("Cancelling…"));
+        String snapshot=name+"|"+desc+"|"+state+"|"+busy+"|"+chosen+"|"+(task!=null);
         if(!snapshot.equals(priorState)){
             priorState=snapshot;connection.setText(name);subtitle.setText(desc);subtitle.setTextColor(ThemePrefs.color(this,online?R.color.teal:R.color.muted));
             hero.setImageResource(online?R.drawable.ic_check:R.drawable.ic_radar);hero.setColorFilter(ThemePrefs.color(this,online?R.color.teal:R.color.accent));
             discoveryArea.setVisibility(chosen||connecting?View.GONE:View.VISIBLE);
             disconnect.setVisibility(chosen||connecting?View.VISIBLE:View.GONE);disconnect.setText(busy?"Cancel":"Disconnect");
-            boolean showStatus=busy||state.startsWith("Error")||state.equals("Cancelled");operation.setVisibility(showStatus?View.VISIBLE:View.GONE);operation.setText(state);
+            boolean showStatus=(task==null||service.terminalBusy())&&(busy||state.startsWith("Error")||state.equals("Cancelled"));operation.setVisibility(showStatus?View.VISIBLE:View.GONE);operation.setText(state);
             installRow.setEnabled(chosen&&!busy);installRow.setAlpha(chosen&&!busy?1f:.45f);adbRow.setEnabled(chosen&&!busy);adbRow.setAlpha(chosen&&!busy?1f:.45f);
             String last=getPreferences(0).getString("last_ip","");recent.setVisibility(last.isEmpty()?View.GONE:View.VISIBLE);if(!last.isEmpty())recent.setText("Last TV · "+getPreferences(0).getString("last_name","Android TV")+"\n"+last+":"+getPreferences(0).getString("last_port","5555"));
         }
