@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.2.4-preview
+- Add TV architecture (supported ABIs) to common terminal commands using `getprop ro.product.cpu.abilist`.
+
 ## 3.2.3-preview
 - Add Storage & transfers settings with separate phone receive, TV ADB destination and file manager start folders; reset each independently.
 - Validate public TV paths, quote shell arguments, check/create writable TV destination, and use the chosen phone volume for free-space checks.

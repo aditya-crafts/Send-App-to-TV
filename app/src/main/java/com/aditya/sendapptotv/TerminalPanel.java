@@ -51,13 +51,13 @@ final class TerminalPanel {
     private boolean running, interactive, ready, scheduled;
     private List<Integer> matches = new ArrayList<>();
     private static final String[] COMMANDS = {
-        "getprop ro.product.model", "getprop ro.build.version.release", "pm list packages -3",
+        "getprop ro.product.model", "getprop ro.build.version.release", "getprop ro.product.cpu.abilist", "pm list packages -3",
         "pm list packages -s", "dumpsys meminfo -s", "cat /proc/meminfo", "df -h",
         "top -b -n 1", "wm size", "wm density", "ip addr", "logcat -d -t 100",
         "ls -la /sdcard/Download", "id", "uptime"
     };
     private static final String[] LABELS = {
-        "TV model", "Android version", "Installed user apps", "System apps",
+        "TV model", "Android version", "TV architecture (supported ABIs)", "Installed user apps", "System apps",
         "Memory use by app", "Total RAM", "Storage usage", "CPU / processes",
         "Screen resolution", "Display density", "Network addresses", "Recent system logs",
         "Downloads", "Shell permissions", "TV uptime"

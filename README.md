@@ -3,7 +3,7 @@
 Independent-edition migration preview • Android Studio project
 
 Package/application ID: `com.aditya.sendapptotv`  
-Version: `3.2.3-preview` (version code 38)  
+Version: `3.2.4-preview` (version code 39)  
 Owner: Aditya Raj • `aditya-crafts`
 
 ## Open and build
@@ -19,7 +19,7 @@ Owner: Aditya Raj • `aditya-crafts`
 - TV discovery and friendly names; classic ADB over local Wi-Fi, with TV-side authorization.
 - ADB file sending and APK/archive installation; local app and storage browser. Live stage, byte and split-upload progress; explicit TV-confirmed success or unconfirmed failure. Negotiated larger ADB packets and direct package-manager streaming for supported TVs, with staged-file fallback before source bytes are consumed.
 - Wi-Fi send/receive with file timestamps including last_modified.
-- Shell terminal with color-coded phone commands and TV output, history, search, clear and interactive controls.
+- Shell terminal with color-coded phone commands and TV output, history, search, clear and interactive controls. Common commands include TV architecture (supported ABIs) via `getprop ro.product.cpu.abilist`.
 - Integrated TV Keyboard from the owner’s TV Keyboard v3.0.3 project. Open the Keyboard tab to discover Android TVs, pair without ADB, and type into a focused TV text field. The original standalone keyboard-only design and encrypted local protocol are retained. A separate new PIN pairing is required because the Android package owns a new private client identity.
 - Connection help lives under Settings, with Standard Android TV, Airtel Xstream ADB and TV Keyboard guides. An empty ADB scan offers a Settings → Help shortcut.
 - Material-inspired glass palette and grouped Settings: Appearance, Connection help, Support (Report a problem, Suggest a feature, Logs), and About Developer. About Developer shows Aditya Raj, GitHub and the public support email sendapptotv@gmail.com; tapping Email opens a mail composer or copies the address when no mail app is available. Bug reports and feature suggestions submit directly to the owner’s Firebase project; diagnostic logs are optional for bug reports only.
