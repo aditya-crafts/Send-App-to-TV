@@ -3,7 +3,7 @@
 Independent-edition migration preview • Android Studio project
 
 Package/application ID: `com.aditya.sendapptotv`  
-Version: `3.0.0-preview` (version code 26)  
+Version: `3.0.1-preview` (version code 27)  
 Owner: Aditya Raj • `aditya-crafts`
 
 ## Open and build
@@ -24,7 +24,7 @@ Owner: Aditya Raj • `aditya-crafts`
 
 ## Preview limitations
 
-The newly written classic ADB transport and installation sessions require real-device testing; TLS pairing by code is not supported. Reauthorization may be required on the TV because this version creates a new ADB authentication key. Archive selection filters unsupported CPU architectures but does not yet reproduce all previous density/language split selection rules. OBB transfer and cancellation/cleanup behavior require validation. The home screen is newly implemented rather than a pixel-identical copy of the old version. This preview should not replace a known-working production release until those checks pass.
+The newly written classic ADB transport and installation sessions require real-device testing; TLS pairing by code is not supported. Reauthorization may be required on the TV because this version creates a new ADB authentication key. Archive selection filters unsupported CPU architectures but does not yet reproduce all previous density/language split selection rules. OBB transfer and cancellation/cleanup behavior require validation. The home, transfer rows, logs, and navigation have been rebuilt to match the previous Send App to TV glass design, including the original palette and theme settings. Exact physical-device rendering has not been verified. This preview should not replace a known-working production release until those checks pass.
 
 ## License
 

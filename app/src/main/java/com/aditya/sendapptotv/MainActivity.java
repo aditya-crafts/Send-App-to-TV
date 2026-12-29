@@ -13,7 +13,21 @@ public final class MainActivity extends ThemedActivity {
     private final Handler ui=new Handler(Looper.getMainLooper());
     private TransferService service;
     private boolean bound;
-    private LinearLayout root,content,nearby;
+    private LinearLayout root,content,nearby,discoveryArea,manualFields,nav;
+    private FrameLayout pages;
+    private final View[] panels=new View[3];
+    private final ImageView[] tabIcons=new ImageView[3];
+    private final TextView[] tabLabels=new TextView[3];
+    private TextView subtitle,operation;
+    private LinearLayout emptyLogs;
+    private ImageView hero;
+    private Button disconnect,scanButton,manualButton,recent;
+    private EditText manualIp,manualPort;
+    private ProgressBar scanProgress;
+    private View installRow,adbRow;
+    private String scanMessage="Looking for ADB-enabled TVs on Wi-Fi…";
+    private boolean scanning,showManual;
+    private String lastLog="";
     private TextView connection,scanStatus,logs;
     private TerminalPanel terminal;
     private TvDiscovery discovery;
@@ -28,7 +42,7 @@ public final class MainActivity extends ThemedActivity {
     };
     private final Runnable update=new Runnable(){public void run(){refresh();ui.postDelayed(this,350);}};
     @Override protected void onCreate(Bundle state){
-        super.onCreate(state);page=state==null?0:state.getInt("page");makePage(page);
+        super.onCreate(state);page=state==null?0:state.getInt("page");createPages();makePage(page);
         if(!getPreferences(0).getBoolean("asked_storage",false)){
             getPreferences(0).edit().putBoolean("asked_storage",true).apply();
             if(!SharedStorage.hasAccess(this))new AlertDialog.Builder(this).setTitle("File access").setMessage("Allow storage access to browse and send files using the built-in file manager. You can also grant this later.").setPositiveButton("Allow",(d,w)->SharedStorage.requestAccess(this,STORAGE)).setNegativeButton("Later",null).show();
@@ -38,65 +52,88 @@ public final class MainActivity extends ThemedActivity {
         }
     }
     @Override protected void onSaveInstanceState(Bundle state){state.putInt("page",page);super.onSaveInstanceState(state);}
-    @Override protected void onStart(){super.onStart();if(!bound)bound=bindService(new Intent(this,TransferService.class),binding,BIND_AUTO_CREATE);ui.post(update);if(page==0&&devices.isEmpty())scan();}
-    @Override protected void onStop(){ui.removeCallbacks(update);if(discovery!=null){discovery.stop();discovery=null;}super.onStop();}
+    @Override protected void onStart(){super.onStart();if(!bound)bound=bindService(new Intent(this,TransferService.class),binding,BIND_AUTO_CREATE);ui.post(update);if(page==0&&devices.isEmpty()&&(service==null||!service.connected()))scan();}
+    @Override protected void onStop(){ui.removeCallbacks(update);if(discovery!=null){discovery.stop();discovery=null;}if(scanning){scanning=false;scanMessage="Scan paused. Tap Scan again.";}updateScan();super.onStop();}
     @Override protected void onDestroy(){if(bound){unbindService(binding);bound=false;}super.onDestroy();}
     private int dp(int n){return Math.round(getResources().getDisplayMetrics().density*n);}
     private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     private TextView text(String label,int size,int color){TextView t=new TextView(this);t.setText(label);t.setTextSize(size);t.setTextColor(ThemePrefs.color(this,color));return t;}
+    private TextView title(String label,int size){TextView t=text(label,size,R.color.ink);t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));t.setIncludeFontPadding(false);return t;}
     private void add(LinearLayout parent,View child,int gap){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(gap);parent.addView(child,p);}
-    private Button action(String label,Runnable call){Button v=new Button(this);v.setText(label);v.setAllCaps(false);v.setTextColor(ThemePrefs.color(this,R.color.accent));v.setBackgroundResource(R.drawable.bg_soft);v.setMinHeight(dp(48));v.setOnClickListener(x->guard(call));return v;}
+    private Button action(String label,Runnable call,boolean flat){Button v=new Button(this);v.setText(label);v.setAllCaps(false);v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));v.setTextSize(14);v.setLetterSpacing(0);v.setTextColor(getColorStateList(R.color.button_secondary_text));v.setBackgroundResource(flat?R.drawable.text_action:R.drawable.secondary);v.setBackgroundTintList(null);v.setStateListAnimator(null);v.setMinimumWidth(0);v.setMinWidth(0);v.setMinimumHeight(dp(48));v.setPadding(dp(14),dp(8),dp(14),dp(8));v.setOnClickListener(x->guard(call));return v;}
+    private ImageView icon(int drawable,int color){ImageView v=new ImageView(this);v.setImageResource(drawable);v.setColorFilter(ThemePrefs.color(this,color));v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);return v;}
+    private ImageButton iconAction(int drawable,String label,int color,Runnable action){ImageButton b=new ImageButton(this);b.setImageResource(drawable);b.setColorFilter(ThemePrefs.color(this,color));b.setBackgroundResource(R.drawable.text_action);b.setContentDescription(label);b.setTooltipText(label);b.setOnClickListener(v->guard(action));return b;}
     private void guard(Runnable run){try{run.run();}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}}
-    private LinearLayout card(LinearLayout parent){LinearLayout c=column();c.setPadding(dp(16),dp(16),dp(16),dp(16));c.setBackgroundResource(R.drawable.card);add(parent,c,12);return c;}
+    private LinearLayout card(LinearLayout parent,int padding){LinearLayout c=column();c.setPadding(dp(padding),dp(padding),dp(padding),dp(padding));c.setBackgroundResource(R.drawable.card);add(parent,c,0);return c;}
+    private void createPages(){
+        root=column();root.setBackgroundResource(R.drawable.glass_canvas);root.setFocusableInTouchMode(true);
+        root.setOnApplyWindowInsetsListener((v,inset)->{v.setPadding(inset.getSystemWindowInsetLeft(),inset.getSystemWindowInsetTop(),inset.getSystemWindowInsetRight(),0);return inset;});
+        setContentView(root);pages=new FrameLayout(this);root.addView(pages,new LinearLayout.LayoutParams(-1,0,1));
+        for(int i=0;i<3;i++){
+            content=column();panels[i]=content;pages.addView(content,new FrameLayout.LayoutParams(-1,-1));
+            if(i==0)home();else if(i==1){View terminalView=getLayoutInflater().inflate(R.layout.terminal,content,false);terminalView.setVisibility(View.VISIBLE);content.addView(terminalView,new LinearLayout.LayoutParams(-1,-1));terminal=new TerminalPanel(this,cmd->needService().execute(cmd),()->needService().openShell(),()->needService().cancel());}
+            else logPage();
+        }
+        nav=row();nav.setBackgroundResource(R.drawable.nav_bar);nav.setPadding(dp(8),dp(4),dp(8),dp(4));
+        String[] labels={"Home","Terminal","Logs"};int[] icons={R.drawable.ic_home,R.drawable.ic_terminal,R.drawable.ic_logs};
+        for(int i=0;i<3;i++){final int tab=i;LinearLayout item=column();item.setGravity(Gravity.CENTER);item.setMinimumHeight(dp(64));item.setBackgroundResource(R.drawable.text_action);item.setClickable(true);item.setFocusable(true);item.setContentDescription(labels[i]);item.setOnClickListener(v->makePage(tab));
+            ImageView image=icon(icons[i],R.color.muted);image.setPadding(dp(4),dp(4),dp(4),dp(4));tabIcons[i]=image;item.addView(image,new LinearLayout.LayoutParams(dp(56),dp(30)));
+            TextView label=text(labels[i],12,R.color.muted);label.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));tabLabels[i]=label;LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.topMargin=dp(3);item.addView(label,lp);
+            nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        root.addView(nav);
+        View bottom=new View(this);bottom.setBackgroundColor(ThemePrefs.color(this,R.color.nav_surface));root.addView(bottom,new LinearLayout.LayoutParams(-1,0));
+        root.setOnApplyWindowInsetsListener((v,inset)->{v.setPadding(inset.getSystemWindowInsetLeft(),inset.getSystemWindowInsetTop(),inset.getSystemWindowInsetRight(),0);bottom.getLayoutParams().height=inset.getSystemWindowInsetBottom();bottom.requestLayout();return inset;});
+        root.requestApplyInsets();
+    }
     private void makePage(int p){
-        page=p;priorState="";terminal=null;logs=null;nearby=null;connection=null;scanStatus=null;
-        root=column();root.setBackgroundResource(R.drawable.glass_canvas);
-        root.setOnApplyWindowInsetsListener((v,inset)->{v.setPadding(0,inset.getSystemWindowInsetTop(),0,inset.getSystemWindowInsetBottom());return inset;});
-        setContentView(root);content=column();root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
-        if(p==0)home();else if(p==1){getLayoutInflater().inflate(R.layout.terminal,content,true);terminal=new TerminalPanel(this,cmd->needService().execute(cmd),()->needService().openShell(),()->needService().cancel());}
-        else logPage();
-        LinearLayout nav=row();nav.setBackgroundResource(R.drawable.nav_bar);nav.setPadding(dp(8),dp(6),dp(8),dp(6));
-        String[] labels={"Home","Terminal","Logs"};for(int i=0;i<3;i++){final int tab=i;Button b=action(labels[i],()->makePage(tab));if(i==p)b.setTypeface(null,Typeface.BOLD);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.setMargins(dp(3),0,dp(3),0);nav.addView(b,lp);}root.addView(nav);refresh();
+        page=p;for(int i=0;i<3;i++){panels[i].setVisibility(i==p?View.VISIBLE:View.GONE);tabIcons[i].setBackgroundResource(i==p?R.drawable.tab_indicator:0);tabIcons[i].setColorFilter(ThemePrefs.color(this,i==p?R.color.accent:R.color.muted));tabLabels[i].setTextColor(ThemePrefs.color(this,i==p?R.color.accent:R.color.muted));((View)tabIcons[i].getParent()).setSelected(i==p);}
+        refresh();
     }
     private TransferService needService(){if(service==null)throw new IllegalArgumentException("Connection service is starting.");return service;}
     private void home(){
-        ScrollView scroll=new ScrollView(this);content.addView(scroll,new LinearLayout.LayoutParams(-1,-1));LinearLayout body=column();body.setPadding(dp(18),dp(12),dp(18),dp(24));scroll.addView(body);
-        LinearLayout heading=row();TextView title=text("Send App to TV",24,R.color.ink);title.setTypeface(null,Typeface.BOLD);heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));Button help=action("?",()->ConnectionHelp.show(this));heading.addView(help,new LinearLayout.LayoutParams(dp(48),dp(48)));body.addView(heading);
-        LinearLayout panel=card(body);connection=text("Find your TV",20,R.color.ink);connection.setTypeface(null,Typeface.BOLD);panel.addView(connection);
-        add(panel,action("Disconnect / cancel",()->needService().disconnect()),8);
-        scanStatus=text("Connect both devices to the same Wi-Fi.",14,R.color.muted);add(panel,scanStatus,10);
-        add(panel,action("Scan nearby TVs",this::scan),10);nearby=column();add(panel,nearby,4);renderDevices();
-        add(panel,action("Manual connection",this::manual),8);
-        add(body,text("Transfer",18,R.color.ink),20);LinearLayout transfer=card(body);
-        add(transfer,action("Install apps • ADB",()->pick(PICK_INSTALL)),0);
-        add(transfer,action("Send files • ADB",()->pick(PICK_ADB)),8);
-        add(transfer,action("Send files • Wi-Fi",()->pick(PICK_WIFI)),8);
-        add(transfer,action("Receive files • Wi-Fi",()->new ReceivePanel(this)),8);
-        add(body,action("Appearance",()->startActivity(new Intent(this,AppearanceActivity.class))),18);
+        ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.setClipToPadding(false);content.addView(scroll,new LinearLayout.LayoutParams(-1,-1));LinearLayout body=column();body.setPadding(dp(16),0,dp(16),dp(16));scroll.addView(body);
+        LinearLayout heading=row();heading.setMinimumHeight(dp(56));TextView appName=title("Send App to TV",20);heading.addView(appName,new LinearLayout.LayoutParams(0,-2,1));
+        heading.addView(iconAction(R.drawable.ic_appearance,"Appearance settings",R.color.accent,()->startActivity(new Intent(this,AppearanceActivity.class))),new LinearLayout.LayoutParams(dp(48),dp(48)));
+        heading.addView(iconAction(R.drawable.ic_help,"Connection help",R.color.muted,()->ConnectionHelp.show(this)),new LinearLayout.LayoutParams(dp(48),dp(48)));body.addView(heading);
+        LinearLayout panel=card(body,16);LinearLayout heroRow=row();hero=icon(R.drawable.ic_radar,R.color.accent);hero.setBackgroundResource(R.drawable.bg_soft);hero.setPadding(dp(8),dp(8),dp(8),dp(8));heroRow.addView(hero,new LinearLayout.LayoutParams(dp(40),dp(40)));
+        LinearLayout info=column();LinearLayout.LayoutParams inf=new LinearLayout.LayoutParams(0,-2,1);inf.leftMargin=dp(12);heroRow.addView(info,inf);connection=title("Find your TV",20);info.addView(connection);subtitle=text("Connect both devices to the same Wi-Fi.",14,R.color.muted);add(info,subtitle,3);panel.addView(heroRow);
+        discoveryArea=column();add(panel,discoveryArea,8);LinearLayout scanRow=row();TextView nearbyTitle=title("Nearby devices",16);scanRow.addView(nearbyTitle,new LinearLayout.LayoutParams(0,-2,1));scanButton=action("Scan again",this::scan,true);scanRow.addView(scanButton,new LinearLayout.LayoutParams(-2,-2));discoveryArea.addView(scanRow);
+        scanStatus=text(scanMessage,14,R.color.muted);discoveryArea.addView(scanStatus);scanProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);scanProgress.setIndeterminate(true);scanProgress.setVisibility(View.GONE);LinearLayout.LayoutParams progressParams=new LinearLayout.LayoutParams(-1,dp(8));progressParams.topMargin=dp(8);discoveryArea.addView(scanProgress,progressParams);
+        nearby=column();discoveryArea.addView(nearby);
+        recent=action("",()->{String ip=getPreferences(0).getString("last_ip","");String port=getPreferences(0).getString("last_port","5555");connect(new Endpoint(ip,port),getPreferences(0).getString("last_name","Android TV"));},false);recent.setVisibility(View.GONE);add(discoveryArea,recent,6);
+        manualButton=action("Manual connection",()->{showManual=!showManual;manualFields.setVisibility(showManual?View.VISIBLE:View.GONE);manualButton.setText(showManual?"Hide manual connection":"Manual connection");},true);add(discoveryArea,manualButton,4);
+        manualFields=column();add(discoveryArea,manualFields,8);manualFields.setVisibility(View.GONE);
+        LinearLayout form=row();LinearLayout ipBox=column(),portBox=column();form.addView(ipBox,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams portParams=new LinearLayout.LayoutParams(dp(91),-2);portParams.leftMargin=dp(12);form.addView(portBox,portParams);
+        ipBox.addView(text("IP address",13,R.color.ink));portBox.addView(text("Port",13,R.color.ink));manualIp=new EditText(this);manualIp.setSingleLine();manualIp.setInputType(android.text.InputType.TYPE_CLASS_PHONE);manualIp.setHint("192.168.1.10");manualIp.setText(getPreferences(0).getString("last_ip",""));manualPort=new EditText(this);manualPort.setInputType(2);manualPort.setSingleLine();manualPort.setText(getPreferences(0).getString("last_port","5555"));for(EditText field:new EditText[]{manualIp,manualPort}){field.setBackgroundResource(R.drawable.field);field.setPadding(dp(12),0,dp(12),0);field.setMinHeight(dp(50));field.setTextSize(16);}add(ipBox,manualIp,5);add(portBox,manualPort,5);manualFields.addView(form);
+        Button manualConnect=action("Connect",()->connect(new Endpoint(manualIp.getText().toString(),manualPort.getText().toString()),"Android TV"),false);manualConnect.setBackgroundResource(R.drawable.primary);manualConnect.setTextColor(getColorStateList(R.color.button_primary_text));add(manualFields,manualConnect,12);
+        operation=text("",14,R.color.muted);operation.setGravity(Gravity.CENTER);operation.setVisibility(View.GONE);add(panel,operation,8);disconnect=action("Disconnect",()->{TransferService t=needService();if(t.busy())t.cancel();else t.disconnect();},false);disconnect.setVisibility(View.GONE);add(panel,disconnect,16);
+        TextView section=title("Transfer",14);section.setTextColor(ThemePrefs.color(this,R.color.muted));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(20);sp.bottomMargin=dp(8);body.addView(section,sp);
+        LinearLayout transfer=card(body,0);installRow=transferRow(transfer,R.drawable.ic_package,"Install apps","Phone apps · APK, APKM, XAPK",()->pick(PICK_INSTALL));divider(transfer);adbRow=transferRow(transfer,R.drawable.ic_folder,"Send via ADB","To TV Downloads · ADB connection",()->pick(PICK_ADB));divider(transfer);transferRow(transfer,R.drawable.ic_wifi_send,"Send via Wi-Fi","To a file receiver · no ADB",()->pick(PICK_WIFI));divider(transfer);transferRow(transfer,R.drawable.ic_receive,"Receive files","From TV via Wi-Fi · no ADB",()->new ReceivePanel(this));
     }
+    private View transferRow(LinearLayout parent,int drawable,String heading,String body,Runnable callback){
+        LinearLayout r=row();r.setMinimumHeight(dp(70));r.setPadding(dp(16),dp(12),dp(16),dp(12));r.setBackgroundResource(R.drawable.text_action);r.setClickable(true);r.setFocusable(true);r.setOnClickListener(v->guard(callback));
+        r.addView(icon(drawable,R.color.accent),new LinearLayout.LayoutParams(dp(24),dp(24)));LinearLayout labels=column();LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);params.leftMargin=dp(16);r.addView(labels,params);labels.addView(title(heading,16));add(labels,text(body,13,R.color.muted),3);r.addView(icon(R.drawable.ic_chevron_right,R.color.hint),new LinearLayout.LayoutParams(dp(20),dp(20)));parent.addView(r,new LinearLayout.LayoutParams(-1,-2));return r;
+    }
+    private void divider(LinearLayout container){View v=new View(this);v.setBackgroundColor(ThemePrefs.color(this,R.color.divider));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.leftMargin=dp(56);lp.rightMargin=dp(16);container.addView(v,lp);}
     private void logPage(){
-        content.setPadding(dp(18),dp(12),dp(18),dp(12));content.addView(text("Logs",24,R.color.ink));
-        LinearLayout tools=row();for(String s:new String[]{"Copy","Clear output","Export"}){Button b=action(s,()->{
-            if(s.equals("Clear output"))TransferService.LOG.clear();
-            else if(s.equals("Copy"))((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Transfer log",TransferService.LOG.text()));
-            else startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain").putExtra(Intent.EXTRA_TITLE,"send-app-to-tv-log.txt"),EXPORT_LOG);
-        });tools.addView(b,new LinearLayout.LayoutParams(0,dp(48),1));}add(content,tools,10);
-        ScrollView sc=new ScrollView(this);logs=text("",13,R.color.ink);logs.setTypeface(Typeface.MONOSPACE);logs.setTextIsSelectable(true);logs.setPadding(dp(10),dp(10),dp(10),dp(10));sc.setBackgroundResource(R.drawable.console_surface);sc.addView(logs);content.addView(sc,new LinearLayout.LayoutParams(-1,0,1));}
+        content.setPadding(dp(16),0,dp(16),dp(18));LinearLayout heading=row();heading.setMinimumHeight(dp(56));heading.addView(title("Logs",22),new LinearLayout.LayoutParams(0,-2,1));heading.addView(iconAction(R.drawable.ic_trash,"Clear logs",R.color.muted,()->TransferService.LOG.clear()),new LinearLayout.LayoutParams(dp(48),dp(48)));content.addView(heading);
+        FrameLayout pane=new FrameLayout(this);pane.setBackgroundResource(R.drawable.console_surface);content.addView(pane,new LinearLayout.LayoutParams(-1,0,1));ScrollView sc=new ScrollView(this);logs=text("",13,R.color.ink);logs.setTypeface(Typeface.MONOSPACE);logs.setLineSpacing(dp(4),1);logs.setTextIsSelectable(true);logs.setPadding(dp(16),dp(10),dp(16),dp(10));sc.addView(logs);pane.addView(sc,new FrameLayout.LayoutParams(-1,-1));emptyLogs=column();emptyLogs.setGravity(Gravity.CENTER);emptyLogs.setPadding(dp(32),0,dp(32),0);ImageView placeholder=icon(R.drawable.ic_logs,R.color.accent);placeholder.setPadding(dp(15),dp(15),dp(15),dp(15));placeholder.setBackgroundResource(R.drawable.bg_soft);emptyLogs.addView(placeholder,new LinearLayout.LayoutParams(dp(58),dp(58)));TextView emptyHeading=title("No logs yet",19);LinearLayout.LayoutParams emptyHeadingParams=new LinearLayout.LayoutParams(-2,-2);emptyHeadingParams.topMargin=dp(18);emptyLogs.addView(emptyHeading,emptyHeadingParams);TextView emptyText=text("Connection and transfer activity will appear here.",14,R.color.muted);emptyText.setGravity(Gravity.CENTER);add(emptyLogs,emptyText,8);pane.addView(emptyLogs,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout tools=row();Button copy=action("Copy logs",()->((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Transfer log",TransferService.LOG.text())),false);copy.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_copy,0,0,0);copy.setCompoundDrawablePadding(dp(8));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.rightMargin=dp(7);tools.addView(copy,cp);Button export=action("Export",()->startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain").putExtra(Intent.EXTRA_TITLE,"send-app-to-tv-log.txt"),EXPORT_LOG),false);export.setBackgroundResource(R.drawable.primary);export.setTextColor(getColorStateList(R.color.button_primary_text));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1);ep.leftMargin=dp(7);tools.addView(export,ep);add(content,tools,16);
+    }
     private void scan(){
-        if(discovery!=null)discovery.stop();devices.clear();names.clear();renderDevices();if(scanStatus!=null)scanStatus.setText("Scanning local Wi-Fi…");
+        if(discovery!=null)discovery.stop();devices.clear();names.clear();renderDevices();scanning=true;scanMessage="Looking for ADB-enabled TVs on Wi-Fi…";updateScan();
         discovery=new TvDiscovery(this,new TvDiscovery.Listener(){
             public void found(Endpoint e,String n,String identity){devices.put(e.toString(),e);names.put(e.toString(),n);renderDevices();}
-            public void finished(String status){if(scanStatus!=null)scanStatus.setText(status);}
+            public void finished(String status){scanning=false;scanMessage=devices.isEmpty()?"No ADB-enabled TVs found. Check debugging or use manual connection.":"Scan complete. Tap a device to connect.";if(!status.startsWith("Scan complete"))scanMessage=status;updateScan();}
         });discovery.start();
     }
+    private void updateScan(){scanStatus.setText(scanMessage);scanProgress.setVisibility(scanning?View.VISIBLE:View.GONE);scanButton.setEnabled(!scanning);}
     private void renderDevices(){if(nearby==null)return;nearby.removeAllViews();for(Map.Entry<String,Endpoint> item:devices.entrySet()){
-        String name=names.get(item.getKey());add(nearby,action(name+"\n"+item.getKey(),()->connect(item.getValue(),name)),6);}}
-    private void connect(Endpoint e,String name){TransferService t=needService();startForegroundService(new Intent(this,TransferService.class));t.connect(e,name);}
-    private void manual(){
-        LinearLayout body=column();body.setPadding(dp(20),dp(8),dp(20),dp(8));EditText ip=new EditText(this),port=new EditText(this);ip.setHint("TV IP address");port.setHint("ADB port");port.setText("5555");port.setInputType(2);body.addView(ip);body.addView(port);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Manual connection").setView(body).setNegativeButton("Cancel",null).setPositiveButton("Connect",null).create();dialog.show();dialog.getButton(-1).setOnClickListener(v->guard(()->{Endpoint e=new Endpoint(ip.getText().toString(),port.getText().toString());connect(e,"Android TV");dialog.dismiss();}));
-    }
+        String name=names.get(item.getKey());LinearLayout r=row();r.setBackgroundResource(R.drawable.device_row);r.setMinimumHeight(dp(60));r.setPadding(dp(12),dp(10),dp(12),dp(10));r.addView(icon(R.drawable.ic_display,R.color.accent),new LinearLayout.LayoutParams(dp(24),dp(24)));LinearLayout labels=column();LinearLayout.LayoutParams labelParams=new LinearLayout.LayoutParams(0,-2,1);labelParams.leftMargin=dp(12);r.addView(labels,labelParams);labels.addView(title(name,16));add(labels,text(item.getKey(),13,R.color.muted),3);r.addView(icon(R.drawable.ic_chevron_right,R.color.accent),new LinearLayout.LayoutParams(dp(20),dp(20)));r.setOnClickListener(v->guard(()->connect(item.getValue(),name)));r.setClickable(true);r.setFocusable(true);add(nearby,r,8);
+    }}
+    private void connect(Endpoint e,String name){TransferService t=needService();if(t.busy())throw new IllegalArgumentException("Wait for the current operation.");startForegroundService(new Intent(this,TransferService.class));t.connect(e,name);getPreferences(0).edit().putString("last_ip",e.ip).putString("last_port",String.valueOf(e.port)).putString("last_name",name).apply();refresh();}
     private void pick(int request){if(request!=PICK_WIFI&&!needService().connected())throw new IllegalArgumentException("Connect to a TV first.");startActivityForResult(new Intent(this,FileBrowserActivity.class).putExtra(FileBrowserActivity.PACKAGES_ONLY,request==PICK_INSTALL),request);}
     @Override protected void onActivityResult(int req,int result,Intent data){
         super.onActivityResult(req,result,data);if(result!=RESULT_OK||data==null)return;
@@ -109,9 +146,36 @@ public final class MainActivity extends ThemedActivity {
         int count=uris.size()+(apps==null?0:apps.length);
         if(count>0)new AlertDialog.Builder(this).setTitle(req==PICK_INSTALL?"Install selected apps?":"Send selected files?").setMessage(count+" item(s) → "+(service==null?"TV":service.model)).setNegativeButton("Cancel",null).setPositiveButton("Proceed",(d,w)->guard(()->needService().send(uris,req==PICK_INSTALL,apps))).show();
     }
+    private CharSequence styledLog(String value){
+        android.text.SpannableString result=new android.text.SpannableString(value);
+        int from=0;
+        for(String line:value.split("\n",-1)){
+            int color=line.contains("$ adb")?R.color.accent:line.contains("Error")||line.contains("Failed")?R.color.danger:0;
+            if(color!=0&&!line.isEmpty())result.setSpan(new android.text.style.ForegroundColorSpan(ThemePrefs.color(this,color)),from,from+line.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            from+=line.length()+1;
+        }
+        return result;
+    }
     private void refresh(){
         if(terminal!=null)terminal.render(service);
-        if(logs!=null){String text=TransferService.LOG.text();if(!logs.getText().toString().equals(text))logs.setText(text);}
-        if(connection!=null){String state=service==null?"Find your TV":service.connected()?service.model+"\n"+service.address+"\n"+service.stage:service.stage.isEmpty()?"Find your TV":service.stage;if(!state.equals(priorState)){priorState=state;connection.setText(state);}}
+        if(logs!=null){String log=TransferService.LOG.text();if(!lastLog.equals(log)){lastLog=log;logs.setText(styledLog(log));}emptyLogs.setVisibility(log.isEmpty()?View.VISIBLE:View.GONE);}
+        if(connection==null)return;
+        boolean busy=service!=null&&service.busy();
+        boolean chosen=service!=null&&service.connected(),online=chosen&&service.online;
+        boolean connecting=busy&&service.stage.startsWith("Connecting");
+        String state=service==null?"":service.stage;
+        String name=chosen?service.model:"Find your TV";
+        if(connecting)name="Connecting…";
+        String desc=online?"Connected · "+service.address:chosen?"Reconnecting · "+service.address:connecting?"Approve ADB on your TV when prompted.":"Connect both devices to the same Wi-Fi.";
+        String snapshot=name+"|"+desc+"|"+state+"|"+busy+"|"+chosen;
+        if(!snapshot.equals(priorState)){
+            priorState=snapshot;connection.setText(name);subtitle.setText(desc);subtitle.setTextColor(ThemePrefs.color(this,online?R.color.teal:R.color.muted));
+            hero.setImageResource(online?R.drawable.ic_check:R.drawable.ic_radar);hero.setColorFilter(ThemePrefs.color(this,online?R.color.teal:R.color.accent));
+            discoveryArea.setVisibility(chosen||connecting?View.GONE:View.VISIBLE);
+            disconnect.setVisibility(chosen||connecting?View.VISIBLE:View.GONE);disconnect.setText(busy?"Cancel":"Disconnect");
+            boolean showStatus=busy||state.startsWith("Error")||state.equals("Cancelled");operation.setVisibility(showStatus?View.VISIBLE:View.GONE);operation.setText(state);
+            installRow.setEnabled(chosen&&!busy);installRow.setAlpha(chosen&&!busy?1f:.45f);adbRow.setEnabled(chosen&&!busy);adbRow.setAlpha(chosen&&!busy?1f:.45f);
+            String last=getPreferences(0).getString("last_ip","");recent.setVisibility(last.isEmpty()?View.GONE:View.VISIBLE);if(!last.isEmpty())recent.setText("Last TV · "+getPreferences(0).getString("last_name","Android TV")+"\n"+last+":"+getPreferences(0).getString("last_port","5555"));
+        }
     }
 }

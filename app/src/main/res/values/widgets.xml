@@ -1,1 +1,74 @@
-<resources><style name="Action"><item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item><item name="android:textSize">16sp</item><item name="android:textColor">?attr/relay_on_primary</item><item name="android:background">@drawable/bg_primary</item><item name="android:padding">12dp</item><item name="android:minHeight">48dp</item></style><style name="Body"><item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item><item name="android:textSize">14sp</item><item name="android:textColor">?attr/relay_muted</item></style><style name="DeviceAction"><item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item><item name="android:textSize">16sp</item><item name="android:textColor">?attr/relay_accent</item><item name="android:background">@drawable/bg_soft</item><item name="android:padding">12dp</item><item name="android:minHeight">48dp</item></style><style name="Field"><item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item><item name="android:textSize">15sp</item><item name="android:textColor">?attr/relay_ink</item><item name="android:background">@drawable/field</item><item name="android:padding">12dp</item><item name="android:minHeight">48dp</item></style><style name="GuideCode"><item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item><item name="android:textSize">13sp</item><item name="android:textColor">?attr/relay_terminal_command_ink</item><item name="android:background">@drawable/command_preview</item><item name="android:padding">12dp</item><item name="android:minHeight">48dp</item></style><style name="Label"><item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item><item name="android:textSize">16sp</item><item name="android:textColor">?attr/relay_ink</item></style><style name="TextAction"><item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item><item name="android:textSize">14sp</item><item name="android:textColor">?attr/relay_accent</item><item name="android:background">@drawable/text_action</item><item name="android:padding">12dp</item><item name="android:minHeight">48dp</item></style><style name="Title"><item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item><item name="android:textSize">22sp</item><item name="android:textColor">?attr/relay_ink</item></style><dimen name="page_edge">18dp</dimen><string name="app_name">Send App to TV</string><string name="cancel">Cancel</string><string name="help">Connection help</string><string name="instructions">Connection guide</string><string name="terminal_clear_output">Clear output</string></resources>
+<resources>
+<style name="Title">
+  <item name="android:layout_width">wrap_content</item>
+  <item name="android:layout_height">wrap_content</item>
+  <item name="android:textColor">?attr/relay_ink</item>
+  <item name="android:textSize">22sp</item>
+  <item name="android:fontFamily">sans-serif-medium</item>
+  <item name="android:includeFontPadding">false</item>
+  <item name="android:letterSpacing">0</item>
+</style>
+<style name="Body">
+  <item name="android:layout_width">wrap_content</item>
+  <item name="android:layout_height">wrap_content</item>
+  <item name="android:textColor">?attr/relay_muted</item>
+  <item name="android:textSize">14sp</item>
+  <item name="android:lineSpacingExtra">2dp</item>
+</style>
+<style name="Label" parent="Body">
+  <item name="android:fontFamily">sans-serif-medium</item>
+  <item name="android:textColor">?attr/relay_ink</item>
+  <item name="android:textSize">13sp</item>
+  <item name="android:layout_marginBottom">7dp</item>
+</style>
+<style name="Field">
+  <item name="android:layout_width">match_parent</item>
+  <item name="android:layout_height">wrap_content</item>
+  <item name="android:minHeight">50dp</item>
+  <item name="android:paddingHorizontal">14dp</item>
+  <item name="android:background">@drawable/field</item>
+  <item name="android:textColor">?attr/relay_ink</item>
+  <item name="android:textColorHint">?attr/relay_hint</item>
+  <item name="android:singleLine">true</item>
+  <item name="android:textSize">16sp</item>
+  <item name="android:importantForAutofill">no</item>
+</style>
+<style name="Action" parent="android:style/Widget.Material.Button">
+  <item name="android:layout_width">match_parent</item>
+  <item name="android:layout_height">wrap_content</item>
+  <item name="android:minHeight">48dp</item>
+  <item name="android:minWidth">0dp</item>
+  <item name="android:paddingHorizontal">14dp</item>
+  <item name="android:paddingVertical">10dp</item>
+  <item name="android:fontFamily">sans-serif-medium</item>
+  <item name="android:letterSpacing">0</item>
+  <item name="android:textSize">14sp</item>
+  <item name="android:textAllCaps">false</item>
+  <item name="android:textColor">@color/button_secondary_text</item>
+  <item name="android:background">@drawable/secondary</item>
+  <item name="android:backgroundTint">@null</item>
+  <item name="android:stateListAnimator">@null</item>
+</style>
+<style name="TextAction" parent="Action">
+  <item name="android:background">@drawable/text_action</item>
+</style>
+<style name="DeviceAction" parent="Action">
+  <item name="android:background">@drawable/device_row</item>
+  <item name="android:textColor">?attr/relay_ink</item>
+  <item name="android:minHeight">60dp</item>
+  <item name="android:gravity">start|center_vertical</item>
+  <item name="android:drawablePadding">12dp</item>
+</style>
+<style name="GuideCode">
+  <item name="android:layout_width">match_parent</item>
+  <item name="android:layout_height">wrap_content</item>
+  <item name="android:fontFamily">monospace</item>
+  <item name="android:textSize">12sp</item>
+  <item name="android:textColor">?attr/relay_accent</item>
+  <item name="android:lineSpacingExtra">3dp</item>
+  <item name="android:textIsSelectable">true</item>
+  <item name="android:textDirection">ltr</item>
+  <item name="android:breakStrategy">simple</item>
+  <item name="android:hyphenationFrequency">none</item>
+</style>
+<dimen name="page_edge">16dp</dimen><string name="app_name">Send App to TV</string><string name="cancel">Cancel</string><string name="help">Connection help</string><string name="instructions">Connection guide</string><string name="terminal_clear_output">Clear output</string></resources>

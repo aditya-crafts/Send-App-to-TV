@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.1-preview
+- Restored the v2.1.1-style home header, connection and device rows, transfer list, icon navigation, and glass palette.
+- Restored log panel and colored ADB commands.
+- Keep the terminal page mounted across tab changes and explicitly show it when selected.
+- No changes to ADB transport, terminal command handling, discovery, or transfer protocols.
+
 ## 3.0.0-preview
 - New namespace matching the existing application ID.
 - Reimplemented ADB transport, identity handling, foreground transfer service, install sessions and home navigation.
