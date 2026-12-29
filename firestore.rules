@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+    function validCommon() {
+      let d = request.resource.data;
+      return signedIn()
+        && d.uid == request.auth.uid
+        && d.description is string && d.description.size() > 0 && d.description.size() <= 4000
+        && d.appVersion is string && d.appVersion.size() <= 80
+        && d.androidVersion is string && d.androidVersion.size() <= 80
+        && d.createdAt == request.time;
+    }
+    function linkedLimit(collection, id) {
+      let path = /databases/$(database)/documents/feedback_limits/$(request.auth.uid);
+      let limit = getAfter(path).data;
+      return limit.lastSubmission == request.time && limit.reportId == id && limit.collection == collection;
+    }
+    match /bug_reports/{id} {
+      allow create: if validCommon()
+        && request.resource.data.keys().hasOnly(['uid','description','appVersion','androidVersion','createdAt','logs'])
+        && (!('logs' in request.resource.data) || (request.resource.data.logs is string && request.resource.data.logs.size() <= 20000))
+        && linkedLimit('bug_reports',id);
+      allow read, update, delete: if false;
+    }
+    match /feature_requests/{id} {
+      allow create: if validCommon()
+        && request.resource.data.keys().hasOnly(['uid','description','appVersion','androidVersion','createdAt'])
+        && linkedLimit('feature_requests',id);
+      allow read, update, delete: if false;
+    }
+    match /feedback_limits/{uid} {
+      function validLimit() {
+        let d = request.resource.data;
+        return signedIn() && request.auth.uid == uid
+          && d.keys().hasOnly(['reportId','collection','lastSubmission'])
+          && d.reportId is string && d.reportId.size() == 36
+          && d.collection in ['bug_reports','feature_requests']
+          && d.lastSubmission == request.time;
+      }
+      allow create: if validLimit();
+      allow update: if validLimit() && request.time >= resource.data.lastSubmission + duration.value(60,'s');
+      allow read, delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

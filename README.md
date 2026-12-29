@@ -3,7 +3,7 @@
 Independent-edition migration preview • Android Studio project
 
 Package/application ID: `com.aditya.sendapptotv`  
-Version: `3.0.6-preview` (version code 32)  
+Version: `3.1.0-preview` (version code 33)  
 Owner: Aditya Raj • `aditya-crafts`
 
 ## Open and build
@@ -20,7 +20,15 @@ Owner: Aditya Raj • `aditya-crafts`
 - ADB file sending and APK/archive installation; local app and storage browser. Live stage, byte and split-upload progress; explicit TV-confirmed success or unconfirmed failure. Negotiated larger ADB packets and direct package-manager streaming for supported TVs, with staged-file fallback before source bytes are consumed.
 - Wi-Fi send/receive with file timestamps including last_modified.
 - Shell terminal with color-coded phone commands and TV output, history, search, clear and interactive controls.
-- Material-inspired glass palette, appearance modes, built-in connection help, and Settings with Appearance, Logs and local problem reports. Reports can be copied or shared; diagnostic logs are optional.
+- Material-inspired glass palette, appearance modes, built-in connection help, and Settings with Appearance, Logs and local problem reports. Bug reports and feature suggestions submit directly to the owner’s Firebase project; diagnostic logs are optional for bug reports only.
+
+## Firebase feedback setup
+1. In Firebase Console, open project `send-app-to-tv`, enable Anonymous Authentication under Authentication > Sign-in method.
+2. Create the default Cloud Firestore database, Standard edition in Native mode, starting in production mode. Choose the database location carefully.
+3. Open Firestore > Rules, paste the included `firestore.rules` and publish. Do not use open test-mode rules.
+4. After rules propagate, install the preview and submit a test report/suggestion. Check the `bug_reports` and `feature_requests` collections under Data. Wait at least one minute between submissions from the same anonymous account.
+   
+The lightweight HTTPS client uses the public Firebase client configuration in `app/src/main/res/values/firebase_feedback.xml` and Firebase Auth ID tokens, not an admin key or the Google Services Gradle plugin. It signs in only on explicit feedback submission. The feedback data comprises a description, app version, Android version, a pseudonymous Firebase UID and server timestamp; optional recent logs (up to 20,000 characters) may include local device names, IP addresses and filenames. Feature requests never contain logs. Only an authorized console operator can read reports under the included rules; the app cannot read, edit or delete reports. The per-account cooldown is basic spam mitigation, not bot-proof protection. Cloud configuration and rules must be deployed by the owner; no production probe or submission was made during development.
 
 ## Preview limitations
 

@@ -183,41 +183,62 @@ public final class MainActivity extends ThemedActivity {
         divider(group);
         transferRow(group,R.drawable.ic_logs,"Logs","View, copy or export activity logs",()->makePage(2));
         divider(group);
-        transferRow(group,R.drawable.ic_report,"Report a problem","Describe an issue and share a report",this::showProblemReport);
+        transferRow(group,R.drawable.ic_report,"Report a problem","Send a bug report",()->showFeedback(true));
+        divider(group);
+        transferRow(group,R.drawable.ic_feature,"Suggest a feature","Send an idea for a future update",()->showFeedback(false));
         TextView version=text("Version "+appVersion(),12,R.color.muted);version.setGravity(Gravity.CENTER);add(body,version,16);
     }
-    private void showProblemReport(){
+    private boolean submittingFeedback;
+    private void showFeedback(boolean bug){
+        if(submittingFeedback){Toast.makeText(this,"Feedback is already being submitted.",Toast.LENGTH_SHORT).show();return;}
         LinearLayout form=column();form.setPadding(dp(24),dp(8),dp(24),dp(8));
-        EditText description=new EditText(this);description.setHint("What happened?");
+        EditText description=new EditText(this);description.setHint(bug?"What happened?":"What should we add or improve?");
         description.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        description.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(FeedbackForm.MAX_DESCRIPTION)});
         description.setGravity(Gravity.TOP);description.setMinLines(3);description.setMaxLines(6);
         description.setBackgroundResource(R.drawable.field);description.setPadding(dp(12),dp(12),dp(12),dp(12));
         form.addView(description,new LinearLayout.LayoutParams(-1,-2));
-        CheckBox include=new CheckBox(this);include.setText("Include diagnostic logs");include.setChecked(false);add(form,include,8);
-        add(form,text("Logs may contain device names, IP addresses and filenames. Nothing is sent automatically.",12,R.color.muted),4);
+        CheckBox include=new CheckBox(this);include.setText("Include diagnostic logs");include.setChecked(false);
+        if(bug){add(form,include,8);add(form,text("Optional recent logs may contain device names, IP addresses and filenames.",12,R.color.muted),4);}
+        add(form,text("Your description, app version and Android version will be sent to the developer through Firebase. No manual sign-in needed.",12,R.color.muted),8);
+        ProgressBar progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setIndeterminate(true);progress.setVisibility(View.GONE);add(form,progress,8);
+        TextView status=text("",13,R.color.muted);status.setVisibility(View.GONE);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);add(form,status,6);
         ScrollView scroll=new ScrollView(this);scroll.addView(form);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Report a problem").setView(scroll)
-                .setNegativeButton("Cancel",null).setNeutralButton("Copy",null).setPositiveButton("Share",null).create();
-        dialog.setOnShowListener(v->{
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(x->finishReport(dialog,description,include.isChecked(),false));
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->finishReport(dialog,description,include.isChecked(),true));
-        });
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(bug?"Report a problem":"Suggest a feature").setView(scroll)
+                .setNegativeButton("Cancel",null).setPositiveButton("Submit",null).create();
+        dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(x->{
+            if(submittingFeedback)return;
+            String details=description.getText().toString();
+            final FeedbackForm feedback;
+            try{feedback=new FeedbackForm(bug,details,appVersion(),Build.VERSION.RELEASE,bug&&include.isChecked(),bug&&include.isChecked()?TransferService.LOG.text():"");}
+            catch(IllegalArgumentException e){description.setError(e.getMessage());description.requestFocus();return;}
+            submittingFeedback=true;
+            dialog.setCancelable(false);dialog.setCanceledOnTouchOutside(false);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
+            description.setEnabled(false);include.setEnabled(false);
+            progress.setVisibility(View.VISIBLE);status.setVisibility(View.VISIBLE);status.setText("Submitting…");status.setTextColor(ThemePrefs.color(this,R.color.muted));
+            FirebaseFeedbackClient client=new FirebaseFeedbackClient(this);
+            new Thread(()->{
+                String failure=null;
+                try{client.submit(feedback);}
+                catch(FirebaseFeedbackClient.Failure e){failure=e.getMessage();}
+                catch(Exception e){failure="Submission could not be confirmed. Check your Internet connection. Avoid repeated submissions.";}
+                final String error=failure;
+                ui.post(()->{
+                    submittingFeedback=false;
+                    if(isFinishing()||isDestroyed()||!dialog.isShowing())return;
+                    if(error==null){
+                        dialog.dismiss();
+                        new AlertDialog.Builder(this).setTitle("Thank you").setMessage(bug?"Your problem report has been submitted.":"Your feature suggestion has been submitted.").setPositiveButton("Done",null).show();
+                    }else{
+                        progress.setVisibility(View.GONE);status.setText(error);status.setTextColor(ThemePrefs.color(this,R.color.danger));
+                        description.setEnabled(true);include.setEnabled(true);dialog.setCancelable(true);dialog.setCanceledOnTouchOutside(true);
+                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
+                    }
+                });
+            },"feedback-submit").start();
+        }));
         dialog.show();
-    }
-    private void finishReport(AlertDialog dialog,EditText description,boolean includeLogs,boolean share){
-        String details=description.getText().toString().trim();
-        if(details.isEmpty()){description.setError("Describe the problem first.");description.requestFocus();return;}
-        String report=ProblemReport.build(details,appVersion(),Build.VERSION.RELEASE,includeLogs,includeLogs?TransferService.LOG.text():"");
-        guard(()->{
-            if(share){
-                Intent intent=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"Send App to TV problem report").putExtra(Intent.EXTRA_TEXT,report);
-                startActivity(Intent.createChooser(intent,"Share problem report"));
-            }else{
-                ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Problem report",report));
-                Toast.makeText(this,"Report copied",Toast.LENGTH_SHORT).show();
-            }
-            dialog.dismiss();
-        });
     }
     private void logPage(){
         content.setPadding(dp(16),0,dp(16),dp(18));LinearLayout heading=row();heading.setMinimumHeight(dp(56));heading.addView(iconAction(R.drawable.ic_back,"Back to Settings",R.color.ink,()->makePage(3)),new LinearLayout.LayoutParams(dp(48),dp(48)));heading.addView(title("Logs",22),new LinearLayout.LayoutParams(0,-2,1));heading.addView(iconAction(R.drawable.ic_trash,"Clear logs",R.color.muted,()->TransferService.LOG.clear()),new LinearLayout.LayoutParams(dp(48),dp(48)));content.addView(heading);

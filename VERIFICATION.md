@@ -2,10 +2,10 @@
 
 - Resource compilation/linking with Android SDK 35: passed.
 - Java source compilation against SDK 35: passed (ECJ, Java 8 target).
-- JUnit 4 test execution: 78 passed, 0 failed. These tests cover retained protocol helpers, terminal transcript and rules, device discovery helpers, and adapted XAPK manifest/OBB validation. They do not exercise the rewritten ADB transport or UI on a TV.
+- JUnit 4 test execution: 84 passed, 0 failed. These tests cover retained protocol helpers, terminal transcript and rules, device discovery helpers, and adapted XAPK manifest/OBB validation. They do not exercise the rewritten ADB transport or UI on a TV.
 - DEX conversion and APK alignment: passed.
 - APK v2/v3 signature verification: passed.
-- APK ID: com.aditya.sendapptotv; version code 32; version name 3.0.6-preview.
+- APK ID: com.aditya.sendapptotv; version code 33; version name 3.1.0-preview.
 - Certificate SHA-256 matches the earlier local release signer: 907f4c155627842a387ea2899d8c76e997fb532442d54af77ba1edaf31d59b48.
 - Full Gradle build/lint and real Android/TV testing were not performed in this environment. The included GitHub workflow builds and runs the unit tests on push.
 
@@ -22,3 +22,7 @@ For 3.0.4-preview, terminal tests validate that remote output is marked separate
 For 3.0.5-preview, six new tests exercise payload negotiation, full packet construction from short reads, incomplete and oversized input, acknowledged-byte progress, streamed package-manager replies, and early exec rejection. These use deterministic fake ADB frames, not real TV hardware. Exact performance gains and direct exec compatibility on the Airtel IPTV box remain to be measured.
 
 For 3.0.6-preview, four new tests verify inclusion/exclusion of opt-in diagnostic logs, missing logs and validation of blank problem descriptions. The existing ADB, file transfer, Wi-Fi and terminal implementations are unchanged from 3.0.5-preview. Settings navigation, report/share UI and theme rendering still require physical-device verification.
+
+For 3.1.0-preview, six new JVM tests validate opt-in logging, feature-request privacy, log size, required description and description length. Firebase project configuration matches the package and the APK signature matches prior previews. No production Firebase data was written. Actual Android submission and production rules deployment require owner testing.
+
+Local Firestore emulator 1.19.8: 10/10 HTTP rule checks passed using the disposable demo-satv-feedback project and synthetic anonymous identities, including valid bug/feature creation, denied client read, cooldown, feature log rejection, missing throttle, unexpected fields, oversized description, unauthenticated submission and UID spoofing. This does not test live Firebase Auth or actual device HTTPS. The emulator-only test script is included under tools/test_feedback_rules.py.

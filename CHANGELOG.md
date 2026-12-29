@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.0-preview
+- Add direct Firebase bug reporting and feature suggestions from Settings.
+- Anonymous authentication only on explicit submit; no manual sign-in or share sheet.
+- Optional bounded diagnostics for bug reports only; no logs for suggestions.
+- Add create-only Firestore rules, field validation and a 60-second per-account cooldown, with private owner access via Firebase Console.
+- Add six form validation and privacy tests.
+
 ## 3.0.6-preview
 - Replace the Home appearance shortcut with a Settings gear.
 - Move Appearance and Logs into Settings, with Home and Terminal as the only bottom tabs.
