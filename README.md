@@ -14,7 +14,15 @@ Owner: Aditya Raj • `aditya-crafts`
 
 ## Screenshots
 
-Real screenshots of the v3.4.0 preview are pending device capture.
+Captured on an Android emulator running v3.4.0-preview.
+
+| Home | File manager | Terminal |
+| :---: | :---: | :---: |
+| <img src="screenshots/home.png" alt="Home" width="180"> | <img src="screenshots/file-manager.png" alt="File manager" width="180"> | <img src="screenshots/terminal.png" alt="Terminal" width="180"> |
+
+| Keyboard | Settings | Appearance |
+| :---: | :---: | :---: |
+| <img src="screenshots/keyboard.png" alt="Keyboard" width="180"> | <img src="screenshots/settings.png" alt="Settings" width="180"> | <img src="screenshots/appearance.png" alt="Appearance" width="180"> |
 
 ## Features in the preview
 
