@@ -1,0 +1,10 @@
+<resources>
+    <dimen name="type_screen">24sp</dimen>
+    <dimen name="type_section">20sp</dimen>
+    <dimen name="type_body">16sp</dimen>
+    <dimen name="type_support">12sp</dimen>
+    <dimen name="space_1">8dp</dimen>
+    <dimen name="space_2">16dp</dimen>
+    <dimen name="space_3">24dp</dimen>
+    <dimen name="space_4">32dp</dimen>
+</resources>

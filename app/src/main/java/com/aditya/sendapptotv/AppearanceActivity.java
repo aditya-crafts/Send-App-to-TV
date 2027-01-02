@@ -21,7 +21,7 @@ public final class AppearanceActivity extends ThemedActivity {
         });
         LinearLayout header = new LinearLayout(this);
         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(6),dp(4),dp(12),dp(4));
+        header.setPadding(dp(8),dp(8),dp(16),dp(8));
         ImageButton back = new ImageButton(this);
         back.setImageResource(R.drawable.ic_back);
         back.setImageTintList(ColorStateList.valueOf(color(R.color.ink)));
@@ -36,21 +36,21 @@ public final class AppearanceActivity extends ThemedActivity {
         scroll.setFillViewport(true);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(16),dp(6),dp(16),dp(24));
+        content.setPadding(dp(16),dp(8),dp(16),dp(24));
         scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root);
 
         LinearLayout theme = card();
-        theme.addView(label("Theme mode",17,true));
-        theme.addView(label("Choose how the app follows your phone.",13,false));
+        theme.addView(label("Theme mode",20,true));
+        theme.addView(label("Choose how the app follows your phone.",12,false));
         choice(theme,"mode",new String[]{"System","Light","Dark"},
                 new String[]{ThemePrefs.SYSTEM,ThemePrefs.LIGHT,ThemePrefs.DARK},ThemePrefs.mode(this),-1);
 
         LinearLayout colors = card();
-        colors.addView(label("Color style",17,true));
+        colors.addView(label("Color style",20,true));
         colors.addView(label("Customize the accent and surfaces.",13,false));
-        choice(colors,"palette",new String[]{"Glass","Material You","Monochrome"},
+        choice(colors,"palette",new String[]{"Ambient Glass","Material You","Monochrome"},
                 new String[]{ThemePrefs.GLASS,ThemePrefs.DYNAMIC,ThemePrefs.MONO},ThemePrefs.palette(this),
                 Build.VERSION.SDK_INT < 31 ? 1 : -1);
         if (Build.VERSION.SDK_INT < 31) colors.addView(label("Material You requires Android 12 or later.",12,false));
@@ -68,7 +68,7 @@ public final class AppearanceActivity extends ThemedActivity {
         colors.addView(label("True black background in dark mode.",13,false));
 
         LinearLayout sizing = card();
-        sizing.addView(label("Interface scale",17,true));
+        sizing.addView(label("Interface scale",20,true));
         TextView value = label(ThemePrefs.scale(this)+"%",28,true);
         value.setGravity(android.view.Gravity.CENTER);
         value.setPadding(0,dp(15),0,dp(5));
@@ -115,7 +115,7 @@ public final class AppearanceActivity extends ThemedActivity {
     private int color(int id) { return ThemePrefs.color(this,id); }
     private TextView label(String text,int size,boolean strong) {
         TextView label = new TextView(this);
-        label.setText(text); label.setTextSize(size);
+        label.setText(text); label.setTextSize(VisualTokens.textSize(size));
         label.setTextColor(color(strong ? R.color.ink : R.color.muted));
         if (strong) label.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
         label.setPadding(0,dp(3),0,dp(4));
@@ -125,9 +125,9 @@ public final class AppearanceActivity extends ThemedActivity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.card);
-        card.setPadding(dp(14),dp(14),dp(14),dp(14));
+        card.setPadding(dp(16),dp(16),dp(16),dp(16));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1,-2);
-        params.bottomMargin=dp(12);
+        params.bottomMargin=dp(16);
         content.addView(card,params); return card;
     }
     private void choice(LinearLayout parent,String key,String[] labels,String[] values,String selected,int disabled) {
@@ -137,7 +137,7 @@ public final class AppearanceActivity extends ThemedActivity {
             final String option=values[i];
             Button button=new Button(this);
             button.setText(labels[i]); button.setAllCaps(false);
-            button.setTextSize(13); button.setMinWidth(0);
+            button.setTextSize(12); button.setMinWidth(0);
             button.setPadding(dp(3),dp(8),dp(3),dp(8));
             button.setStateListAnimator(null); button.setBackgroundTintList(null);
             button.setBackgroundResource(option.equals(selected)?R.drawable.primary:R.drawable.secondary);
@@ -151,7 +151,7 @@ public final class AppearanceActivity extends ThemedActivity {
                 }
             });
             LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);
-            if(i>0) params.leftMargin=dp(5);
+            if(i>0) params.leftMargin=dp(8);
             row.addView(button,params);
         }
         parent.addView(row,new LinearLayout.LayoutParams(-1,-2));

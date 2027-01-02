@@ -1,7 +1,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/terminal" android:layout_width="match_parent"
     android:layout_height="match_parent" android:orientation="vertical"
-    android:paddingHorizontal="@dimen/page_edge" android:paddingBottom="8dp"
+    android:paddingHorizontal="@dimen/page_edge" android:paddingBottom="@dimen/space_1"
     android:visibility="gone">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical" android:minHeight="56dp">
@@ -26,14 +26,14 @@
             android:tint="?attr/relay_muted" android:contentDescription="Terminal options"/>
     </LinearLayout>
     <TextView android:id="@+id/terminal_target" style="@style/Body"
-        android:layout_width="match_parent" android:layout_marginBottom="10dp"
+        android:layout_width="match_parent" android:layout_marginBottom="@dimen/space_1"
         android:maxLines="2" android:ellipsize="end" android:text="Connect to a TV from Home."/>
     <LinearLayout android:id="@+id/terminal_search_bar" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="horizontal"
-        android:gravity="center_vertical" android:visibility="gone" android:layout_marginBottom="8dp">
+        android:gravity="center_vertical" android:visibility="gone" android:layout_marginBottom="@dimen/space_1">
         <EditText android:id="@+id/terminal_search" style="@style/Field"
             android:layout_width="0dp" android:layout_weight="1" android:minHeight="40dp"
-            android:textSize="13sp" android:hint="Find in output" android:imeOptions="actionSearch"
+            android:textSize="@dimen/type_support" android:hint="Find in output" android:imeOptions="actionSearch"
             android:inputType="textNoSuggestions" android:saveEnabled="false"/>
         <Button android:id="@+id/terminal_search_next" style="@style/TextAction"
             android:layout_width="wrap_content" android:minHeight="40dp" android:text="Next"/>
@@ -47,28 +47,28 @@
             android:layout_height="match_parent" android:fillViewport="true"
             android:layout_marginVertical="8dp">
             <TextView android:id="@+id/terminal_output" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:padding="14dp"
-                android:fontFamily="monospace" android:textSize="13sp"
+                android:layout_height="wrap_content" android:padding="@dimen/space_2"
+                android:fontFamily="monospace" android:textSize="@dimen/type_support"
                 android:lineSpacingExtra="3dp" android:textColor="?attr/relay_ink"
                 android:textIsSelectable="true" android:saveEnabled="false"/>
         </ScrollView>
         <ScrollView android:id="@+id/terminal_empty" android:layout_width="match_parent"
             android:layout_height="match_parent" android:fillViewport="true">
           <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:gravity="center" android:orientation="vertical" android:padding="14dp">
-            <TextView style="@style/Title" android:textSize="18sp" android:text="ADB shell"/>
+            android:gravity="center" android:orientation="vertical" android:padding="@dimen/space_2">
+            <TextView style="@style/Title" android:textSize="@dimen/type_section" android:text="ADB shell"/>
             <TextView style="@style/Body" android:gravity="center" android:layout_marginTop="6dp"
                 android:text="Type a TV shell command directly. No adb shell prefix needed."/>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:layout_marginTop="16dp"
-                android:paddingHorizontal="8dp">
+                android:orientation="vertical" android:layout_marginTop="@dimen/space_2"
+                android:paddingHorizontal="@dimen/space_1">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:text="$ getprop ro.product.model" android:fontFamily="monospace"
-                    android:textSize="13sp" android:textStyle="bold"
+                    android:textSize="@dimen/type_support" android:textStyle="bold"
                     android:textColor="@color/terminal_prompt_text"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_marginTop="6dp" android:text="Android TV" android:fontFamily="monospace"
-                    android:textSize="13sp" android:textColor="@color/terminal_response_text"/>
+                    android:textSize="@dimen/type_support" android:textColor="@color/terminal_response_text"/>
             </LinearLayout>
         </LinearLayout>
         </ScrollView>
@@ -77,27 +77,27 @@
         android:layout_marginTop="7dp" android:gravity="center_vertical">
         <Button android:id="@+id/terminal_shell" style="@style/Action"
             android:layout_width="0dp" android:layout_weight="1.12" android:minHeight="42dp"
-            android:textSize="12sp" android:paddingHorizontal="6dp" android:paddingVertical="5dp"
+            android:textSize="@dimen/type_support" android:paddingHorizontal="6dp" android:paddingVertical="5dp"
             android:text="Open shell"/>
         <Button android:id="@+id/terminal_shortcuts" style="@style/TextAction"
             android:layout_width="0dp" android:layout_weight="1" android:minHeight="42dp"
-            android:textSize="13sp" android:paddingHorizontal="3dp" android:paddingVertical="5dp"
+            android:textSize="@dimen/type_support" android:paddingHorizontal="3dp" android:paddingVertical="5dp"
             android:text="Commands"/>
         <Button android:id="@+id/terminal_history" style="@style/TextAction"
             android:layout_width="0dp" android:layout_weight=".8" android:minHeight="42dp"
-            android:textSize="13sp" android:paddingHorizontal="3dp" android:paddingVertical="5dp"
+            android:textSize="@dimen/type_support" android:paddingHorizontal="3dp" android:paddingVertical="5dp"
             android:text="History"/>
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical">
         <EditText android:id="@+id/terminal_command" style="@style/Field"
             android:layout_width="0dp" android:layout_weight="1"
-            android:fontFamily="monospace" android:textSize="13sp"
+            android:fontFamily="monospace" android:textSize="@dimen/type_support"
             android:inputType="textVisiblePassword|textNoSuggestions"
             android:imeOptions="actionGo|flagNoExtractUi" android:hint="e.g. pm list packages"
             android:contentDescription="TV shell command" android:saveEnabled="false"/>
         <Button android:id="@+id/terminal_run" style="@style/Action"
-            android:layout_width="wrap_content" android:layout_marginStart="8dp"
+            android:layout_width="wrap_content" android:layout_marginStart="@dimen/space_1"
             android:minWidth="70dp" android:background="@drawable/primary"
             android:textColor="@color/button_primary_text" android:text="Run"/>
     </LinearLayout>
@@ -111,14 +111,14 @@
             android:paddingVertical="4dp" android:text="↓" android:contentDescription="Next command"/>
         <Button android:id="@+id/terminal_interrupt" style="@style/TextAction"
             android:layout_width="wrap_content" android:minHeight="38dp" android:paddingHorizontal="5dp"
-            android:paddingVertical="4dp" android:textSize="12sp" android:text="Ctrl+C"
+            android:paddingVertical="4dp" android:textSize="@dimen/type_support" android:text="Ctrl+C"
             android:visibility="gone" android:contentDescription="Send Ctrl+C to shell"/>
         <Button android:id="@+id/terminal_eof" style="@style/TextAction"
             android:layout_width="wrap_content" android:minHeight="38dp" android:paddingHorizontal="5dp"
-            android:paddingVertical="4dp" android:textSize="12sp" android:text="Ctrl+D"
+            android:paddingVertical="4dp" android:textSize="@dimen/type_support" android:text="Ctrl+D"
             android:visibility="gone" android:contentDescription="Send Ctrl+D to shell"/>
         <TextView android:id="@+id/terminal_status" style="@style/Body"
-            android:textSize="11sp" android:layout_width="0dp" android:layout_weight="1"
+            android:textSize="@dimen/type_support" android:layout_width="0dp" android:layout_weight="1"
             android:gravity="end" android:maxLines="2" android:ellipsize="end"
             android:text="Connect a TV"/>
     </LinearLayout>

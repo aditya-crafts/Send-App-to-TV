@@ -1,11 +1,13 @@
 # Preview verification
 
+3.3.0-preview: resource linking, Java compilation, 103 JVM tests, DEX packaging and signature verification passed. Four-size typography regression test added. Ambient layering uses translucent themed gradients, not live background blur. Actual Android UI rendering, accessibility at extreme font/display sizes and TV operation remain unverified.
+
 - Resource compilation/linking with Android SDK 35: passed.
 - Java source compilation against SDK 35: passed (ECJ, Java 8 target).
-- JUnit 4 test execution: 102 passed, 0 failed. These tests cover retained protocol helpers, terminal transcript and rules, device discovery helpers, and adapted XAPK manifest/OBB validation. They do not exercise the rewritten ADB transport or UI on a TV.
+- JUnit 4 test execution: 103 passed, 0 failed. These tests cover retained protocol helpers, terminal transcript and rules, device discovery helpers, and adapted XAPK manifest/OBB validation. They do not exercise the rewritten ADB transport or UI on a TV.
 - DEX conversion and APK alignment: passed.
 - APK v2/v3 signature verification: passed.
-- APK ID: com.aditya.sendapptotv; version code 43; version name 3.2.7-preview.
+- APK ID: com.aditya.sendapptotv; version code 44; version name 3.3.0-preview.
 - Certificate SHA-256 matches the earlier local release signer: 907f4c155627842a387ea2899d8c76e997fb532442d54af77ba1edaf31d59b48.
 - Full Gradle build/lint and real Android/TV testing were not performed in this environment. The included GitHub workflow builds and runs the unit tests on push.
 

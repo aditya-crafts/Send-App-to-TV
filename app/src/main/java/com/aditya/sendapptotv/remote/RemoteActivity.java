@@ -148,7 +148,7 @@ public class RemoteActivity extends ThemedActivity {
         if(pinDialog!=null)pinDialog.dismiss();
         LinearLayout wrap=vertical();wrap.setPadding(dp(20),dp(12),dp(20),dp(8));
         TextView intro=text(error==null?"Enter the six-character pairing code shown on your TV.":error,14,error==null?TEXT:DANGER,false);wrap.addView(intro);gap(wrap,10);
-        EditText input=field("e.g. 7FA921",false);input.setTextSize(22);input.setSingleLine(true);input.setFilters(new InputFilter[]{new InputFilter.AllCaps(),new InputFilter.LengthFilter(6)});input.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);wrap.addView(input,new LinearLayout.LayoutParams(-1,dp(60)));
+        EditText input=field("e.g. 7FA921",false);input.setTextSize(24);input.setSingleLine(true);input.setFilters(new InputFilter[]{new InputFilter.AllCaps(),new InputFilter.LengthFilter(6)});input.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);wrap.addView(input,new LinearLayout.LayoutParams(-1,dp(60)));
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Pair with TV").setView(wrap).setNegativeButton("Cancel",(d,w)->disconnect("Pairing cancelled")).setPositiveButton("Pair",null).create();
         pinDialog=dialog;dialog.setOnCancelListener(d->disconnect("Pairing cancelled"));dialog.setOnShowListener(d->{input.requestFocus();dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String code=input.getText().toString().trim();if(!code.matches("[0-9A-Fa-f]{6}")){input.setError("Enter six characters (0–9, A–F)");return;}
@@ -537,12 +537,12 @@ public class RemoteActivity extends ThemedActivity {
         b.setBackgroundTintList(null);b.setTextColor(getColorStateList(active?R.color.button_primary_text:R.color.button_secondary_text));
     }
     Button button(String name,boolean active){
-        Button b=new Button(this);b.setText(name);b.setTextSize(14);b.setAllCaps(false);b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));b.setMinHeight(0);b.setMinimumHeight(0);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(6),0,dp(6),dp(2));
+        Button b=new Button(this);b.setText(name);b.setTextSize(16);b.setAllCaps(false);b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));b.setMinHeight(0);b.setMinimumHeight(0);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(6),0,dp(6),dp(2));
         b.setStateListAnimator(null);styleButton(b,active);return b;
     }
-    void addWeighted(LinearLayout row,View b,int height){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(height),1);if(row.getChildCount()>0)p.leftMargin=dp(9);row.addView(b,p);}
-    EditText field(String hint,boolean large){EditText e=new EditText(this);e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setHint(hint);e.setTextSize(large?17:15);e.setPadding(dp(14),dp(12),dp(14),dp(12));e.setBackgroundResource(R.drawable.field);e.setBackgroundTintList(null);return e;}
-    TextView text(String value,int size,int color,boolean bold){TextView v=new TextView(this);v.setText(value);v.setTextSize(size);v.setTextColor(color);if(bold)v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return v;}
+    void addWeighted(LinearLayout row,View b,int height){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(height),1);if(row.getChildCount()>0)p.leftMargin=dp(8);row.addView(b,p);}
+    EditText field(String hint,boolean large){EditText e=new EditText(this);e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setHint(hint);e.setTextSize(16);e.setPadding(dp(16),dp(16),dp(16),dp(16));e.setBackgroundResource(R.drawable.field);e.setBackgroundTintList(null);return e;}
+    TextView text(String value,int size,int color,boolean bold){TextView v=new TextView(this);v.setText(value);v.setTextSize(com.aditya.sendapptotv.VisualTokens.textSize(size));v.setTextColor(color);if(bold)v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return v;}
     LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     LinearLayout horizontal(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);return l;}
     void gap(LinearLayout parent,int amount){View v=new View(this);parent.addView(v,new LinearLayout.LayoutParams(-1,dp(amount)));}

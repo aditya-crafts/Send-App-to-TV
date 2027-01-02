@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.3.0-preview
+- Introduce Ambient Glass: muted light and dark ambient gradients, layered cards and clearer dialog edges.
+- Standardize screen typography to 24/20/16/12sp and align main layout spacing to an 8dp rhythm.
+- Retain theme mode, Material You, Monochrome, Pure Black and interface scaling; keep transfer and keyboard workflows.
+- Add typography size regression coverage.
+
 ## 3.2.7-preview
 - Reflow fixed-width legal notices into left-aligned, naturally wrapped paragraphs, with separate header lines, readable text and scrolling.
 - Preserve original MIT, Apache and third-party notice assets byte-for-byte.

@@ -91,7 +91,7 @@ final class TerminalPanel {
         output.setTypeface(Typeface.MONOSPACE);
         input.setTypeface(Typeface.MONOSPACE);
         input.setTextColor(screen.getColor(R.color.terminal_prompt_text));
-        output.setTextSize(screen.getPreferences(Activity.MODE_PRIVATE).getInt("terminal_font", 12));
+        output.setTextSize(VisualTokens.textSize(screen.getPreferences(Activity.MODE_PRIVATE).getInt("terminal_font", 12)));
 
         run.setOnClickListener(v -> submit());
         input.setOnEditorActionListener((view, action, event) -> {
@@ -291,9 +291,9 @@ final class TerminalPanel {
                             }).show();
                     return true;
                 case 4:
-                    int[] sizes = {10, 12, 14, 16, 18};
+                    int[] sizes = {12, 16, 20, 24};
                     new AlertDialog.Builder(screen).setTitle("Terminal text size")
-                            .setItems(new String[]{"10 sp", "12 sp", "14 sp", "16 sp", "18 sp"}, (d, n) -> {
+                            .setItems(new String[]{"12 sp", "16 sp", "20 sp", "24 sp"}, (d, n) -> {
                                 output.setTextSize(sizes[n]);
                                 screen.getPreferences(Activity.MODE_PRIVATE).edit().putInt("terminal_font", sizes[n]).apply();
                             }).show();

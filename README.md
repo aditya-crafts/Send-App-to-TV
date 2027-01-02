@@ -3,16 +3,48 @@
 Open-source Android TV transfer and keyboard app • Android Studio project
 
 Package/application ID: `com.aditya.sendapptotv`  
-Version: `3.2.7-preview` (version code 43)  
+Version: `3.3.0-preview` (version code 44)  
 Owner: Aditya Raj • `aditya-crafts`
 
 ## Open and build
 
-1. Extract this project or clone the repository.
-2. In Android Studio, choose **Open** and select the folder containing `settings.gradle`.
-3. Install Android SDK 35 and use JDK 17. Allow Gradle sync to complete.
-4. Run `gradlew.bat testDebugUnitTest assembleDebug` on Windows.
-5. For an upgrade of the previously released APK, use the same signing certificate. This source archive deliberately contains no private signing key. A new debug signature may require a separate test device or uninstalling the old APK (which removes its data).
+### Required software
+
+| Software | Compatible version | Official download / instructions |
+| --- | --- | --- |
+| Android Studio | Meerkat 2024.3.1 Patch 2 or another release supporting AGP 8.9.2 | [Download Android Studio](https://developer.android.com/studio) · [Older versions](https://developer.android.com/studio/archive) |
+| Java Development Kit (JDK) | 17 (recommended) or 21 | [Temurin JDK 17](https://adoptium.net/temurin/releases/?version=17) · [Temurin JDK 21](https://adoptium.net/temurin/releases/?version=21) |
+| Android SDK | Android 15 (API 35), SDK Build-Tools 35.x | [SDK setup guide](https://developer.android.com/about/versions/15/setup-sdk) |
+| Gradle | 8.11.1 (included wrapper downloads it automatically) | [Official binary ZIP](https://downloads.gradle.org/distributions/gradle-8.11.1-bin.zip) · [Java compatibility](https://docs.gradle.org/current/userguide/compatibility.html) |
+| Git (optional, for cloning) | Current Git for your OS | [Download Git](https://git-scm.com/downloads) |
+
+The project uses Android Gradle Plugin **8.9.2**. You do not need to install Gradle separately. Java 25 is not compatible with the project's Gradle 8.11.1; choose JDK 17 or 21 for Gradle.
+
+### Build in Android Studio
+
+1. Download and extract the repository ZIP or clone the repository.
+2. Open Android Studio, choose **Open**, and select the folder containing `settings.gradle`.
+3. Open **Tools → SDK Manager**, install Android SDK Platform 35 and Build-Tools 35.x. Accept the SDK licenses.
+4. In **Settings → Build, Execution, Deployment → Build Tools → Gradle**, select JDK 17 or JDK 21 as the Gradle JVM. If prompted to use JVM 21 when importing the project, accept.
+5. Allow Gradle sync to complete; then choose **Build → Generate App Bundles or APKs → Generate APKs** (menu names may vary slightly between Studio versions).
+
+### Build using the terminal
+
+From the project folder on Windows:
+
+```cmd
+gradlew.bat testDebugUnitTest assembleDebug
+```
+
+On Linux or macOS:
+
+```bash
+./gradlew testDebugUnitTest assembleDebug
+```
+
+The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`. The first build requires internet access to download Gradle and dependencies. If the default Gradle download times out, try the direct official ZIP link above or change the local `distributionUrl` in `gradle/wrapper/gradle-wrapper.properties` to `https\://downloads.gradle.org/distributions/gradle-8.11.1-bin.zip` and set `networkTimeout=120000`. Keep the existing SHA-256 checksum; do not commit personal, machine-specific configuration.
+
+**Signing:** To upgrade a previously released APK, use the same signing certificate. The repository does not contain a private signing key. Android Studio signs debug builds with its local debug key, which may require a separate test device or uninstalling the old app (which removes its data).
 
 ## Features in the preview
 
@@ -22,7 +54,7 @@ Owner: Aditya Raj • `aditya-crafts`
 - Shell terminal with color-coded phone commands and TV output, history, search, clear and interactive controls. Common commands include TV architecture (supported ABIs) via `getprop ro.product.cpu.abilist`.
 - Integrated TV Keyboard from the owner’s TV Keyboard v3.0.3 project. Open the Keyboard tab to discover Android TVs, pair without ADB, and type into a focused TV text field. The original standalone keyboard-only design and encrypted local protocol are retained. A separate new PIN pairing is required because the Android package owns a new private client identity.
 - Connection help lives under Settings, with Standard Android TV, Airtel Xstream ADB and TV Keyboard guides. An empty ADB scan offers a Settings → Help shortcut.
-- Material-inspired glass palette and grouped Settings: Appearance, Connection help, Support (Report a problem, Suggest a feature, Logs), and About Developer. About Developer shows Aditya Raj, GitHub and the public support email sendapptotv@gmail.com; tapping Email opens a mail composer or copies the address when no mail app is available. Bug reports and feature suggestions submit directly to the owner’s Firebase project; diagnostic logs are optional for bug reports only.
+- Ambient Glass light/dark palette with a four-size typography hierarchy, 8dp layout rhythm and layered translucent surfaces and grouped Settings: Appearance, Connection help, Support (Report a problem, Suggest a feature, Logs), and About Developer. About Developer shows Aditya Raj, GitHub and the public support email sendapptotv@gmail.com; tapping Email opens a mail composer or copies the address when no mail app is available. Bug reports and feature suggestions submit directly to the owner’s Firebase project; diagnostic logs are optional for bug reports only.
 
 ## Storage & transfers
 Open Settings → Storage & transfers. Choose separate destinations for files received on the phone (default Downloads/Send App to TV) and ADB files sent to the TV (default /sdcard/Download). For phone folders, Android Files opens directly using the system folder picker (local internal storage or SD card only); the existing built-in file browser remains in use for sending files and installations. The folder URI access granted by Android Files is persisted and replaced or released on reset when no other setting uses it. The existing local-path file manager and receive writer still require the app’s shared-storage permission; persisted tree access does not replace that broader permission. Receive destinations require write access. Choose a local subfolder using the Internal storage or SD card location, not a cloud provider. Android 11+ may disallow choosing storage roots and the Downloads root; long-press the phone receive or browser start setting to reset its default. Default reception continues using MediaStore on Android 10+. If a custom receive folder is unavailable, the receiver stops with an error instead of silently saving elsewhere. The file manager start folder is independent, applies on a fresh opening with storage access, and falls back to Downloads/internal storage if unavailable. With scoped storage, the browser lists default app-owned received files only. Reset each setting to its original default. When ADB is connected and idle, the TV transfer folder setting opens a read-only remote directory browser with parent navigation, internal storage, folder selection only for writable public subfolders, and a manual entry/reset fallback. Existing selected SD paths can be browsed; other SD volumes can be entered manually. ADB destinations are validated public shared-storage subfolders; missing writable folders entered manually are created on the TV during sending. Wi-Fi sends use the receiver's chosen folder, and APK installs still use Android's package manager.
