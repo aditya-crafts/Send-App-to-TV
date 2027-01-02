@@ -1,5 +1,12 @@
 # Changelog
 
+## Development history
+
+- **v1.0.0–v2.1.1:** Historical releases based on DropTV by tanishdt (https://github.com/tanishdt/DropTV), with additions and maintenance by Aditya Raj.
+- **v3.0.0-preview onward:** Rewritten application developed and maintained by Aditya Raj, with newly implemented core components and separately authored additions carried forward. The integrated TV Keyboard is Aditya Raj's prior project. See [PROVENANCE.md](PROVENANCE.md) for review scope and limits.
+
+Historical attribution is preserved; this statement is not a retroactive license grant.
+
 ## 3.4.0-preview
 
 ### Post-release verification (2027-01-02)
@@ -138,4 +145,4 @@
 - Added MIT license for original contributions, with separate third-party notices.
 - New ADB authorization may be needed; hardware validation and complete split-package regression testing pending.
 
-The previous 25 releases belong to the historical private repository; they have not been rewritten or relicensed.
+The previous 25 releases (v1.0.0–v2.1.1) are historical DropTV-based editions and have not been rewritten or relicensed.
