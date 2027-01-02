@@ -12,6 +12,14 @@ Package/application ID: `com.aditya.sendapptotv`
 Version: `3.4.0-preview` (version code 48)  
 Owner: Aditya Raj • `aditya-crafts`
 
+
+## Project history and credits
+
+- **v1.0.0–v2.1.1 — DropTV-based releases.** Send App to TV began as a personal project based on [DropTV](https://github.com/tanishdt/DropTV), developed by [tanishdt](https://github.com/tanishdt). Credit to tanishdt for the original code and foundation used in these versions. Aditya Raj added features and maintained the subsequent editions.
+- **v3.0.0-preview onward — Send App to TV rewrite.** Starting with v3.0.0-preview, Aditya Raj developed and maintained the rewritten application with newly implemented core components, retaining separately authored feature additions. Later versions integrate Aditya Raj's TV Keyboard project and continue development under the Send App to TV name.
+
+Thank you to tanishdt for the original foundation. The current project's original contributions are released under the MIT license. This does not relicense the historical DropTV-based source or establish permission to redistribute it. See [third-party notices](notices/THIRD-PARTY.md) and [source provenance review](PROVENANCE.md) for scope and limitations.
+
 ## Screenshots
 
 Captured on an Android emulator running v3.4.0-preview.
