@@ -1,0 +1,81 @@
+name: Draft release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag
+        required: true
+        type: string
+permissions: { contents: read }
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with: { ref: "${{ inputs.tag }}", fetch-depth: 0, persist-credentials: false }
+      - name: Validate tag
+        env: { TAG: "${{ inputs.tag }}" }
+        run: |
+            [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+            test "$(git rev-parse -q --verify "refs/tags/$TAG^{commit}")" = "$(git rev-parse HEAD)"
+            git merge-base --is-ancestor HEAD origin/main
+            version=$(awk '$1 == "versionName" {gsub(/["\047]/, "", $2); print $2; exit}' app/build.gradle)
+            test "$TAG" = "v$version"
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - run: chmod +x gradlew && ./gradlew testDebugUnitTest lintDebug assembleRelease --no-daemon
+      - name: Verify APK identity
+        run: |
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          code=$(awk '$1 == "versionCode" {print $2; exit}' app/build.gradle)
+          version=$(awk '$1 == "versionName" {gsub(/["\047]/, "", $2); print $2; exit}' app/build.gradle)
+          aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          [[ -n "$code" && -n "$version" && -f "$apk" ]]
+          "$aapt" dump badging "$apk" | grep -F "package: name='com.aditya.sendapptotv' versionCode='$code' versionName='$version'"
+      - run: git archive --format=zip --prefix=Send-App-to-TV/ -o source.zip HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-input
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            source.zip
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: release-input }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - name: Sign and verify
+        env:
+          KEYSTORE_B64: "${{ secrets.RELEASE_KEYSTORE_BASE64 }}"
+          KS_PASS: "${{ secrets.RELEASE_KEYSTORE_PASSWORD }}"
+          KEY_ALIAS: "${{ secrets.RELEASE_KEY_ALIAS }}"
+          KEY_PASS: "${{ secrets.RELEASE_KEY_PASSWORD }}"
+          CERT_SHA256: "${{ vars.RELEASE_CERT_SHA256 }}"
+        run: |
+          [[ -n "$KEYSTORE_B64" && -n "$KS_PASS" && -n "$KEY_ALIAS" && -n "$KEY_PASS" && -n "$CERT_SHA256" ]]
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/aligned.apk"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          tools=$(dirname "$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)")
+          "$tools/zipalign" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out Send-App-to-TV.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs Send-App-to-TV.apk > "$RUNNER_TEMP/cert.txt"
+          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/cert.txt" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
+          expected=$(printf '%s' "$CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
+          [[ -n "$actual" && "$actual" == "$expected" ]]
+          sha256sum Send-App-to-TV.apk source.zip > SHA256SUMS.txt
+      - name: Create draft release
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", TAG: "${{ inputs.tag }}" }
+        run: |
+          printf 'DRAFT - NOT READY TO PUBLISH\n\n## Features\n- TODO\n\n## Fixes\n- TODO\n\n## Known issues\n- TODO\n\n## Test results\n- TODO: record physical-device QA before a stable release\n' > notes.md
+          args=(--draft --verify-tag --title "$TAG" --notes-file notes.md)
+          if [[ "$TAG" == *-* ]]; then args+=(--prerelease); fi
+          gh release create "$TAG" Send-App-to-TV.apk source.zip SHA256SUMS.txt "${args[@]}"
+          
+           
+        
