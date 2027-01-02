@@ -26,14 +26,14 @@ jobs:
           "$aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -F "package: name='com.aditya.sendapptotv' versionCode='$code' versionName='$name'"
       - name: Upload debug APK
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: warn
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-reports
           path: |
