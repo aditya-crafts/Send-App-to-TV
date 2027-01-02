@@ -26,9 +26,25 @@ public class LocalTreePathsTest {
             try{LocalTreePaths.resolve(id,roots);fail(id);}catch(IOException expected){}
         }
     }
-    @Test public void rootAndColonInName()throws Exception{
-        Map<String,File> roots=volumes();
-        assertEquals(roots.get("primary").getCanonicalFile(),LocalTreePaths.resolve("primary:",roots));
-        assertEquals(new File(roots.get("primary"),"Folder:2026").getCanonicalFile(),LocalTreePaths.resolve("primary:Folder:2026",roots));
+       @Test public void rootAndColonInName() throws Exception {
+        Map<String, File> roots = volumes();
+
+        assertEquals(
+                roots.get("primary").getCanonicalFile(),
+                LocalTreePaths.resolve("primary:", roots));
+
+        if (File.separatorChar == '\\') {
+            try {
+                LocalTreePaths.resolve("primary:Folder:2026", roots);
+                fail("Windows should reject the invalid folder name");
+            } catch (IOException expected) {
+                // Expected on Windows.
+            }
+        } else {
+            assertEquals(
+                    new File(roots.get("primary"), "Folder:2026")
+                            .getCanonicalFile(),
+                    LocalTreePaths.resolve("primary:Folder:2026", roots));
+        }
     }
 }

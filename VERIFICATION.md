@@ -1,4 +1,17 @@
-# Preview verification
+# Verification
+
+## v3.4.0 stable candidate — 2 January 2027
+
+- Maintainer Aditya Raj reported successful physical-device operation of the signed v3.4.0 APK and an in-place upgrade from v3.4.0-preview without uninstalling. Detailed device/OS and per-case results were not supplied; this is maintainer-reported verification, not independent reproduction or universal compatibility.
+- The maintainer's local Gradle invocation of `testDebugUnitTest lintDebug assembleRelease --no-daemon` completed successfully after Windows-specific test adjustments. The symbolic-link test can be skipped when Windows lacks the necessary privilege; exact final pass/skip totals were not supplied.
+- The maintainer's Android SDK 35 `aapt dump badging` output confirmed package `com.aditya.sendapptotv`, version code 49, version name 3.4.0.
+- The maintainer's `apksigner verify --verbose --print-certs` output confirmed a valid APK Signature Scheme v2 signature, one RSA 2048-bit signer, and the historical Android Debug certificate. The certificate SHA-256 is identical to the previous preview signer: `907f4c155627842a387ea2899d8c76e997fb532442d54af77ba1edaf31d59b48`.
+- SHA-256 of the exact signed APK tested by the maintainer: `3049e5ec83f1940952a836a4615b4a052df36bbe652424c76206ac1655842f90`.
+- Final CI for the stable commit, artifact-to-source traceability, and licensing provenance review remain pending. The successful local results do not establish a reproducible build or resolve historical licensing concerns.
+
+## Preview verification history
+
+The following records concern earlier preview builds and retain their original historical limitations.
 
 ## Post-publication verification — 2 January 2027
 
