@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.3.1-preview
+- Replace launcher artwork with the approved Ambient Transfer phone-to-TV emblem.
+- Add a matching Android 13+ monochrome themed icon and safe adaptive-icon margins.
+- No changes to transfer, keyboard or terminal functionality.
+
 ## 3.3.0-preview
 - Introduce Ambient Glass: muted light and dark ambient gradients, layered cards and clearer dialog edges.
 - Standardize screen typography to 24/20/16/12sp and align main layout spacing to an 8dp rhythm.

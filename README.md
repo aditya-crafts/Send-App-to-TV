@@ -3,7 +3,7 @@
 Open-source Android TV transfer and keyboard app • Android Studio project
 
 Package/application ID: `com.aditya.sendapptotv`  
-Version: `3.3.0-preview` (version code 44)  
+Version: `3.3.1-preview` (version code 45)  
 Owner: Aditya Raj • `aditya-crafts`
 
 ## Open and build
