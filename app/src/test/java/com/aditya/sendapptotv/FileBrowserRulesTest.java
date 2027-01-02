@@ -44,7 +44,18 @@ public class FileBrowserRulesTest {
         File root = temp.newFolder("shared");
         File outside = temp.newFile("outside.apk");
         File link = new File(root, "linked.apk");
-        Files.createSymbolicLink(link.toPath(), outside.toPath());
+        try {
+    		Files.createSymbolicLink(link.toPath(), outside.toPath());
+	     } 
+	catch (java.nio.file.FileSystemException e) {
+    		if (File.separatorChar == '\\'
+            	&& e.getReason() != null
+            	&& e.getReason().contains("required privilege")) {
+        		org.junit.Assume.assumeNoException(
+                	"Windows symbolic-link privilege unavailable", e);
+    			}
+    		throw e;
+		}	
         assertFalse(FileBrowserRules.allowed(root, link));
         assertFalse(FileBrowserRules.visible(root, link, true));
     }
