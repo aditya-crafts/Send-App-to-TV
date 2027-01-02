@@ -53,7 +53,7 @@ final class StorageFolderPicker {
             int required=Intent.FLAG_GRANT_READ_URI_PERMISSION|(StoragePrefs.RECEIVE.equals(key)?Intent.FLAG_GRANT_WRITE_URI_PERMISSION:0);
             if((modes&required)!=required)throw new IOException("Android Files did not grant the required folder access.");
             Uri previous=storedUri(a,key);
-            a.getContentResolver().takePersistableUriPermission(tree,modes);
+            if((modes&Intent.FLAG_GRANT_WRITE_URI_PERMISSION)!=0)a.getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);else a.getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION);
             StoragePrefs.prefs(a).edit().putString(key,chosen.getAbsolutePath()).putString(key+"_tree",tree.toString()).apply();
             if(previous!=null&&!previous.equals(tree))releaseUnused(a,previous);
             changed.run();
