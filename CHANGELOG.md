@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.4.0-preview
+- Add Manual ADB keyboard mode alongside the existing Automatic paired keyboard.
+- Send explicitly entered basic ASCII text using the connected ADB TV; provide directional controls, OK, Back, Delete and Enter for custom onscreen keyboards.
+- Serialize keyboard input with existing ADB tasks and avoid logging typed text.
+- Add six command construction and confirmation tests. Manual ADB typing depends on the focused app accepting injected text.
+
 ## 3.3.3-preview
 - Show everyday-language recovery instructions instead of raw connection and transfer exceptions.
 - Keep diagnostic details in Logs and preserve terminal command output.

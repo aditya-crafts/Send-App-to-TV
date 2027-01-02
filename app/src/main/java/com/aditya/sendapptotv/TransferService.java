@@ -22,7 +22,7 @@ public final class TransferService extends Service {
     void clearTransferResult(){TransferProgress t=transfer;if(t!=null&&!t.snapshot().active())transfer=null;}
     private volatile boolean running,terminal,interactive,ready,cancelled;
     volatile String model="",address="",stage="";volatile boolean online;
-    final class LocalBinder extends Binder {TransferService get(){return TransferService.this;}}
+    public final class LocalBinder extends Binder {public TransferService get(){return TransferService.this;}}
     @Override public IBinder onBind(Intent i){return new LocalBinder();}
     @Override public int onStartCommand(Intent i,int flags,int startId){foreground(connectionNotice());return START_NOT_STICKY;}
     private String connectionNotice(){return ConnectionNotice.text(connected(),online,busy(),model,stage);}
@@ -65,14 +65,45 @@ public final class TransferService extends Service {
         AdbLink a=new AdbLink(this,endpoint);active=a;if(cancelled){a.close();throw new IOException("Cancelled");}online=true;return a;
     }
     String command(String cmd)throws Exception{return command(cmd,30000);}
-    private String command(String cmd,int timeout)throws Exception{
-        LOG.add("$ adb shell "+cmd);
+    private String command(String cmd,int timeout)throws Exception{return command(cmd,timeout,true);}
+    private String command(String cmd,int timeout,boolean logCommand)throws Exception{
+        if(logCommand)LOG.add("$ adb shell "+cmd);
         try(AdbLink a=link()){
             a.readTimeout(timeout);
             a.open("shell:"+cmd);ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] chunk;
             while((chunk=a.next())!=null){if(out.size()+chunk.length>1024*1024)throw new IOException("Shell output exceeds limit.");out.write(chunk);}
             String value=out.toString("UTF-8");return value;
         }finally{active=null;}
+    }
+    public boolean keyboardConnected(){return endpoint!=null&&online;}
+    public boolean keyboardBusy(){return running;}
+    public String keyboardTvName(){return model;}
+    public interface KeyboardResult {void done(String error);}
+    public void keyboardText(String value,KeyboardResult result){keyboardCommand(AdbKeyboardCommands.text(value),result);}
+    public void keyboardKey(int code,KeyboardResult result){keyboardCommand(AdbKeyboardCommands.key(code),result);}
+    private void keyboardCommand(String cmd,KeyboardResult result){
+        if(!keyboardConnected())throw new IllegalArgumentException("Connect to your TV using ADB from Home first.");
+        if(running)throw new IllegalArgumentException("Wait for the current TV operation.");
+        final Endpoint target=endpoint;
+        running=true;cancelled=false;stage="Sending keyboard input";foreground(stage);
+        work.submit(()->{
+            String error=null;
+            try{
+                if(endpoint!=target||cancelled)throw new IOException("Connection changed.");
+                String reply=command(cmd,15000,false);
+                if(!AdbKeyboardCommands.confirmed(reply))error="The TV did not confirm the keyboard command. Use the directional controls if typing is unavailable.";
+                if(cancelled||endpoint!=target)error="Keyboard input was interrupted. Check the TV before trying again.";
+            }catch(Exception e){
+                // Do not log typed text or exception content that may contain it.
+                LOG.add("ADB keyboard command failed ("+e.getClass().getSimpleName()+").");
+                online=false;error=FriendlyErrors.describe(e,FriendlyErrors.Area.ADB);
+            }finally{
+                closeActive();stage=error==null?"Connected":"Keyboard input not confirmed";running=false;
+                if(endpoint!=null)foreground(connectionNotice());
+            }
+            final String failure=error;
+            new Handler(Looper.getMainLooper()).post(()->result.done(endpoint==target?failure:"TV connection changed."));
+        });
     }
     interface FolderResult {void done(RemoteFolders.Listing listing,String error);}
     void browseTvFolder(String path,FolderResult result){

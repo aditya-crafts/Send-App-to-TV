@@ -3,6 +3,8 @@ package com.aditya.sendapptotv.remote;
 import android.app.*;
 import com.aditya.sendapptotv.R;
 import com.aditya.sendapptotv.ThemedActivity;
+import com.aditya.sendapptotv.TransferService;
+import com.aditya.sendapptotv.MainActivity;
 import android.os.*;
 import android.content.*;
 import android.graphics.*;
@@ -40,6 +42,22 @@ public class RemoteActivity extends ThemedActivity {
     TextView keyboardStatus;
     Button keyboardPrimary,pasteButton,clearButton,backspaceButton,spaceButton,enterButton;
     boolean applyingIme=false,resumed=false,pendingEnter=false;
+    private boolean manualMode=false, adbBound=false, manualSending=false;
+    private TransferService adbService;
+    private LinearLayout autoCard,manualCard;
+    private Button automaticTab,manualTab,manualSend,manualClear,manualHome;
+    private EditText manualInput;
+    private TextView manualStatus,manualResult;
+    private final ArrayList<Button> manualKeys=new ArrayList<>();
+    private final ServiceConnection adbBinding=new ServiceConnection(){
+        public void onServiceConnected(ComponentName name,IBinder binder){
+            adbService=((TransferService.LocalBinder)binder).get();updateManual();
+        }
+        public void onServiceDisconnected(ComponentName name){adbService=null;updateManual();}
+    };
+    private final Runnable adbRefresh=new Runnable(){
+        public void run(){if(manualMode)updateManual();if(resumed)handler.postDelayed(this,500);}
+    };
     long lastAutoShow=0;
     volatile long keyboardWriteEpoch=0;
     final Runnable liveFlush=()->flushLive();
@@ -88,7 +106,7 @@ public class RemoteActivity extends ThemedActivity {
         statusLabel=text("Wi-Fi pairing",12,MUTED,false);statusLabel.setSingleLine(true);statusLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
         labels.addView(nameLabel);labels.addView(statusLabel);device.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         ImageView arrow=new ImageView(this);arrow.setImageResource(R.drawable.ic_chevron_right);arrow.setColorFilter(MUTED);arrow.setScaleType(ImageView.ScaleType.FIT_CENTER);arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);device.addView(arrow,new LinearLayout.LayoutParams(dp(22),-1));
-        device.setOnClickListener(v->{feedback();showConnection();});header.addView(device,new LinearLayout.LayoutParams(0,dp(HEADER),1));
+        device.setOnClickListener(v->{feedback();if(manualMode)goHome();else showConnection();});header.addView(device,new LinearLayout.LayoutParams(0,dp(HEADER),1));
         root.addView(header);gap(root,14);
         hostField=field("TV IP address",false);hostField.setSingleLine(true);hostField.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);hostField.setText(startHost());
 
@@ -96,7 +114,7 @@ public class RemoteActivity extends ThemedActivity {
         content=vertical();content.setPadding(0,dp(3),0,dp(5));scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         content.setGravity(Gravity.TOP);
-        renderKeyboard();applyHapticPreference(root);refreshConnection();root.requestFocus();
+        renderModeSelector();renderKeyboard();renderManual();applyHapticPreference(root);refreshConnection();root.requestFocus();
         final Intent launch=getIntent();root.post(()->handleLaunch(launch,true));
     }
     @Override protected void onNewIntent(Intent intent){
@@ -182,6 +200,7 @@ public class RemoteActivity extends ThemedActivity {
         if(g!=generation)return;TlsLink old=link;if(old!=null)old.close();
         handler.post(()->{
             if(g!=generation)return;boolean wasReady=ready;ready=false;connecting=false;link=null;resetKeyboardSession();status=wasReady?"Connection lost":"Connection failed";refreshConnection();
+            if(manualMode)return;
             if(wasReady){toast("TV disconnected. Tap Connect to reconnect.");return;}
             String reason=ConnectionProblem.describe(e);
             String details=ConnectionProblem.details(e);
@@ -197,6 +216,7 @@ public class RemoteActivity extends ThemedActivity {
         ++generation;ready=false;connecting=false;resetKeyboardSession();deviceName="";status=reason;TlsLink old=link;link=null;if(old!=null)old.close();if(pinDialog!=null){pinDialog.dismiss();pinDialog=null;}if(nameLabel!=null)refreshConnection();
     }
     void refreshConnection(){
+        if(manualMode){updateManual();return;}
         String selected=selectedHost();
         boolean paired=validHost(selected)&&savedPin(selected)!=null;
         nameLabel.setText(ready?displayName(host):connecting?"Connecting…":paired?displayName(selected):"Connect TV");
@@ -209,6 +229,7 @@ public class RemoteActivity extends ThemedActivity {
         updateKeyboardView(false);
     }
     boolean canTypeNow(){
+        if(manualMode)return false;
         TvProtocol.State state=remoteState;
         return KeyboardPolicy.canType(ready&&link!=null,liveEditor.field.focused,(state.features&TvProtocol.IME)!=0)
             &&KeyboardPolicy.canSend(ready,(state.features&TvProtocol.IME)!=0,state.ime,liveEditor.field.epoch);
@@ -240,8 +261,10 @@ public class RemoteActivity extends ThemedActivity {
         // No bypass flags: honor the user's global touch-vibration preference.
         root.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
     }
-    @Override protected void onResume(){super.onResume();resumed=true;maybeOpenIme();}
-    @Override protected void onPause(){resumed=false;suspendKeyboard();super.onPause();}
+    @Override protected void onStart(){super.onStart();if(!adbBound)adbBound=bindService(new Intent(this,TransferService.class),adbBinding,BIND_AUTO_CREATE);}
+    @Override protected void onStop(){if(adbBound){unbindService(adbBinding);adbBound=false;}adbService=null;super.onStop();}
+    @Override protected void onResume(){super.onResume();resumed=true;handler.removeCallbacks(adbRefresh);handler.post(adbRefresh);maybeOpenIme();}
+    @Override protected void onPause(){resumed=false;handler.removeCallbacks(adbRefresh);suspendKeyboard();super.onPause();}
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)maybeOpenIme();}
     void key(int code){
         if(!KeyboardPolicy.isTextKey(code)||!canTypeNow())return;
@@ -315,7 +338,7 @@ public class RemoteActivity extends ThemedActivity {
         return !reported.isEmpty()?reported:h.isEmpty()?"TV Keyboard":h;
     }
     void handleLaunch(Intent intent,boolean initial){
-        if(intent==null||prefs==null||isPhoneLocked())return;
+        if(intent==null||prefs==null||isPhoneLocked()||manualMode)return;
         boolean shortcut=false;
         String address=shortcut?intent.getStringExtra("shortcut_host"):startHost();
         if(address==null||!validHost(address)||savedPin(address)==null){
@@ -344,7 +367,7 @@ public class RemoteActivity extends ThemedActivity {
         if(!liveEditor.live()){handler.removeCallbacks(liveFlush);pendingEnter=false;}
         boolean externalUpdate=oldLive&&!wasBusy&&snapshot.usable&&(!snapshot.value.equals(previous.value)||snapshot.start!=previous.start||snapshot.end!=previous.end);
         updateKeyboardView(modeChanged||externalUpdate);
-        if(oldFocus&&!snapshot.focused)hideKeyboard();
+        if(!manualMode&&oldFocus&&!snapshot.focused)hideKeyboard();
         maybeOpenIme();
         if(liveEditor.live()){
             if(liveEditor.pending==null&&liveEditor.busy())scheduleLive();
@@ -452,7 +475,7 @@ public class RemoteActivity extends ThemedActivity {
     }
 
     void renderKeyboard(){
-        LinearLayout keyboardCard=vertical();keyboardCard.setBackgroundResource(R.drawable.card);keyboardCard.setPadding(dp(16),dp(16),dp(16),dp(16));
+        LinearLayout keyboardCard=vertical();autoCard=keyboardCard;keyboardCard.setBackgroundResource(R.drawable.card);keyboardCard.setPadding(dp(16),dp(16),dp(16),dp(16));
         content.addView(keyboardCard,new LinearLayout.LayoutParams(-1,-2));
         keyboardCard.addView(text("Keyboard",22,TEXT,true));gap(keyboardCard,5);
         keyboardStatus=text("",13,MUTED,false);keyboardCard.addView(keyboardStatus);gap(keyboardCard,10);
@@ -507,6 +530,93 @@ public class RemoteActivity extends ThemedActivity {
         spaceButton.setOnClickListener(v->{if(!canTypeNow())return;if(!liveEditor.live()){key(62);return;}feedback();int a=Math.max(0,input.getSelectionStart()),b=Math.max(0,input.getSelectionEnd());input.getText().replace(Math.min(a,b),Math.max(a,b)," ");});
         enterButton.setOnClickListener(v->enterLive());
         updateKeyboardView(true);
+    }
+    private void renderModeSelector(){
+        LinearLayout tabs=horizontal();
+        automaticTab=button("Automatic",true);manualTab=button("Manual ADB",false);
+        addWeighted(tabs,automaticTab,48);addWeighted(tabs,manualTab,48);content.addView(tabs);gap(content,16);
+        automaticTab.setOnClickListener(v->switchMode(false));manualTab.setOnClickListener(v->switchMode(true));
+    }
+    private void switchMode(boolean manual){
+        if(manualMode==manual)return;
+        feedback();hideKeyboard();suspendKeyboard();manualMode=manual;
+        if(manual&&connecting)disconnect("Disconnected");
+        autoCard.setVisibility(manual?View.GONE:View.VISIBLE);manualCard.setVisibility(manual?View.VISIBLE:View.GONE);
+        styleButton(automaticTab,!manual);styleButton(manualTab,manual);
+        automaticTab.setSelected(!manual);manualTab.setSelected(manual);
+        root.requestFocus();
+        updateKeyboardView(true);refreshConnection();
+    }
+    private void goHome(){
+        hideKeyboard();
+        Intent i=new Intent(this,MainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("keyboard_connect_home",true);
+        startActivity(i);finish();
+    }
+    private void renderManual(){
+        manualCard=vertical();manualCard.setBackgroundResource(R.drawable.card);
+        manualCard.setPadding(dp(16),dp(16),dp(16),dp(16));content.addView(manualCard);
+        manualCard.addView(text("Manual keyboard",20,TEXT,true));gap(manualCard,8);
+        manualStatus=text("",16,MUTED,false);manualCard.addView(manualStatus);gap(manualCard,8);
+        manualCard.addView(text("Select a text field on your TV, then send text. If it doesn't accept typing, use the arrows and OK to select keys on its screen.",16,MUTED,false));
+        gap(manualCard,16);
+        manualHome=button("Connect via Home",true);manualCard.addView(manualHome,new LinearLayout.LayoutParams(-1,dp(48)));manualHome.setOnClickListener(v->goHome());
+        manualInput=field("Type text to send…",true);manualInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
+        manualInput.setImeOptions(EditorInfo.IME_ACTION_SEND|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING|EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        manualInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(500)});manualInput.setSaveEnabled(false);
+        manualInput.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);manualInput.setGravity(Gravity.TOP|Gravity.START);manualInput.setMinLines(2);
+        gap(manualCard,8);manualCard.addView(manualInput,new LinearLayout.LayoutParams(-1,dp(112)));
+        manualInput.setOnEditorActionListener((v,action,event)->{if(action==EditorInfo.IME_ACTION_SEND){sendManualText();return true;}return false;});
+        gap(manualCard,8);LinearLayout send=horizontal();manualClear=button("Clear draft",false);manualSend=button("Send text",true);
+        addWeighted(send,manualClear,48);addWeighted(send,manualSend,48);manualCard.addView(send);
+        manualClear.setOnClickListener(v->manualInput.setText(""));manualSend.setOnClickListener(v->sendManualText());
+        gap(manualCard,8);manualResult=text("",12,MUTED,false);manualResult.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);manualCard.addView(manualResult);
+        gap(manualCard,24);manualCard.addView(text("TV navigation",20,TEXT,true));gap(manualCard,8);
+        LinearLayout top=horizontal();addWeighted(top,new View(this),48);navKey(top,"↑","Up",19);addWeighted(top,new View(this),48);manualCard.addView(top);gap(manualCard,8);
+        LinearLayout mid=horizontal();navKey(mid,"←","Left",21);navKey(mid,"OK","Select",23);navKey(mid,"→","Right",22);manualCard.addView(mid);gap(manualCard,8);
+        LinearLayout bottom=horizontal();addWeighted(bottom,new View(this),48);navKey(bottom,"↓","Down",20);addWeighted(bottom,new View(this),48);manualCard.addView(bottom);gap(manualCard,8);
+        LinearLayout keys=horizontal();navKey(keys,"Back","Back",4);navKey(keys,"Delete","Backspace",67);navKey(keys,"Enter","Enter",66);manualCard.addView(keys);gap(manualCard,8);
+        manualCard.addView(text("Uses ADB debugging. Basic English letters, numbers and symbols only; delivery does not guarantee that the TV accepts the text.",12,MUTED,false));
+        manualCard.setVisibility(View.GONE);
+    }
+    private void navKey(LinearLayout row,String label,String description,int code){
+        Button b=button(label,false);b.setContentDescription(description);manualKeys.add(b);addWeighted(row,b,48);
+        b.setOnClickListener(v->manualCommand(false,code));
+    }
+    private void sendManualText(){manualCommand(true,0);}
+    private void manualCommand(boolean text,int code){
+        TransferService service=adbService;
+        if(!manualMode||manualSending||service==null||!service.keyboardConnected()||isPhoneLocked())return;
+        if(service.keyboardBusy()){toast("Wait for the current TV operation.");return;}
+        String value=manualInput.getText().toString();
+        try{
+            manualSending=true;manualResult.setText("Sending…");feedback();
+            TransferService.KeyboardResult result=error->{
+                if(isDestroyed()||isFinishing())return;
+                manualSending=false;
+                if(error==null){
+                    if(text&&value.contentEquals(manualInput.getText()))manualInput.setText("");
+                    manualResult.setText(text?"Sent. Check the TV to confirm the text.":"Command sent.");
+                }else manualResult.setText(error);
+                updateManual();
+            };
+            if(text){service.keyboardText(value,result);hideKeyboard();}else service.keyboardKey(code,result);
+        }catch(IllegalArgumentException e){manualSending=false;manualResult.setText(e.getMessage());}
+        updateManual();
+    }
+    private void updateManual(){
+        if(manualCard==null||!manualMode)return;
+        TransferService service=adbService;
+        boolean connected=service!=null&&service.keyboardConnected(),busy=service!=null&&service.keyboardBusy();
+        boolean enabled=connected&&!busy&&!manualSending&&!isPhoneLocked();
+        nameLabel.setText(connected?service.keyboardTvName():"Connect TV");
+        statusLabel.setText(connected?"ADB connected":"ADB connection needed");
+        statusLabel.setTextColor(connected?ACCENT:MUTED);
+        manualStatus.setText(!connected?"Connect the TV using ADB from Home.":busy||manualSending?"Sending or waiting for TV…":"Connected · Ready for manual input");
+        manualHome.setVisibility(connected?View.GONE:View.VISIBLE);
+        manualInput.setEnabled(enabled);manualInput.setAlpha(enabled?1f:.55f);
+        setControlEnabled(manualSend,enabled);setControlEnabled(manualClear,enabled);
+        for(Button b:manualKeys)setControlEnabled(b,enabled);
     }
     void pasteClipboard(EditText input){
         if(!canTypeNow())return;

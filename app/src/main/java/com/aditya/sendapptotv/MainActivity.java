@@ -48,7 +48,7 @@ public final class MainActivity extends ThemedActivity {
     };
     private final Runnable update=new Runnable(){public void run(){refresh();ui.postDelayed(this,350);}};
     @Override protected void onCreate(Bundle state){
-        super.onCreate(state);page=state==null?0:state.getInt("page");createPages();makePage(page);
+        super.onCreate(state);page=getIntent().getBooleanExtra("keyboard_connect_home",false)?0:state==null?0:state.getInt("page");createPages();makePage(page);
         if(!getPreferences(0).getBoolean("asked_storage",false)){
             getPreferences(0).edit().putBoolean("asked_storage",true).apply();
             if(!SharedStorage.hasAccess(this))new AlertDialog.Builder(this).setTitle("File access").setMessage("Allow storage access to browse and send files using the built-in file manager. You can also grant this later.").setPositiveButton("Allow",(d,w)->SharedStorage.requestAccess(this,STORAGE)).setNegativeButton("Later",null).show();
@@ -103,6 +103,7 @@ public final class MainActivity extends ThemedActivity {
         refresh();
         if(returningHome&&devices.isEmpty()&&!scanning&&(scanMessage.startsWith("Scan paused")||scanMessage.startsWith("Looking for"))&&(service==null||!service.connected()))scan();
     }
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent.getBooleanExtra("keyboard_connect_home",false))makePage(0);}
     @Override public void onBackPressed(){
         if(page==2||page==4)makePage(3);
         else if(page==3||page==1)makePage(0);

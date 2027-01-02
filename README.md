@@ -3,7 +3,7 @@
 Open-source Android TV transfer and keyboard app • Android Studio project
 
 Package/application ID: `com.aditya.sendapptotv`  
-Version: `3.3.3-preview` (version code 47)  
+Version: `3.4.0-preview` (version code 48)  
 Owner: Aditya Raj • `aditya-crafts`
 
 ## Open and build
@@ -71,7 +71,7 @@ The lightweight HTTPS client uses the public Firebase client configuration in `a
 
 ## Keyboard connection
 
-Use the **Keyboard** tab, tap **Connect TV**, choose Find TVs or enter an IP address, and confirm the six-character pairing code displayed on the TV. The phone and TV must be on the same local network, and Android TV Remote Service v5+ must be available. ADB is not required for this feature. The last ADB TV address is offered only as an initial hint; it does not authorize a remote session. The focus-sensitive input, paste, clear, backspace, space and enter actions are retained exactly as in TV Keyboard 3.0.3, alongside opt-in reconnect. Use the TV’s usual remote to open a text field; keyboard controls stay disabled until the TV reports focus. This version intentionally does not restore the older full D-pad/touchpad remote, since the requested 3.0.3 edition was keyboard-only. The keyboard page uses the same glass canvas, cards, buttons, fields, dialogs, light/dark mode, color palette, pure black and interface scaling as the rest of the app. Returning from the keyboard page closes its separate remote connection; the main ADB service is unaffected.
+Use the **Keyboard** tab, tap **Connect TV**, choose Find TVs or enter an IP address, and confirm the six-character pairing code displayed on the TV. The phone and TV must be on the same local network, and Android TV Remote Service v5+ must be available. ADB is not required for this feature. The last ADB TV address is offered only as an initial hint; it does not authorize a remote session. The focus-sensitive input, paste, clear, backspace, space and enter actions are retained exactly as in TV Keyboard 3.0.3, alongside opt-in reconnect. Use the TV’s usual remote to open a text field; keyboard controls stay disabled until the TV reports focus. Automatic mode remains focus-sensitive. For custom keyboards, select Manual ADB and connect your TV through Home first. Enter basic ASCII text (up to 500 characters) and tap Send text; arrows, OK, Back, Delete and Enter work independently of IME focus. ADB command acceptance does not guarantee that the target app accepts injected text. Manual mode does not log typed content or resend automatically. The keyboard page uses the same glass canvas, cards, buttons, fields, dialogs, light/dark mode, color palette, pure black and interface scaling as the rest of the app. Returning from the keyboard page closes its separate remote connection; the main ADB service is unaffected.
 
 ## Preview limitations
 
