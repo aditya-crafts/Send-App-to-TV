@@ -29,7 +29,7 @@ final class TvFolderBrowser {
         LinearLayout bar=new LinearLayout(activity);
         up=new Button(activity);up.setText("Up");bar.addView(up,new LinearLayout.LayoutParams(0,-2,1));
         home=new Button(activity);home.setText("TV storage");bar.addView(home,new LinearLayout.LayoutParams(0,-2,1));content.addView(bar);
-        status=new TextView(activity);status.setTextSize(13);content.addView(status);
+        status=new TextView(activity);status.setTextSize(12);content.addView(status);
         list=new ListView(activity);adapter=new ArrayAdapter<>(activity,android.R.layout.simple_list_item_1,new ArrayList<>());
         list.setAdapter(adapter);content.addView(list,new LinearLayout.LayoutParams(-1,dp(240)));
         dialog=new AlertDialog.Builder(activity).setTitle("Choose TV folder (ADB)").setView(content)

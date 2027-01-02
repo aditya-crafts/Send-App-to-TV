@@ -1,11 +1,21 @@
 # Preview verification
 
+3.4.0-preview: resource linking, Java compilation, 124 JVM tests, DEX packaging and original certificate verification passed. Six tests check explicit ADB text encoding, shell quoting, literal percent-s, invalid input, permitted navigation keys and command confirmation. Existing automatic keyboard protocol tests pass. Manual UI, ADB command acceptance by the user’s custom keyboard and full Gradle lint remain unverified; some TV apps ignore injected text even when the input command succeeds.
+
+3.3.3-preview: resource linking, Java compilation, 118 JVM tests, DEX packaging and original certificate verification passed. Nine new tests cover friendly error mapping, including the user-reported unreachable-host error. Existing keyboard-specific diagnostics and purpose-built input validation remain unchanged. Real-device UI testing and full Gradle lint remain unverified.
+
+3.3.2-preview: resource linking, Java compilation, 109 JVM tests, DEX packaging and original certificate verification passed. Six new regression tests cover ongoing connection status separately from successful transfer results. Real-device notification rendering and full Gradle lint remain unverified.
+
+3.3.1-preview: resource linking, Java compilation, 103 JVM tests, DEX packaging and signing verification passed. Java source files match v3.3.0-preview byte-for-byte. Approved launcher art fitted to adaptive-icon-safe margins, with a monochrome resource on API 33+. Actual device launcher masks/themed icon rendering and full Gradle lint remain unverified.
+
+3.3.0-preview: resource linking, Java compilation, 103 JVM tests, DEX packaging and signature verification passed. Four-size typography regression test added. Ambient layering uses translucent themed gradients, not live background blur. Actual Android UI rendering, accessibility at extreme font/display sizes and TV operation remain unverified.
+
 - Resource compilation/linking with Android SDK 35: passed.
 - Java source compilation against SDK 35: passed (ECJ, Java 8 target).
-- JUnit 4 test execution: 102 passed, 0 failed. These tests cover retained protocol helpers, terminal transcript and rules, device discovery helpers, and adapted XAPK manifest/OBB validation. They do not exercise the rewritten ADB transport or UI on a TV.
+- JUnit 4 test execution: 124 passed, 0 failed. These tests cover retained protocol helpers, terminal transcript and rules, device discovery helpers, and adapted XAPK manifest/OBB validation. They do not exercise the rewritten ADB transport or UI on a TV.
 - DEX conversion and APK alignment: passed.
 - APK v2/v3 signature verification: passed.
-- APK ID: com.aditya.sendapptotv; version code 43; version name 3.2.7-preview.
+- APK ID: com.aditya.sendapptotv; version code 48; version name 3.4.0-preview.
 - Certificate SHA-256 matches the earlier local release signer: 907f4c155627842a387ea2899d8c76e997fb532442d54af77ba1edaf31d59b48.
 - Full Gradle build/lint and real Android/TV testing were not performed in this environment. The included GitHub workflow builds and runs the unit tests on push.
 

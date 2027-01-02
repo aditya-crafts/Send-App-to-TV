@@ -1,1 +1,6 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="?attr/relay_glass_surface"/><stroke android:width="1dp" android:color="?attr/relay_glass_border"/><corners android:radius="16dp"/></shape>
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:angle="270" android:startColor="?attr/relay_glass_surface"
+        android:endColor="?attr/relay_glass_control"/>
+    <stroke android:width="1dp" android:color="?attr/relay_glass_border"/>
+    <corners android:radius="16dp"/>
+</shape>

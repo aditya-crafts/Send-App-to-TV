@@ -1,4 +1,7 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient android:angle="315" android:startColor="?attr/relay_backdrop_start"
-        android:centerColor="?attr/relay_backdrop_center" android:endColor="?attr/relay_backdrop_end" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><gradient android:angle="315" android:startColor="?attr/relay_backdrop_start"
+        android:centerColor="?attr/relay_backdrop_center" android:endColor="?attr/relay_backdrop_end"/></shape></item>
+    <item><shape><gradient android:type="radial" android:centerX="0.18" android:centerY="0.12"
+        android:gradientRadius="320dp" android:startColor="?attr/relay_backdrop_start"
+        android:endColor="#00000000"/></shape></item>
+</layer-list>

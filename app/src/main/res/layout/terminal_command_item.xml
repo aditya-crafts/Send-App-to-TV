@@ -2,9 +2,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingHorizontal="20dp"
-    android:paddingTop="10dp"
-    android:paddingBottom="10dp"
+    android:paddingHorizontal="@dimen/space_3"
+    android:paddingTop="@dimen/space_1"
+    android:paddingBottom="@dimen/space_1"
     android:descendantFocusability="blocksDescendants">
     <TextView
         android:id="@+id/command_heading"
@@ -12,27 +12,27 @@
         android:layout_height="wrap_content"
         android:fontFamily="sans-serif-medium"
         android:textColor="?attr/relay_ink"
-        android:textSize="15sp"
+        android:textSize="@dimen/type_body"
         android:textStyle="bold"
-        android:layout_marginBottom="6dp" />
+        android:layout_marginBottom="@dimen/space_1" />
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/command_preview"
         android:orientation="horizontal"
         android:gravity="top"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="10dp">
+        android:paddingHorizontal="@dimen/space_2"
+        android:paddingVertical="@dimen/space_1">
         <TextView
             android:id="@+id/command_prompt"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="9dp"
+            android:layout_marginEnd="@dimen/space_1"
             android:fontFamily="monospace"
             android:text="$"
             android:textStyle="bold"
             android:textColor="?attr/relay_teal"
-            android:textSize="14sp"
+            android:textSize="@dimen/type_body"
             android:importantForAccessibility="no" />
         <TextView
             android:id="@+id/command_code"
@@ -41,7 +41,7 @@
             android:layout_weight="1"
             android:fontFamily="monospace"
             android:textColor="?attr/relay_accent"
-            android:textSize="13sp"
+            android:textSize="@dimen/type_support"
             android:lineSpacingExtra="2dp"
             android:textDirection="ltr"
             android:gravity="left"

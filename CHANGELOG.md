@@ -1,5 +1,32 @@
 # Changelog
 
+## 3.4.0-preview
+- Add Manual ADB keyboard mode alongside the existing Automatic paired keyboard.
+- Send explicitly entered basic ASCII text using the connected ADB TV; provide directional controls, OK, Back, Delete and Enter for custom onscreen keyboards.
+- Serialize keyboard input with existing ADB tasks and avoid logging typed text.
+- Add six command construction and confirmation tests. Manual ADB typing depends on the focused app accepting injected text.
+
+## 3.3.3-preview
+- Show everyday-language recovery instructions instead of raw connection and transfer exceptions.
+- Keep diagnostic details in Logs and preserve terminal command output.
+- Add nine error-message regression tests.
+
+## 3.3.2-preview
+- Fix ongoing TV notification showing Completed instead of Connected after ADB authorization, commands or transfers.
+- Distinguish unavailable connections from successful transfers; existing transfer result notifications are unchanged.
+- Add six regression tests for connection notification wording.
+
+## 3.3.1-preview
+- Replace launcher artwork with the approved Ambient Transfer phone-to-TV emblem.
+- Add a matching Android 13+ monochrome themed icon and safe adaptive-icon margins.
+- No changes to transfer, keyboard or terminal functionality.
+
+## 3.3.0-preview
+- Introduce Ambient Glass: muted light and dark ambient gradients, layered cards and clearer dialog edges.
+- Standardize screen typography to 24/20/16/12sp and align main layout spacing to an 8dp rhythm.
+- Retain theme mode, Material You, Monochrome, Pure Black and interface scaling; keep transfer and keyboard workflows.
+- Add typography size regression coverage.
+
 ## 3.2.7-preview
 - Reflow fixed-width legal notices into left-aligned, naturally wrapped paragraphs, with separate header lines, readable text and scrolling.
 - Preserve original MIT, Apache and third-party notice assets byte-for-byte.

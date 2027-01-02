@@ -8,8 +8,8 @@
             android:background="@drawable/text_action" android:src="@drawable/ic_back"
             android:tint="?attr/relay_ink" android:contentDescription="Close file browser"/>
         <TextView android:id="@+id/browser_title" style="@style/Title" android:layout_width="0dp"
-            android:layout_weight="1" android:layout_marginStart="4dp" android:layout_marginEnd="2dp"
-            android:textSize="20sp" android:maxLines="1" android:ellipsize="end" android:text="Select files"/>
+            android:layout_weight="1" android:layout_marginStart="@dimen/space_1" android:layout_marginEnd="2dp"
+            android:textSize="@dimen/type_screen" android:maxLines="1" android:ellipsize="end" android:text="Select files"/>
         <ImageButton android:id="@+id/browser_search_toggle" android:layout_width="48dp" android:layout_height="48dp"
             android:background="@drawable/text_action" android:src="@drawable/ic_search" android:tint="?attr/relay_accent"
             android:contentDescription="Search this folder" android:tooltipText="Search this folder"/>
@@ -18,10 +18,10 @@
             android:tint="?attr/relay_accent" android:contentDescription="Storage locations" android:tooltipText="Locations"/>
     </LinearLayout>
     <LinearLayout android:id="@+id/browser_sources" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:paddingHorizontal="12dp" android:paddingBottom="6dp"
+        android:layout_height="wrap_content" android:paddingHorizontal="@dimen/space_2" android:paddingBottom="6dp"
         android:gravity="center_vertical" android:visibility="gone">
         <Button android:id="@+id/browser_files_tab" style="@style/Action" android:layout_width="0dp"
-            android:layout_weight="1" android:text="Package files" android:layout_marginEnd="5dp"/>
+            android:layout_weight="1" android:text="Package files" android:layout_marginEnd="@dimen/space_1"/>
         <Button android:id="@+id/browser_apps_tab" style="@style/Action" android:layout_width="0dp"
             android:layout_weight="1" android:text="Installed apps"/>
     </LinearLayout>
@@ -44,7 +44,7 @@
             android:tint="?attr/relay_accent" android:contentDescription="Refresh folder" android:tooltipText="Refresh folder"/>
     </LinearLayout>
     <LinearLayout android:id="@+id/browser_search_panel" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:paddingHorizontal="12dp" android:paddingVertical="6dp"
+        android:layout_height="wrap_content" android:paddingHorizontal="@dimen/space_2" android:paddingVertical="6dp"
         android:gravity="center_vertical" android:visibility="gone">
         <EditText android:id="@+id/browser_search" style="@style/Field" android:layout_width="match_parent"
             android:minHeight="48dp" android:hint="Search this folder" android:inputType="text"
@@ -53,15 +53,15 @@
     </LinearLayout>
     <LinearLayout android:id="@+id/browser_permission" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginHorizontal="12dp" android:layout_marginTop="6dp"
-        android:orientation="vertical" android:background="@drawable/card" android:padding="10dp" android:visibility="gone">
-        <TextView style="@style/Title" android:textSize="16sp" android:text="Browse phone storage"/>
+        android:orientation="vertical" android:background="@drawable/card" android:padding="@dimen/space_1" android:visibility="gone">
+        <TextView style="@style/Title" android:textSize="@dimen/type_body" android:text="Browse phone storage"/>
         <TextView android:id="@+id/browser_permission_text" style="@style/Body" android:layout_marginTop="3dp"
             android:text="Allow file access to browse Downloads and other shared folders. Only selected files are sent."/>
         <Button android:id="@+id/browser_grant" style="@style/Action" android:layout_width="wrap_content"
             android:layout_marginTop="4dp" android:text="Allow file access"/>
     </LinearLayout>
     <TextView android:id="@+id/browser_summary" style="@style/Body" android:layout_width="match_parent"
-        android:paddingHorizontal="16dp" android:paddingVertical="5dp" android:textSize="12sp"
+        android:paddingHorizontal="@dimen/space_2" android:paddingVertical="5dp" android:textSize="@dimen/type_support"
         android:text="0 items"/>
     <FrameLayout android:id="@+id/browser_content" android:layout_width="match_parent"
         android:layout_height="0dp" android:layout_weight="1">
@@ -70,17 +70,17 @@
             android:clipToPadding="false" android:listSelector="@drawable/text_action"
             android:scrollbarStyle="insideOverlay"/>
         <TextView android:id="@+id/browser_empty" style="@style/Body" android:layout_width="match_parent"
-            android:layout_height="match_parent" android:gravity="center" android:padding="22dp"
+            android:layout_height="match_parent" android:gravity="center" android:padding="@dimen/space_3"
             android:text="No files in this folder" android:visibility="gone"/>
         <ProgressBar android:id="@+id/browser_loading" android:layout_width="36dp" android:layout_height="36dp"
             android:layout_gravity="center" android:visibility="gone"/>
     </FrameLayout>
     <LinearLayout android:id="@+id/browser_selection_bar" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:background="@drawable/nav_bar"
-        android:gravity="center_vertical" android:paddingHorizontal="12dp" android:paddingVertical="6dp"
+        android:gravity="center_vertical" android:paddingHorizontal="@dimen/space_2" android:paddingVertical="6dp"
         android:visibility="gone">
         <Button android:id="@+id/browser_clear" style="@style/TextAction" android:layout_width="wrap_content"
-            android:text="Clear" android:layout_marginEnd="8dp" android:contentDescription="Clear selection"/>
+            android:text="Clear" android:layout_marginEnd="@dimen/space_1" android:contentDescription="Clear selection"/>
         <Button android:id="@+id/browser_done" style="@style/Action" android:layout_width="0dp"
             android:layout_weight="1" android:background="@drawable/primary"
             android:textColor="@color/button_primary_text" android:enabled="false" android:text="Review selection"

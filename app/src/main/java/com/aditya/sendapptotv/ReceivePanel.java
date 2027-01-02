@@ -155,11 +155,13 @@ final class ReceivePanel implements AutoCloseable {
                     });
                 } catch (IOException | RuntimeException error) {
                     final int partial=saved;
+                    TransferService.LOG.add("Wi-Fi receive • Error: "+error.toString());
+                    final String explanation=FriendlyErrors.describe(error,FriendlyErrors.Area.RECEIVE);
                     if (!closed) {
-                        if(approved)TransferNotifications.post(activity,false,"Receive interrupted",partial+" file(s) saved. "+message(error));
+                        if(approved)TransferNotifications.post(activity,false,"Receive interrupted",partial+" file(s) saved. "+explanation);
                         post(() -> {
                             status.setText("Transfer interrupted");
-                            detail.setText(message(error) + "\n" + partial + " completed file(s) saved. You can try again.");
+                            detail.setText(explanation + "\n" + partial + " completed file(s) saved. You can try again.");
                         });
                     }
                 } finally { client = null; }
@@ -167,7 +169,7 @@ final class ReceivePanel implements AutoCloseable {
         } catch (SocketTimeoutException e) {
             post(() -> fail("No incoming transfers for 3 minutes. Tap Receive files again to restart."));
         } catch (IOException | RuntimeException e) {
-            if (!closed) post(() -> fail(message(e)));
+            if (!closed) { TransferService.LOG.add("Wi-Fi receive • Error: "+e.toString()); post(() -> fail(FriendlyErrors.describe(e,FriendlyErrors.Area.RECEIVE))); }
         } finally {
             closeSocket(server);
         }
@@ -182,7 +184,7 @@ final class ReceivePanel implements AutoCloseable {
             service.setServiceName(phoneName);
             service.setPort(port);
             nsd.registerService(service, NsdManager.PROTOCOL_DNS_SD, registration);
-        } catch (RuntimeException e) { fail(message(e)); }
+        } catch (RuntimeException e) { TransferService.LOG.add("Wi-Fi receive discovery • Error: "+e.toString()); fail(FriendlyErrors.describe(e,FriendlyErrors.Area.RECEIVE)); }
     }
 
     private static Map<String, String> decode(String json) throws IOException {
@@ -232,9 +234,6 @@ final class ReceivePanel implements AutoCloseable {
     }
 
     private void post(Runnable action) { ui.post(() -> { if (!closed) action.run(); }); }
-    private static String message(Throwable e) {
-        return e.getMessage() == null ? "Connection failed. Try again." : e.getMessage();
-    }
     private void fail(String reason) {
         status.setText("Receiver stopped");
         detail.setText(reason);
