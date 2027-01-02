@@ -41,9 +41,8 @@ public final class TransferService extends Service {
     private void launch(String label,boolean isTerminal,boolean isInteractive,Job job){
         if(running)throw new IllegalArgumentException("Another operation is active.");
         running=true;terminal=isTerminal;interactive=isInteractive;cancelled=false;stage=label;foreground(label);
-        work.submit(()->{try{job.run();if(!cancelled)stage="Completed";}catch(Exception e){stage=cancelled?"Cancelled":"Error: "+message(e);online=false;LOG.add(stage);if(isTerminal)TERMINAL_OUTPUT.finish(stage);}finally{ready=false;interactive=false;terminal=false;running=false;closeActive();foreground(connectionNotice());}});
+        work.submit(()->{try{job.run();if(!cancelled)stage="Completed";}catch(Exception e){LOG.add(label+" • Error: "+e.toString());stage=cancelled?"Cancelled":"Error: "+FriendlyErrors.describe(e,label.startsWith("Connecting")?FriendlyErrors.Area.CONNECTION:label.startsWith("Installing")?FriendlyErrors.Area.INSTALL:FriendlyErrors.Area.ADB);online=false;if(isTerminal)TERMINAL_OUTPUT.finish(stage);}finally{ready=false;interactive=false;terminal=false;running=false;closeActive();foreground(connectionNotice());}});
     }
-    private static String message(Exception e){return e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();}
     void connect(Endpoint target,String name){
         if(running)throw new IllegalArgumentException("Wait for the current operation.");
         transfer=null;model=name;address=target.toString();endpoint=null;online=false;
@@ -87,7 +86,7 @@ public final class TransferService extends Service {
             try{
                 listing=RemoteFolders.parse(path,command(cmd,15000));
                 if(cancelled||endpoint!=target)throw new IOException("TV connection changed.");
-            }catch(Exception e){listing=null;error=message(e);}
+            }catch(Exception e){listing=null;LOG.add("TV folders • Error: "+e.toString());error=FriendlyErrors.describe(e,FriendlyErrors.Area.ADB);}
             finally{
                 closeActive();running=false;
                 stage=connected()?"Ready":"Disconnected";
@@ -128,7 +127,7 @@ public final class TransferService extends Service {
             TERMINAL_OUTPUT.finish("Shell closed");
         });
     }
-    private void sendInput(String value){AdbLink a=active;if(a!=null)input.submit(()->{try{a.output(AdbLink.bytes(value));}catch(Exception e){TERMINAL_OUTPUT.finish("Input error: "+message(e));a.close();}});}
+    private void sendInput(String value){AdbLink a=active;if(a!=null)input.submit(()->{try{a.output(AdbLink.bytes(value));}catch(Exception e){LOG.add("Terminal input • Error: "+e.toString());TERMINAL_OUTPUT.finish(FriendlyErrors.describe(e,FriendlyErrors.Area.ADB));a.close();}});}
     void shellControl(char control){if(ready){TERMINAL_OUTPUT.recordControl(control==3?"Ctrl-C":"Ctrl-D");sendInput(String.valueOf(control));}}
     void send(List<Uri> uris,boolean install,String[] apps){
         if(endpoint==null)throw new IllegalArgumentException("Connect to a TV first.");
@@ -173,7 +172,7 @@ public final class TransferService extends Service {
                 batch.success();
                 LOG.add((install?"Installation":"File transfer")+" successful • "+batch.snapshot().count+" item(s).");
             }catch(Exception e){
-                String reason=message(e);
+                String reason=cancelled?"Operation cancelled.":FriendlyErrors.describe(e,install?FriendlyErrors.Area.INSTALL:FriendlyErrors.Area.ADB);
                 batch.failed(cancelled||Thread.currentThread().isInterrupted(),reason);
                 throw e;
             }finally{

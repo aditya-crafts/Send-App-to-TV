@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.3.3-preview
+- Show everyday-language recovery instructions instead of raw connection and transfer exceptions.
+- Keep diagnostic details in Logs and preserve terminal command output.
+- Add nine error-message regression tests.
+
 ## 3.3.2-preview
 - Fix ongoing TV notification showing Completed instead of Connected after ADB authorization, commands or transfers.
 - Distinguish unavailable connections from successful transfers; existing transfer result notifications are unchanged.

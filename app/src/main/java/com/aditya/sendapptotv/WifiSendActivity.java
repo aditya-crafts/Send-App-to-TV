@@ -124,7 +124,8 @@ public final class WifiSendActivity extends ThemedActivity {
                     updateAction();
                 });
             } catch(IOException|RuntimeException e) {
-                final String message=message(e);
+                TransferService.LOG.add("Wi-Fi file selection • Error: "+e.toString());
+                final String message=FriendlyErrors.describe(e,FriendlyErrors.Area.FILES);
                 ui.post(()->{
                     if(isFinishing()||isDestroyed()) return;
                     failedPreparation=true; ready=false;
@@ -289,7 +290,7 @@ public final class WifiSendActivity extends ThemedActivity {
                             }
                         });
                 }
-            } catch(IOException|RuntimeException e) { failure=message(e); }
+            } catch(IOException|RuntimeException e) { TransferService.LOG.add("Wi-Fi send • Error: "+e.toString()); failure=FriendlyErrors.describe(e,FriendlyErrors.Area.WIFI_SEND); }
             finally { socket=null; }
             final String error=failure;
             if(error==null)TransferNotifications.post(this,true,"Wi-Fi transfer complete",files.size()+" file(s) confirmed by "+target.name);
@@ -329,10 +330,6 @@ public final class WifiSendActivity extends ThemedActivity {
     private void closeSocket() {
         Socket active=socket;
         if(active!=null) try { active.close(); } catch(IOException ignored) {}
-    }
-    private static String message(Throwable e) {
-        String text=e.getMessage();
-        return text==null?"Connection failed. Check the receiver and Wi-Fi.":text;
     }
     @Override public void onBackPressed() { back(); }
     private void back() {

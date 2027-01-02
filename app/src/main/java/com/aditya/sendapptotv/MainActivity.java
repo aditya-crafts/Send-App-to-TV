@@ -71,7 +71,7 @@ public final class MainActivity extends ThemedActivity {
     private Button action(String label,Runnable call,boolean flat){Button v=new Button(this);v.setText(label);v.setAllCaps(false);v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));v.setTextSize(16);v.setLetterSpacing(0);v.setTextColor(getColorStateList(R.color.button_secondary_text));v.setBackgroundResource(flat?R.drawable.text_action:R.drawable.secondary);v.setBackgroundTintList(null);v.setStateListAnimator(null);v.setMinimumWidth(0);v.setMinWidth(0);v.setMinimumHeight(dp(48));v.setPadding(dp(16),dp(8),dp(16),dp(8));v.setOnClickListener(x->guard(call));return v;}
     private ImageView icon(int drawable,int color){ImageView v=new ImageView(this);v.setImageResource(drawable);v.setColorFilter(ThemePrefs.color(this,color));v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);return v;}
     private ImageButton iconAction(int drawable,String label,int color,Runnable action){ImageButton b=new ImageButton(this);b.setImageResource(drawable);b.setColorFilter(ThemePrefs.color(this,color));b.setBackgroundResource(R.drawable.text_action);b.setContentDescription(label);b.setTooltipText(label);b.setOnClickListener(v->guard(action));return b;}
-    private void guard(Runnable run){try{run.run();}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}}
+    private void guard(Runnable run){try{run.run();}catch(Exception e){TransferService.LOG.add("Error: "+e.toString());Toast.makeText(this,e instanceof IllegalArgumentException?e.getMessage():FriendlyErrors.describe(e,FriendlyErrors.Area.GENERAL),Toast.LENGTH_LONG).show();}}
     private LinearLayout card(LinearLayout parent,int padding){LinearLayout c=column();c.setPadding(dp(padding),dp(padding),dp(padding),dp(padding));c.setBackgroundResource(R.drawable.card);add(parent,c,0);return c;}
     private void createPages(){
         root=column();root.setBackgroundResource(R.drawable.glass_canvas);root.setFocusableInTouchMode(true);
@@ -391,7 +391,7 @@ public final class MainActivity extends ThemedActivity {
         super.onActivityResult(req,result,data);if(result!=RESULT_OK||data==null)return;
         if(StorageFolderPicker.handles(req)){StorageFolderPicker.accept(this,req,data,this::refreshStorageLabels);return;}
         if(req==TerminalPanel.EXPORT&&terminal!=null){terminal.export(data.getData());return;}
-        if(req==EXPORT_LOG){try(java.io.OutputStream out=getContentResolver().openOutputStream(data.getData())){out.write(AdbLink.bytes(TransferService.LOG.text()));}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}return;}
+        if(req==EXPORT_LOG){try(java.io.OutputStream out=getContentResolver().openOutputStream(data.getData())){out.write(AdbLink.bytes(TransferService.LOG.text()));}catch(Exception e){TransferService.LOG.add("Error: "+e.toString());Toast.makeText(this,e instanceof IllegalArgumentException?e.getMessage():FriendlyErrors.describe(e,FriendlyErrors.Area.GENERAL),Toast.LENGTH_LONG).show();}return;}
         if(req!=PICK_ADB&&req!=PICK_INSTALL&&req!=PICK_WIFI)return;
         List<Uri> uris=new ArrayList<>();ClipData clip=data.getClipData();if(clip!=null)for(int i=0;i<clip.getItemCount();i++)uris.add(clip.getItemAt(i).getUri());else if(data.getData()!=null)uris.add(data.getData());
         String[] apps=data.getStringArrayExtra(TransferService.APPS);
@@ -428,7 +428,7 @@ public final class MainActivity extends ThemedActivity {
             hero.setImageResource(online?R.drawable.ic_check:R.drawable.ic_radar);hero.setColorFilter(ThemePrefs.color(this,online?R.color.teal:R.color.accent));
             discoveryArea.setVisibility(chosen||connecting?View.GONE:View.VISIBLE);
             disconnect.setVisibility(chosen||connecting?View.VISIBLE:View.GONE);disconnect.setText(busy?"Cancel":"Disconnect");
-            boolean showStatus=(task==null||service.terminalBusy())&&(busy||state.startsWith("Error")||state.equals("Cancelled"));operation.setVisibility(showStatus?View.VISIBLE:View.GONE);operation.setText(state);
+            boolean showStatus=(task==null||service.terminalBusy())&&(busy||state.startsWith("Error")||state.equals("Cancelled"));operation.setVisibility(showStatus?View.VISIBLE:View.GONE);operation.setText(state.startsWith("Error: ")?state.substring(7):state);
             installRow.setEnabled(chosen&&!busy);installRow.setAlpha(chosen&&!busy?1f:.45f);adbRow.setEnabled(chosen&&!busy);adbRow.setAlpha(chosen&&!busy?1f:.45f);
             String last=getPreferences(0).getString("last_ip","");recent.setVisibility(last.isEmpty()?View.GONE:View.VISIBLE);if(!last.isEmpty())recent.setText("Last TV · "+getPreferences(0).getString("last_name","Android TV")+"\n"+last+":"+getPreferences(0).getString("last_port","5555"));
         }
