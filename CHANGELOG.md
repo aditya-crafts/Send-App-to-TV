@@ -1,6 +1,12 @@
 # Changelog
 
 ## 3.4.0-preview
+
+### Post-release verification (2027-01-02)
+- The maintainer reports successful physical-device checks of the original signed preview APK. See [VERIFICATION.md](VERIFICATION.md) for scope and limits.
+- Subsequent `main` CI passed build, unit tests, lint and APK identity checks. The original release files and tags remain unchanged.
+
+### Changes
 - Add Manual ADB keyboard mode alongside the existing Automatic paired keyboard.
 - Send explicitly entered basic ASCII text using the connected ADB TV; provide directional controls, OK, Back, Delete and Enter for custom onscreen keyboards.
 - Serialize keyboard input with existing ADB tasks and avoid logging typed text.

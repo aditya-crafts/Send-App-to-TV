@@ -1,6 +1,14 @@
 # Preview verification
 
-3.4.0-preview: resource linking, Java compilation, 124 JVM tests, DEX packaging and original certificate verification passed. Six tests check explicit ADB text encoding, shell quoting, literal percent-s, invalid input, permitted navigation keys and command confirmation. Existing automatic keyboard protocol tests pass. Manual UI, ADB command acceptance by the user’s custom keyboard and full Gradle lint remain unverified; some TV apps ignore injected text even when the input command succeeds.
+## Post-publication verification — 2 January 2027
+
+- **Physical-device testing (published APK):** On 2 January 2027, maintainer Aditya Raj reported that physical-device checks of the original published v3.4.0-preview APK were complete and all tested functions worked. This is maintainer-reported validation, not an independently reproduced test or a claim of compatibility with every device. A detailed device/OS and individual test-case log was not supplied.
+- **CI (post-release main):** The [Android checks run for `c166c2c`](https://github.com/aditya-crafts/Send-App-to-TV/actions/runs/53247490788) passed unit tests, debug APK compilation, Android lint and APK identity verification. This run checks the subsequent `main` source (including a folder URI-permission lint fix), not the byte-identical published APK.
+- **Artifact identity:** `v3.4.0-preview`, version code 48, original package ID and signing certificate; no APK, archive or tag replacement. The folder-picker source change on `main` is not included in the original APK and has not been separately confirmed by physical-device testing.
+
+## Historical build verification
+
+3.4.0-preview: resource linking, Java compilation, 124 JVM tests, DEX packaging and original certificate verification passed. Six tests check explicit ADB text encoding, shell quoting, literal percent-s, invalid input, permitted navigation keys and command confirmation. Existing automatic keyboard protocol tests pass. At the time of the original build, manual UI, ADB command acceptance by the user’s custom keyboard and full Gradle lint had not been independently verified; see the post-publication record above. Some TV apps may ignore injected text even when the input command succeeds.
 
 3.3.3-preview: resource linking, Java compilation, 118 JVM tests, DEX packaging and original certificate verification passed. Nine new tests cover friendly error mapping, including the user-reported unreachable-host error. Existing keyboard-specific diagnostics and purpose-built input validation remain unchanged. Real-device UI testing and full Gradle lint remain unverified.
 
