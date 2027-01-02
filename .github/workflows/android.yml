@@ -13,3 +13,30 @@ jobs:
           java-version: '17'
       - run: chmod +x gradlew
       - run: ./gradlew testDebugUnitTest assembleDebug --no-daemon
+
+      - name: Lint
+        run: ./gradlew lintDebug --no-daemon
+      - name: Verify APK identity
+        run: |
+          code=$(sed -n "s/^[[:space:]]*versionCode[[:space:]]\+\([0-9]\+\).*/\1/p" app/build.gradle)
+          name=$(sed -n "s/^[[:space:]]*versionName[[:space:]]*'\([^']*\)'.*/\1/p" app/build.gradle)
+          test -n "$code" && test -n "$name"
+          aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          test -n "$aapt"
+          "$aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -F "package: name='com.aditya.sendapptotv' versionCode='$code' versionName='$name'"
+      - name: Upload debug APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: warn
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: warn
