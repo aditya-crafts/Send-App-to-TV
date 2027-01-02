@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.3.2-preview
+- Fix ongoing TV notification showing Completed instead of Connected after ADB authorization, commands or transfers.
+- Distinguish unavailable connections from successful transfers; existing transfer result notifications are unchanged.
+- Add six regression tests for connection notification wording.
+
 ## 3.3.1-preview
 - Replace launcher artwork with the approved Ambient Transfer phone-to-TV emblem.
 - Add a matching Android 13+ monochrome themed icon and safe adaptive-icon margins.

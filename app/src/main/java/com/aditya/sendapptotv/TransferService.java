@@ -24,7 +24,8 @@ public final class TransferService extends Service {
     volatile String model="",address="",stage="";volatile boolean online;
     final class LocalBinder extends Binder {TransferService get(){return TransferService.this;}}
     @Override public IBinder onBind(Intent i){return new LocalBinder();}
-    @Override public int onStartCommand(Intent i,int flags,int startId){foreground("Ready for TV connection");return START_NOT_STICKY;}
+    @Override public int onStartCommand(Intent i,int flags,int startId){foreground(connectionNotice());return START_NOT_STICKY;}
+    private String connectionNotice(){return ConnectionNotice.text(connected(),online,busy(),model,stage);}
     private void foreground(String text){
         NotificationManager nm=getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel("tv_link","TV connection",NotificationManager.IMPORTANCE_LOW));
@@ -40,7 +41,7 @@ public final class TransferService extends Service {
     private void launch(String label,boolean isTerminal,boolean isInteractive,Job job){
         if(running)throw new IllegalArgumentException("Another operation is active.");
         running=true;terminal=isTerminal;interactive=isInteractive;cancelled=false;stage=label;foreground(label);
-        work.submit(()->{try{job.run();if(!cancelled)stage="Completed";}catch(Exception e){stage=cancelled?"Cancelled":"Error: "+message(e);online=false;LOG.add(stage);if(isTerminal)TERMINAL_OUTPUT.finish(stage);}finally{ready=false;interactive=false;terminal=false;running=false;closeActive();foreground(connected()?model+" • "+stage:stage);}});
+        work.submit(()->{try{job.run();if(!cancelled)stage="Completed";}catch(Exception e){stage=cancelled?"Cancelled":"Error: "+message(e);online=false;LOG.add(stage);if(isTerminal)TERMINAL_OUTPUT.finish(stage);}finally{ready=false;interactive=false;terminal=false;running=false;closeActive();foreground(connectionNotice());}});
     }
     private static String message(Exception e){return e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();}
     void connect(Endpoint target,String name){
@@ -90,7 +91,7 @@ public final class TransferService extends Service {
             finally{
                 closeActive();running=false;
                 stage=connected()?"Ready":"Disconnected";
-                if(connected())foreground(model+" • "+stage);
+                if(connected())foreground(connectionNotice());
             }
             final RemoteFolders.Listing response=listing;final String failure=error;
             new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
